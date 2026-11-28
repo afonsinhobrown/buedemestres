@@ -11,7 +11,8 @@
     "bootstrap:superadmin": "tsx scripts/bootstrap-superadmin.ts",
     "sim": "turbo run web --parallel --filter=cliente --filter=pro",
     "db:migrate:new": "node scripts/apply-new-migrations.mjs",
-    "security:verify": "node scripts/verify-security.mjs"
+    "security:verify": "node scripts/verify-security.mjs",
+    "launch:verify": "node scripts/verify-launch.mjs"
   },
   "devDependencies": {
     "prettier": "^3.2.5",
