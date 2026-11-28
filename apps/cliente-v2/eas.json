@@ -25,12 +25,16 @@
       }
     },
     "production": {
-      "android": {
-        "buildType": "apk"
-      },
+      "autoIncrement": true,
       "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://mhipgiiwcsuhtsnbpttv.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1oaXBnaWl3Y3N1aHRzbmJwdHR2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTExOTIwODAsImV4cCI6MjEwNjc2ODA4MH0.U6hNtWFzjMc1NXndSJurHDtSTTIFhrPlnHgGswJrUQs",
+        "EXPO_PUBLIC_API_URL": "https://buedemestres.vercel.app",
         "EXPO_NO_METRO_WORKSPACE_ROOT": "1"
       }
     }
+  },
+  "submit": {
+    "production": {}
   }
 }

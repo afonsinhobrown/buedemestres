@@ -66,14 +66,20 @@ São links web (Safari/Chrome), não App Store/TestFlight. Para iPhone nativo é
 ## Build de APKs (quando for necessário)
 
 ```bash
-# App do cliente — APK interno/universal
-cd apps/cliente
-npx eas build -p android --profile preview
+# Apps v2 (as que estão nos APKs mais recentes)
+cd apps/cliente-v2
+npx eas build -p android --profile preview      # APK interno/universal
+npx eas build -p android --profile production   # AAB para Google Play
 
-# App do cliente — AAB para Google Play
+cd ../pro-v2
+npx eas build -p android --profile preview
 npx eas build -p android --profile production
 
-# App do prestador
+# Apps v1 (mantidas em paralelo)
+cd ../cliente
+npx eas build -p android --profile preview
+npx eas build -p android --profile production
+
 cd ../pro
 npx eas build -p android --profile preview
 npx eas build -p android --profile production
