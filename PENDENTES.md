@@ -28,6 +28,7 @@
 - **“Terminar sessão”** passou a estar visível no topo do superadmin e em todas as páginas do grupo admin (`/verificacoes`, `/configuracoes`, `/empresas`, `/tickets`, `/pagamentos`, `/relatorios`), para forçar novo login após mudanças de papel.
 - **Acesso das contas internas redefinido:** `afonso.pene` (cliente) e `nachingweya` (mestre) voltam a ter palavra-passe no login web (`user_passwords`, que estava vazio para ambos) e no Supabase Auth (apps móveis). Sessões/refresh tokens anteriores e tentativas falhadas foram limpos. Não guardar a palavra-passe neste repositório.
 - Login web reproduzido com sucesso para ambas as contas (`pandorabox5529`); o cookie `bdm_session` é emitido e a tentativa é registada como sucesso. O login de mestre agora redirecciona para `/pro/trabalhos` em vez de `/painel`.
+- O `/entrar` passou a aceitar também o **nome de utilizador** (`afonso.pene`, `nachingweya`) e e-mails com maiúsculas; antes só aceitava o e-mail exacto em minúsculas, o que explicava “Dados inválidos” quando se introduzia o utilizador.
 
 ## Estado actual
 

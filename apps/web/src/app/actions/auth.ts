@@ -154,6 +154,8 @@ export async function loginAction(
     )
   }
 
+  const isEmailLike = email.includes('@')
+
   const { rows } = await db.query<{
     id: string
     role: Profile['role']
@@ -162,13 +164,29 @@ export async function loginAction(
     must_change_password: boolean | null
     mfa_required: boolean | null
   }>(
-    `select p.id, p.role, p.is_active, up.password_hash,
-            sp.must_change_password, sp.mfa_required
-     from profiles p
-     join user_passwords up on up.profile_id = p.id
-     left join staff_profiles sp on sp.profile_id = p.id
-     where p.email = $1`,
-    [email]
+    `with candidates as (
+       select p.id, p.role, p.is_active, up.password_hash,
+              sp.must_change_password, sp.mfa_required,
+              case
+                when lower(p.email) = lower($1) then 0
+                when lower(p.full_name) = lower($1) then 1
+                when lower(split_part(p.email, '@', 1)) = lower($1) then 2
+              end as priority
+         from profiles p
+         join user_passwords up on up.profile_id = p.id
+         left join staff_profiles sp on sp.profile_id = p.id
+        where lower(p.email) = lower($1)
+           or ($2::boolean = false and (
+                lower(p.full_name) = lower($1)
+                or lower(split_part(p.email, '@', 1)) = lower($1)
+              ))
+     )
+     select id, role, is_active, password_hash, must_change_password, mfa_required
+       from candidates
+      where priority is not null
+      order by priority
+      limit 1`,
+    [email, isEmailLike]
   )
 
   if (rows.length === 0) {

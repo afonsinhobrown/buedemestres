@@ -30,9 +30,10 @@ export const RegisterSchema = z.object({
 })
 
 export const LoginSchema = z.object({
+  // Aceita e-mail completo ou nome de utilizador (ex.: afonso.pene).
   email: z
-    .string({ required_error: 'E-mail obrigatório.' })
-    .email({ message: 'E-mail inválido.' })
+    .string({ required_error: 'E-mail ou utilizador obrigatório.' })
+    .min(1, { message: 'E-mail ou utilizador obrigatório.' })
     .toLowerCase()
     .trim(),
 
