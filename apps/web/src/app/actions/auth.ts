@@ -228,7 +228,7 @@ export async function loginAction(
     mfaVerified: !isStaff || !user.mfa_required,
     mustChangePassword: Boolean(isStaff && user.must_change_password),
   })
-  if (redirectTo && redirectTo.startsWith('/')) redirect(redirectTo)
+  if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) redirect(redirectTo)
   if (user.role === 'superadmin') redirect('/superadmin')
   if (user.role === 'admin') redirect('/tickets')
   if (user.role === 'finance') redirect('/pagamentos')
