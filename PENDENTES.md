@@ -86,3 +86,5 @@ npx eas build -p android --profile production
 ```
 
 Os perfis `preview` geram APK; os `production` geram AAB para a loja. É necessário ter sessão EAS e as credenciais/keystore configuradas. Os APKs arm64 locais em `apk/` não incluem 32-bit; para cobrir telemóveis antigos, usar o build EAS `preview` (universal) ou configurar `reactNativeArchitectures=armeabi-v7a,arm64-v8a`.
+
+> **Bloqueio actual do EAS:** o login desta máquina é `incubadoraservicos` e tem acesso a `incubadoraservicoss-team` (apps v1), mas **não** a `afonsinhobrown` (apps v2). Para gerar APKs v2, fazer `eas login` com a conta `afonsinhobrown`; ou criar projectos novos em `incubadoraservicoss-team` e actualizar `owner`/`extra.eas.projectId` nos `app.json` das v2.
