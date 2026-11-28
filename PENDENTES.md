@@ -25,7 +25,7 @@
 - Migration `0270_fix_team_roles.sql` aplicada: `afonso.pene` passou a **cliente** e o perfil de provider dele foi removido (sem jobs/pagamentos associados); `nachingweya` mantém-se como **mestre**.
 - `/verificacoes` mostra agora primeiro os **mestres activos sem documentos** e só depois os documentos submetidos. `nachingweya` já aparece na lista de verificação, mesmo com `pending_docs = 0`.
 - Não foi necessário alterar metadados do Supabase Auth: o papel vem de `profiles.role`.
-- O topo do superadmin passou a ter **“Terminar sessão”** visível em desktop e mobile, para forçar novo login após mudanças de papel.
+- **“Terminar sessão”** passou a estar visível no topo do superadmin e em todas as páginas do grupo admin (`/verificacoes`, `/configuracoes`, `/empresas`, `/tickets`, `/pagamentos`, `/relatorios`), para forçar novo login após mudanças de papel.
 
 ## Estado actual
 
