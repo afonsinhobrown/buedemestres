@@ -1,7 +1,7 @@
 # Piloto de lançamento — Bué de Mestres
 
 **Data:** 28 Nov 2026  
-**Resultado da verificação:** ✅ **PILOTO: GO** (0 bloqueadores, 4 avisos de negócio)  
+**Resultado da verificação:** ✅ **PILOTO: GO** (0 bloqueadores, 2 avisos de negócio)  
 **Comando:** `pnpm launch:verify`
 
 ---
@@ -18,7 +18,7 @@
 | Mestres publicados | ✅ 2 (mínimo para piloto) |
 | Web | ✅ Home, entrar, termos, privacidade e resultados a responder 200 |
 | Apps móveis | ✅ Queries/fluxos principais testados contra a nova RLS |
-| Pagamentos | ⚠️ `PAYMENT_PROVIDER=manual`; PaySuite online ainda sem token |
+| Pagamentos | ✅ PaySuite configurado em produção (token + webhook); sandbox 11 MT; fallback manual |
 | Email | ⚠️ Resend sem chave; notificações in-app funcionam |
 | Domínio | ⚠️ `buedemestres.com` ainda não resolve; piloto usa `buedemestres.vercel.app` |
 
@@ -47,7 +47,7 @@
 
 ## 3. Dependências para arrancar o piloto
 
-1. **PaySuite:** configurar `PAYSUITE_API_TOKEN` e `PAYSUITE_WEBHOOK_SECRET` ou assumir pagamentos manuais no piloto.
+1. **PaySuite:** já configurado em produção (token + webhook). Criar uma cobrança de teste de 11 MT e aprovar no telemóvel.
 2. **Resend:** configurar `RESEND_API_KEY` (opcional; sem isso, só notificações in-app).
 3. **Mestres:** garantir pelo menos 5 perfis publicados e verificados manualmente.
 4. **Conta de QA:** as contas `@teste.com` estão banidas; criar uma conta real para testes.
@@ -57,7 +57,8 @@
 
 ## 4. Checklist de arranque
 
-- [ ] Configurar PaySuite (ou decidir modo manual).
+- [x] Confirmar PaySuite em produção (cobrança de 11 MT criada; referência `BMTOPMX0Y6GUGL7V2`).
+- [ ] Aprovar a cobrança de teste no telemóvel com e-Mola (opcional; 11 MT reais).
 - [ ] Configurar Resend (recomendado).
 - [ ] Publicar 5–10 mestres com KYC manual aprovado.
 - [ ] Criar 2–3 contas de cliente reais.

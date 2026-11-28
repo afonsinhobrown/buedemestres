@@ -12,6 +12,7 @@
 import dotenv from 'dotenv';
 import fs from 'node:fs';
 import dns from 'node:dns/promises';
+import { execSync } from 'node:child_process';
 import pg from 'pg';
 
 dotenv.config({ path: '.env.local' });
@@ -41,6 +42,25 @@ const supabase = readSupabaseEnv();
 const results = [];
 function add(kind, area, detail) {
   results.push({ kind, area, detail });
+}
+
+/** Lê apenas os NOMES das variáveis de produção no Vercel (nunca os valores). */
+function readVercelProductionNames() {
+  try {
+    const out = execSync('vercel env ls production', {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 30000,
+    });
+    const names = new Set();
+    for (const line of out.split(/\r?\n/)) {
+      const match = line.match(/^\s*([A-Z][A-Z0-9_]+)\s{2,}/);
+      if (match) names.add(match[1]);
+    }
+    return names.size > 0 ? names : null;
+  } catch {
+    return null;
+  }
 }
 
 async function httpCheck(path, expected = 200) {
@@ -182,34 +202,43 @@ async function main() {
     await db.end();
   }
 
-  // ── Configuração de negócio ────────────────────────────────────────────
-  const provider = (process.env.PAYMENT_PROVIDER || '').toLowerCase();
+  // ── Configuração de negócio (produção Vercel, com fallback local) ──────
+  const vercelEnv = readVercelProductionNames();
+  const source = vercelEnv ? 'Vercel produção' : '.env.local';
+  const has = (key) => (vercelEnv ? vercelEnv.has(key) : Boolean(process.env[key]));
+
+  const provider = has('PAYSUITE_API_TOKEN')
+    ? 'paysuite'
+    : (process.env.PAYMENT_PROVIDER || 'manual').toLowerCase();
   add(
     provider === 'manual' || provider === 'paysuite' ? 'ok' : 'warn',
-    'Payment provider',
-    provider || 'não definido'
+    `Payment provider (${source})`,
+    provider
   );
   add(
-    process.env.PAYSUITE_API_TOKEN ? 'ok' : 'warn',
-    'PaySuite token',
-    process.env.PAYSUITE_API_TOKEN ? 'configurado' : 'em falta — pagamentos online indisponíveis'
+    has('PAYSUITE_API_TOKEN') ? 'ok' : 'warn',
+    `PaySuite token (${source})`,
+    has('PAYSUITE_API_TOKEN') ? 'configurado' : 'em falta — pagamentos online indisponíveis'
   );
   add(
-    process.env.RESEND_API_KEY ? 'ok' : 'warn',
-    'Resend',
-    process.env.RESEND_API_KEY ? 'configurado' : 'em falta — emails transaccionais desactivados'
+    has('PAYSUITE_WEBHOOK_SECRET') ? 'ok' : 'warn',
+    `PaySuite webhook (${source})`,
+    has('PAYSUITE_WEBHOOK_SECRET') ? 'configurado' : 'em falta'
   );
   add(
-    process.env.VAPID_PRIVATE_KEY ? 'ok' : 'warn',
-    'Web Push',
-    process.env.VAPID_PRIVATE_KEY ? 'configurado' : 'em falta'
+    has('RESEND_API_KEY') ? 'ok' : 'warn',
+    `Resend (${source})`,
+    has('RESEND_API_KEY') ? 'configurado' : 'em falta — emails transaccionais desactivados'
   );
-
-  const site = process.env.NEXT_PUBLIC_SITE_URL || '';
   add(
-    site.startsWith('https://') && !site.includes('localhost') ? 'ok' : 'warn',
-    'NEXT_PUBLIC_SITE_URL',
-    site || 'não definido'
+    has('VAPID_PRIVATE_KEY') ? 'ok' : 'warn',
+    `Web Push (${source})`,
+    has('VAPID_PRIVATE_KEY') ? 'configurado' : 'em falta'
+  );
+  add(
+    has('NEXT_PUBLIC_SITE_URL') ? 'ok' : 'warn',
+    `NEXT_PUBLIC_SITE_URL (${source})`,
+    has('NEXT_PUBLIC_SITE_URL') ? 'definido' : 'em falta'
   );
 
   try {
