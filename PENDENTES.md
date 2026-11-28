@@ -26,6 +26,7 @@
 - `/verificacoes` mostra agora primeiro os **mestres activos sem documentos** e só depois os documentos submetidos. `nachingweya` já aparece na lista de verificação, mesmo com `pending_docs = 0`.
 - Não foi necessário alterar metadados do Supabase Auth: o papel vem de `profiles.role`.
 - **“Terminar sessão”** passou a estar visível no topo do superadmin e em todas as páginas do grupo admin (`/verificacoes`, `/configuracoes`, `/empresas`, `/tickets`, `/pagamentos`, `/relatorios`), para forçar novo login após mudanças de papel.
+- **Acesso das contas internas redefinido:** `afonso.pene` (cliente) e `nachingweya` (mestre) voltam a ter palavra-passe no login web (`user_passwords`, que estava vazio para ambos) e no Supabase Auth (apps móveis). Sessões/refresh tokens anteriores e tentativas falhadas foram limpos. Não guardar a palavra-passe neste repositório.
 
 ## Estado actual
 
