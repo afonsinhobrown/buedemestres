@@ -163,34 +163,47 @@ export default async function VerificacoesAdminPage() {
   return (
     <div className="p-8 max-w-6xl mx-auto bg-gray-50 min-h-screen">
       <Toaster position="top-right" richColors />
-      
-      <div className="mb-8 flex justify-between items-end">
+
+      <div className="mb-8 flex flex-wrap justify-between items-end gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Fila de Verificações (KYC)</h1>
-          <p className="text-gray-500">Avalie os documentos submetidos pelos profissionais (SLA: 48h).</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Verificações (KYC)</h1>
+          <p className="text-gray-500">
+            Documentos submetidos e mestres que ainda não enviaram documentos.
+          </p>
         </div>
-        <div className="bg-blue-100 text-blue-800 px-4 py-2 rounded-lg font-bold">
-          {res.rows.length} Pendentes
+        <div className="flex gap-2">
+          <div className="bg-blue-100 text-blue-800 px-4 py-2 rounded-lg font-bold">
+            {res.rows.length} documento(s)
+          </div>
+          {temporaryFeature.has_columns && (
+            <div className="bg-amber-100 text-amber-800 px-4 py-2 rounded-lg font-bold">
+              {temporaryItems.length} sem documentos
+            </div>
+          )}
         </div>
       </div>
-      
-      <VerificacoesList items={items} />
 
       {temporaryFeature.has_columns ? (
-        <section className="mt-10">
+        <section className="mb-10">
           <div className="mb-4">
             <h2 className="text-xl font-bold text-gray-900">Mestres pendentes sem documentos</h2>
             <p className="text-sm text-gray-500">
-              Podes dar acesso temporário para o mestre começar a usar a plataforma enquanto completa os documentos.
+              {temporaryItems.length} mestre(s) activo(s) ainda sem documentos submetidos.
+              Podes dar acesso temporário enquanto completam o KYC.
             </p>
           </div>
           <TemporaryAccessList items={temporaryItems} />
         </section>
       ) : (
-        <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
           Acesso temporário indisponível: falta aplicar a migration `0260_temporary_provider_access.sql` na base de dados.
         </div>
       )}
+
+      <section>
+        <h2 className="mb-3 text-xl font-bold text-gray-900">Documentos submetidos</h2>
+        <VerificacoesList items={items} />
+      </section>
     </div>
   )
 }
