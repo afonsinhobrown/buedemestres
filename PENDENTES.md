@@ -14,6 +14,7 @@
 - **Rate limiting:** login web com limite de 5 falhas/15 min por email+IP e 20/15 min por IP (`0264_login_rate_limit.sql`).
 - **Catálogo:** `0265` activou os 9 itens "Diagnóstico / orçamento" e os 9 sintomas "Não sei o que preciso". Preços fixos/horários continuam inactivos até validação comercial.
 - **Apps móveis:** `0266` corrigiu a inserção de notificações (sem `RETURNING`), criou o índice único de `push_subscriptions` e `0267`/`0268` corrigiram a visibilidade de perfis de empresa / mestre atribuído e a recursão de policies.
+- **KYC admin:** a migration `0260_temporary_provider_access.sql` foi aplicada (faltava na base). A secção "Mestres pendentes sem documentos" voltou a funcionar e agora filtra contas activas; `nachingweya` e `afonso.pene` aparecem lá. A fila principal continua a mostrar apenas documentos submetidos (`verification_documents.status='pending'`).
 - **Compatibilidade:** testados os fluxos directos das apps (cliente e prestador): leituras, pedidos, jobs, propostas, notificações, reviews, conversas, favoritos, push, presença e RPCs — todos passaram. Os APKs actuais continuam compatíveis com as alterações de servidor.
 - **EAS:** `apps/cliente/eas.json` ganhou o profile `production` com as variáveis Supabase (antes só o `preview` as tinha).
 - **Verificação:** `pnpm security:verify` valida RLS, grants, funções de dinheiro, contas de teste e views.
