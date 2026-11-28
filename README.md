@@ -41,6 +41,7 @@ cd apps/pro-v2 && npx expo start
 
 pnpm test                # testes de domínio/fluxo
 pnpm security:verify     # RLS, grants, funções de dinheiro e contas de teste
+pnpm launch:verify       # GO/NO-GO do piloto + dependências de negócio
 pnpm --filter web typecheck
 ```
 

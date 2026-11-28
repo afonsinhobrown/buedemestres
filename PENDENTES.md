@@ -2,6 +2,9 @@
 
 **Actualizado:** 28 Nov 2026
 
+> **Piloto: GO.** Ver `PILOTO_LANCAMENTO.md` e correr `pnpm launch:verify`.
+> O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (PaySuite, mestres, contas). As lojas são a fase seguinte.
+
 ## Actualização 28 Nov 2026 — P0 de segurança fechados
 
 - **RLS/grants:** migration `0262_security_lockdown.sql` aplicada. As 83 tabelas da aplicação têm RLS; `anon` perdeu DML e acesso a tabelas sensíveis; as funções de dinheiro (`complete_payment`, `wallet_apply`, `purchase_boost`, `hold_job_payment`) deixaram de estar expostas a `anon`/`authenticated`.
