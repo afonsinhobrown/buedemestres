@@ -144,6 +144,7 @@ export default async function VerificacoesAdminPage() {
          from provider_profiles pp
          join profiles p on p.id = pp.profile_id
         where p.is_active = true
+          and p.role = 'provider'
           and (
             pp.verification <> 'approved'
             or pp.temporary_access_until is not null
