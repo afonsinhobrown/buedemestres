@@ -1,50 +1,77 @@
 # BUÉ DE MESTRES — Estado do Projecto
-**Última actualização:** 30 Set 2026
+
+**Última actualização:** 28 Nov 2026
 
 ## Estrutura
+
 ```
 buedemestres/
 ├─ apps/
-│  ├─ web/       → Next.js (site público, admin, superadmin)
-│  ├─ cliente/   → Expo React Native (app do cliente)
-│  └─ pro/       → Expo React Native (app do mestre)
+│  ├─ web/         → Next.js (site público, admin, superadmin)
+│  ├─ cliente/     → Expo React Native (app do cliente, v1)
+│  ├─ pro/         → Expo React Native (app do mestre, v1)
+│  ├─ cliente-v2/  → Expo React Native (app do cliente, UI nova)
+│  └─ pro-v2/      → Expo React Native (app do mestre, UI nova)
 ├─ packages/
-│  ├─ domain/    → regras partilhadas (estados, comissões, formatação MT)
-│  └─ providers/ → interfaces PaymentProvider, KycProvider, MapProvider
-├─ migrations/   → SQL 0001–0200 (Neon, já aplicadas)
+│  ├─ domain/      → regras partilhadas (estados, comissões, formatação MT)
+│  └─ providers/   → interfaces PaymentProvider, KycProvider, MapProvider
+├─ migrations/     → SQL até 0268 (Supabase/PostgreSQL + PostGIS)
 └─ turbo.json
 ```
 
-## Fases Concluídas
-- **Fase 0:** Monorepo, DB, tokens de design, PostGIS
-- **Fase 1:** Auth (JWT, proxy, middleware)
-- **Fase 2:** Catálogo, pesquisa, perfil público do mestre
-- **Fase 3:** Pedidos, orçamentos, chat
-- **Fase 4:** Trabalhos, avaliações, carteira, planos
+## Estado actual
 
-## Próximos ficheiros a criar (por ordem)
-1. `apps/pro/app/trabalho/propor-preco.tsx`
-2. `apps/pro/app/trabalho/aguardar-pagamento.tsx`
-3. `apps/pro/lib/location-task.ts` (background location)
-4. `apps/pro/app/verificacao/` (fluxo KYC 9 passos)
-5. `apps/web/src/app/(admin)/verificacoes/page.tsx`
-6. `apps/web/src/app/(admin)/pagamentos/page.tsx`
-7. Worker de despacho (Edge Function)
+- **Base de dados:** Supabase (`mhipgiiwcsuhtsnbpttv`), PostgreSQL + PostGIS.
+- **Segurança:** RLS activo nas tabelas da aplicação; `anon` sem DML; funções de dinheiro fechadas. Ver `pnpm security:verify`.
+- **Auth:** Supabase Auth nas apps móveis; JWT/cookie próprio na web.
+- **Pagamentos:** PaySuite (M-Pesa, e-Mola, Mkesh, cartão), com escrow e comissões.
+- **Catálogo:** itens de "Diagnóstico / orçamento" activos; preços fixos/horários pendentes de validação comercial.
+- **APKs:** builds v1/v2 em `apk/` (arm64); para universal/32-bit usar EAS `preview`.
 
-## Comandos para retomar
+## Comandos
+
 ```bash
 git pull origin master
-pnpm install          # na raiz
+pnpm install
+
+pnpm dev                 # web + apps (turbo)
 cd apps/web && npm run dev
-cd apps/cliente && npx expo start
-cd apps/pro && npx expo start
+cd apps/cliente-v2 && npx expo start
+cd apps/pro-v2 && npx expo start
+
+pnpm test                # testes de domínio/fluxo
+pnpm security:verify     # RLS, grants, funções de dinheiro e contas de teste
+pnpm --filter web typecheck
 ```
 
-## Variáveis de ambiente necessárias (.env.local)
+## Build de APK/AAB
+
+```bash
+cd apps/cliente-v2
+npx eas build -p android --profile preview      # APK interno
+npx eas build -p android --profile production   # AAB para Google Play
+
+cd ../pro-v2
+npx eas build -p android --profile preview
+npx eas build -p android --profile production
+```
+
+## Variáveis de ambiente (`.env.local`)
+
 ```
 DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?pgbouncer=true
-NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+AUTH_SECRET=...
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
-JWT_SECRET=...
+RESEND_API_KEY=...
+PAYSUITE_API_TOKEN=...
+PAYSUITE_WEBHOOK_SECRET=...
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
 ```
+
+## Pendentes
+
+Ver **`PENDENTES.md`** para a lista actualizada (P0 de segurança fechados; restam fluxos P1 e preparação de lojas).
