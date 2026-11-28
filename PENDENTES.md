@@ -8,6 +8,10 @@
 - **Contas de teste:** migration `0263_remove_test_data.sql` aplicada. Contas `@teste.com` banidas no Supabase Auth, passwords web apagadas, carteiras de 10.000 MT zeradas e perfis despublicados.
 - **Top-up automático:** removido. O carregamento manual fica `pending` até confirmação do admin em `/admin/pagamentos`.
 - **Rate limiting:** login web com limite de 5 falhas/15 min por email+IP e 20/15 min por IP (`0264_login_rate_limit.sql`).
+- **Catálogo:** `0265` activou os 9 itens "Diagnóstico / orçamento" e os 9 sintomas "Não sei o que preciso". Preços fixos/horários continuam inactivos até validação comercial.
+- **Apps móveis:** `0266` corrigiu a inserção de notificações (sem `RETURNING`), criou o índice único de `push_subscriptions` e `0267`/`0268` corrigiram a visibilidade de perfis de empresa / mestre atribuído e a recursão de policies.
+- **Compatibilidade:** testados os fluxos directos das apps (cliente e prestador): leituras, pedidos, jobs, propostas, notificações, reviews, conversas, favoritos, push, presença e RPCs — todos passaram. Os APKs actuais continuam compatíveis com as alterações de servidor.
+- **EAS:** `apps/cliente/eas.json` ganhou o profile `production` com as variáveis Supabase (antes só o `preview` as tinha).
 - **Verificação:** `pnpm security:verify` valida RLS, grants, funções de dinheiro, contas de teste e views.
 - **Excepção conhecida:** `spatial_ref_sys` é propriedade de `supabase_admin`; o role `postgres` não consegue activar RLS nem revogar o DML de `anon` nela. É metadata PostGIS (não dados de utilizadores), mas deve ser corrigida no dashboard/SQL como `supabase_admin`.
 
@@ -37,7 +41,7 @@
    - `settle_job` no release.
 6. Implementar reclassificação no local (criar/aceitar/recusar/segunda opinião).
 7. Implementar lotes de saque diários (`payout_batches`).
-8. Activar catálogo e preços por categoria (os itens actuais estão `active=false`).
+8. Activar catálogo e preços por categoria — ✅ diagnóstico/orçamento activo (`0265`); preços fixos/horários continuam `active=false` até validação.
 9. Preencher sintomas e regras de preço por categoria/distrito.
 10. Actualizar UI v2: sintomas, catálogo, orçamento, reclassificação, PIN.
 11. Migrar ecrãs secundários das v2 para o visual novo.
@@ -58,3 +62,21 @@
 - Pro v2: https://buedemestres.vercel.app/apps/pro-v2
 
 São links web (Safari/Chrome), não App Store/TestFlight. Para iPhone nativo é necessário Apple Developer/TestFlight.
+
+## Build de APKs (quando for necessário)
+
+```bash
+# App do cliente — APK interno/universal
+cd apps/cliente
+npx eas build -p android --profile preview
+
+# App do cliente — AAB para Google Play
+npx eas build -p android --profile production
+
+# App do prestador
+cd ../pro
+npx eas build -p android --profile preview
+npx eas build -p android --profile production
+```
+
+Os perfis `preview` geram APK; os `production` geram AAB para a loja. É necessário ter sessão EAS e as credenciais/keystore configuradas. Os APKs arm64 locais em `apk/` não incluem 32-bit; para cobrir telemóveis antigos, usar o build EAS `preview` (universal) ou configurar `reactNativeArchitectures=armeabi-v7a,arm64-v8a`.
