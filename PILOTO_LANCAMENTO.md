@@ -18,7 +18,7 @@
 | Mestres publicados | ✅ 2 (mínimo para piloto) |
 | Web | ✅ Home, entrar, termos, privacidade e resultados a responder 200 |
 | Apps móveis | ✅ Queries/fluxos principais testados contra a nova RLS |
-| Pagamentos | ✅ PaySuite configurado em produção (token + webhook); sandbox 11 MT; fallback manual |
+| Pagamentos | ✅ PaySuite configurado e validado com pagamento real de **11 MT** (e-Mola) |
 | Email | ⚠️ Resend sem chave; notificações in-app funcionam |
 | Domínio | ⚠️ `buedemestres.com` ainda não resolve; piloto usa `buedemestres.vercel.app` |
 
@@ -57,9 +57,10 @@
 
 ## 4. Checklist de arranque
 
-- [x] Confirmar PaySuite em produção (cobrança de 11 MT criada; referência `BMTOPMX0Y6GUGL7V2`).
-- [ ] Aprovar a cobrança de teste no telemóvel com e-Mola (opcional; 11 MT reais).
+- [x] Confirmar PaySuite em produção (cobrança `BMTOPMX0Y6GUGL7V2`).
+- [x] Pagamento de **11 MT** aprovado no e-Mola; estado `completed`, carteira creditada e transacção registada.
 - [ ] Configurar Resend (recomendado).
+- [ ] Validar o webhook PaySuite no dashboard (neste teste não chegou; a confirmação foi feita por `/api/payments/topup/status`).
 - [ ] Publicar 5–10 mestres com KYC manual aprovado.
 - [ ] Criar 2–3 contas de cliente reais.
 - [ ] Testar 1 pedido completo com valor de 1–10 MT.

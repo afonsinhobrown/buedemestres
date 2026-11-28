@@ -3,7 +3,8 @@
 **Actualizado:** 28 Nov 2026
 
 > **Piloto: GO.** Ver `PILOTO_LANCAMENTO.md` e correr `pnpm launch:verify`.
-> O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (PaySuite, mestres, contas). As lojas são a fase seguinte.
+> O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
+> **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
 ## Actualização 28 Nov 2026 — P0 de segurança fechados
 
