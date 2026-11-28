@@ -27,6 +27,7 @@
 - Não foi necessário alterar metadados do Supabase Auth: o papel vem de `profiles.role`.
 - **“Terminar sessão”** passou a estar visível no topo do superadmin e em todas as páginas do grupo admin (`/verificacoes`, `/configuracoes`, `/empresas`, `/tickets`, `/pagamentos`, `/relatorios`), para forçar novo login após mudanças de papel.
 - **Acesso das contas internas redefinido:** `afonso.pene` (cliente) e `nachingweya` (mestre) voltam a ter palavra-passe no login web (`user_passwords`, que estava vazio para ambos) e no Supabase Auth (apps móveis). Sessões/refresh tokens anteriores e tentativas falhadas foram limpos. Não guardar a palavra-passe neste repositório.
+- Login web reproduzido com sucesso para ambas as contas (`pandorabox5529`); o cookie `bdm_session` é emitido e a tentativa é registada como sucesso. O login de mestre agora redirecciona para `/pro/trabalhos` em vez de `/painel`.
 
 ## Estado actual
 

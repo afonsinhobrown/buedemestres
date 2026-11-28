@@ -215,6 +215,7 @@ export async function loginAction(
   if (user.role === 'admin') redirect('/tickets')
   if (user.role === 'finance') redirect('/pagamentos')
   if (user.role === 'support' || user.role === 'moderator') redirect('/tickets')
+  if (user.role === 'provider') redirect('/pro/trabalhos')
   redirect('/painel')
 }
 
