@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { logoutAction } from '@/app/actions/auth';
 
 const NAV = [
   { href: '/superadmin', label: 'Dashboard' },
@@ -19,9 +20,19 @@ const NAV = [
 export default function SuperadminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <div className="bg-[#8B0000] text-white px-4 py-2 flex justify-between items-center text-xs sm:text-sm font-bold shadow-md relative z-10">
+      <div className="bg-[#8B0000] text-white px-4 py-2 flex justify-between items-center gap-3 text-xs sm:text-sm font-bold shadow-md relative z-10">
         <span>⚠️ MODO SUPERADMIN — Acesso Nível 5</span>
-        <span className="hidden sm:inline">Bué de Mestres · Gestão</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="hidden sm:inline">Bué de Mestres · Gestão</span>
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="rounded border border-white/40 px-2 py-1 text-xs font-bold text-white transition-colors hover:bg-white/10"
+            >
+              Terminar sessão
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="flex flex-1 overflow-hidden">
