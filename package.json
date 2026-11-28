@@ -10,7 +10,8 @@
     "test": "tsx --test \"tests/*.test.ts\"",
     "bootstrap:superadmin": "tsx scripts/bootstrap-superadmin.ts",
     "sim": "turbo run web --parallel --filter=cliente --filter=pro",
-    "db:migrate:new": "node scripts/apply-new-migrations.mjs"
+    "db:migrate:new": "node scripts/apply-new-migrations.mjs",
+    "security:verify": "node scripts/verify-security.mjs"
   },
   "devDependencies": {
     "prettier": "^3.2.5",

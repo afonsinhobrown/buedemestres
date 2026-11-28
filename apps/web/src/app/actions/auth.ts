@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import bcrypt from 'bcryptjs'
 import { db } from '@/lib/db'
 import {
@@ -129,6 +130,30 @@ export async function loginAction(
 
   const { email, password } = parsed.data
 
+  const requestHeaders = await headers()
+  const ip = (requestHeaders.get('x-forwarded-for') ?? '').split(',')[0]?.trim() || 'unknown'
+  const since = new Date(Date.now() - 15 * 60 * 1000)
+
+  const { rows: rateRows } = await db.query<{ email_ip: number; ip_total: number }>(
+    `select
+       count(*) filter (where lower(email) = lower($2) and ip = $3)::int as email_ip,
+       count(*) filter (where ip = $3)::int as ip_total
+     from login_attempts
+     where success = false and created_at > $1`,
+    [since, email, ip]
+  )
+
+  if (rateRows[0].email_ip >= 5 || rateRows[0].ip_total >= 20) {
+    return { success: false, message: 'Demasiadas tentativas. Tenta novamente em 15 minutos.' }
+  }
+
+  const recordFailure = async () => {
+    await db.query(
+      `insert into login_attempts (email, ip, success) values ($1, $2, false)`,
+      [email, ip]
+    )
+  }
+
   const { rows } = await db.query<{
     id: string
     role: Profile['role']
@@ -147,19 +172,31 @@ export async function loginAction(
   )
 
   if (rows.length === 0) {
+    await recordFailure()
     return { success: false, message: 'E-mail ou palavra-passe incorrectos.' }
   }
 
   const user = rows[0]
 
   if (!user.is_active) {
+    await recordFailure()
     return { success: false, message: 'Conta suspensa. Contacte o suporte.' }
   }
 
   const passwordMatch = await bcrypt.compare(password, user.password_hash)
   if (!passwordMatch) {
+    await recordFailure()
     return { success: false, message: 'E-mail ou palavra-passe incorrectos.' }
   }
+
+  await db.query(
+    `insert into login_attempts (email, ip, success) values ($1, $2, true)`,
+    [email, ip]
+  )
+  await db.query(
+    `delete from login_attempts where lower(email) = lower($1) and ip = $2 and success = false`,
+    [email, ip]
+  )
 
   const redirectTo = (formData.get('redirectTo') as string) || ''
   await db.query('update staff_profiles set last_login_at = now() where profile_id = $1', [user.id])

@@ -24,14 +24,11 @@ export async function createTopUpPayment(formData: FormData) {
       [session.userId, amount]
     )
 
-    const paymentId = rows[0].id
-
-    // 2. Como estamos no provider "manual" em ambiente de dev/demo,
-    // simulamos a aprovação automática instantânea chamando o RPC complete_payment
-    await db.query(`SELECT complete_payment($1)`, [paymentId])
-
+    // 2. O carregamento fica pendente até o admin confirmar o comprovativo
+    // em /admin/pagamentos. Nunca creditar automaticamente: isso permitia
+    // criar saldo sem pagamento real.
     revalidatePath('/pro/carteira')
-    return { success: true }
+    return { success: true, pending: true }
   } catch (error: any) {
     console.error('Erro ao carregar saldo:', error)
     return { error: 'Falha ao processar carregamento.' }

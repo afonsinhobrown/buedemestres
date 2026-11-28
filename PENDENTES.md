@@ -1,6 +1,15 @@
 # Pendentes — Bué de Mestres
 
-**Actualizado:** 26 Nov 2026
+**Actualizado:** 28 Nov 2026
+
+## Actualização 28 Nov 2026 — P0 de segurança fechados
+
+- **RLS/grants:** migration `0262_security_lockdown.sql` aplicada. As 83 tabelas da aplicação têm RLS; `anon` perdeu DML e acesso a tabelas sensíveis; as funções de dinheiro (`complete_payment`, `wallet_apply`, `purchase_boost`, `hold_job_payment`) deixaram de estar expostas a `anon`/`authenticated`.
+- **Contas de teste:** migration `0263_remove_test_data.sql` aplicada. Contas `@teste.com` banidas no Supabase Auth, passwords web apagadas, carteiras de 10.000 MT zeradas e perfis despublicados.
+- **Top-up automático:** removido. O carregamento manual fica `pending` até confirmação do admin em `/admin/pagamentos`.
+- **Rate limiting:** login web com limite de 5 falhas/15 min por email+IP e 20/15 min por IP (`0264_login_rate_limit.sql`).
+- **Verificação:** `pnpm security:verify` valida RLS, grants, funções de dinheiro, contas de teste e views.
+- **Excepção conhecida:** `spatial_ref_sys` é propriedade de `supabase_admin`; o role `postgres` não consegue activar RLS nem revogar o DML de `anon` nela. É metadata PostGIS (não dados de utilizadores), mas deve ser corrigida no dashboard/SQL como `supabase_admin`.
 
 ## Estado actual
 
@@ -14,13 +23,10 @@
 
 ## P0 — antes de produção
 
-1. **RLS/grants da base de dados** — continua aberta via chave `anon`:
-   - 39 tabelas sem RLS;
-   - `user_passwords`, `payments`, `wallet_transactions`, `app_settings`, `staff_profiles`, etc.;
-   - funções `SECURITY DEFINER` executáveis por `anon`.
-2. **Remover/rodar contas de teste** `@teste.com` e `password123`.
-3. **Remover o top-up automático da web** (`createTopUpPayment` chama `complete_payment` sem pagamento).
-4. **Rate limiting** em login e endpoints públicos.
+1. **RLS/grants da base de dados** — ✅ **fechado** pela migration `0262` (83 tabelas com RLS, `anon` sem DML, funções de dinheiro revogadas). Excepção: `spatial_ref_sys` (metadata PostGIS, owned by `supabase_admin`).
+2. **Remover/rodar contas de teste** `@teste.com` e `password123` — ✅ **fechado** pela migration `0263`.
+3. **Remover o top-up automático da web** — ✅ **fechado**: `createTopUpPayment` deixa o pagamento `pending` até confirmação do admin.
+4. **Rate limiting** — ✅ login web protegido (`0264`); falta configurar os limites do Supabase Auth no dashboard e, se necessário, dos endpoints públicos.
 
 ## P1 — fluxo novo
 

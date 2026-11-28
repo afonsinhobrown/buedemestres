@@ -29,8 +29,11 @@ export default function CarregarCarteiraPage() {
     setIsSubmitting(false)
     if (res?.error) {
       toast.error(res.error)
+    } else if (res?.pending) {
+      toast.success('Pedido de carregamento criado. Aguarda confirmação do admin.')
+      router.push('/pro/carteira')
     } else {
-      toast.success("Carregamento efectuado com sucesso!")
+      toast.success('Carregamento efectuado com sucesso!')
       router.push('/pro/carteira')
     }
   }
@@ -84,8 +87,8 @@ export default function CarregarCarteiraPage() {
           <div className="bg-[var(--color-amarelo)]/10 border border-[var(--color-amarelo)] rounded-[var(--radius-controlo)] p-4 flex gap-3 text-sm text-[var(--color-tinta)]">
             <Wallet size={24} className="shrink-0 text-[var(--color-amarelo)] mt-0.5" weight="fill" />
             <div>
-              <span className="font-bold">Aviso (Fase 4):</span> O pagamento via M-Pesa está oculto temporariamente. 
-              Ao clicares em "Confirmar", o teu saldo será imediatamente carregado via método "manual" (modo simulação).
+              <span className="font-bold">Aviso:</span> O carregamento manual fica pendente até confirmação do admin.
+              Para pagamento imediato, usa a app com M-Pesa/e-Mola.
             </div>
           </div>
 
