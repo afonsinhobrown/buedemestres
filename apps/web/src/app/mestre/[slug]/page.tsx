@@ -14,9 +14,10 @@ export default async function MestreProfilePage({ params }: { params: Promise<{ 
            c.name as category_name,
            d.name as district_name
     FROM provider_profiles pp
+    JOIN profiles pr ON pr.id = pp.profile_id AND pr.is_active
     LEFT JOIN categories c ON pp.primary_category_id = c.id
     LEFT JOIN districts d ON pp.district_id = d.id
-    WHERE pp.slug = $1
+    WHERE pp.slug = $1 AND pp.is_published
   `, [slug]);
 
   const provider = res.rows[0];

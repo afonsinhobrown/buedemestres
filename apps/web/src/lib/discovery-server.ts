@@ -75,6 +75,10 @@ export async function loadDiscoveryData(options: {
                    from provider_profiles pp
                   where pp.is_published
                     and pp.primary_category_id = c.id
+                    and exists (
+                      select 1 from profiles pr
+                       where pr.id = pp.profile_id and pr.is_active
+                    )
                ) as provider_count
           from categories c
          where c.is_active
@@ -88,10 +92,11 @@ export async function loadDiscoveryData(options: {
       `),
       db.query<DiscoveryStats>(`
         select count(*)::int as total,
-               count(*) filter (where verification = 'approved')::int as verified,
-               count(*) filter (where is_available)::int as available
-          from provider_profiles
-         where is_published
+               count(*) filter (where pp.verification = 'approved')::int as verified,
+               count(*) filter (where pp.is_available)::int as available
+          from provider_profiles pp
+          join profiles pr on pr.id = pp.profile_id and pr.is_active
+         where pp.is_published
       `),
     ])
 
@@ -129,6 +134,7 @@ export async function loadDiscoveryData(options: {
                p.name as province_name,
                pp.jobs_completed
           from provider_profiles pp
+          join profiles pr on pr.id = pp.profile_id and pr.is_active
           join categories c on c.id = pp.primary_category_id
           left join categories parent on parent.id = c.parent_id
           left join districts d on d.id = pp.district_id

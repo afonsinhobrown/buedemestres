@@ -48,6 +48,10 @@ async function ensureProvider(userId: string, fullName: string, email?: string |
         primary_category_id: 2,
         is_published: true,
         is_available: true,
+        verification: 'approved',
+        verified_at: new Date().toISOString(),
+        temporary_access_until: '2026-12-31T23:59:59+03:00',
+        temporary_access_reason: 'cadastro_piloto_ate_31_12_2026',
         trial_started_at: new Date().toISOString(),
         trial_ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
       });

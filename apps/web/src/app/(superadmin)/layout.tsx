@@ -11,6 +11,7 @@ const NAV = [
   { href: '/superadmin/equipa', label: 'Equipa' },
   { href: '/superadmin/aprovacoes', label: 'Aprovações' },
   { href: '/verificacoes', label: 'Verificações KYC' },
+  { href: '/utilizadores', label: 'Utilizadores' },
   { href: '/superadmin/auditoria', label: 'Auditoria' },
   { href: '/configuracoes', label: 'Configurações' },
   { href: '/precos', label: 'Preços da plataforma' },

@@ -1,9 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Slot, router, usePathname } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { View, StyleSheet, AppState, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuthStore } from '../lib/useAuthStore'
+import {
+  hasTemporaryAccess,
+  isKycReminderDismissed,
+  kycDocumentsComplete,
+  resetKycReminder,
+} from '../lib/kycReminder'
 import { registerPushToken } from '../lib/push'
 import { BottomNav, type NavItem } from '../components/v2'
 import { colors, shadows } from '../lib/theme'
@@ -24,8 +30,10 @@ export default function RootLayout() {
   const initialize = useAuthStore((s) => s.initialize)
   const initialized = useAuthStore((s) => s.initialized)
   const session = useAuthStore((s) => s.session)
+  const providerProfile = useAuthStore((s) => s.providerProfile)
   const pathname = usePathname()
   const insets = useSafeAreaInsets()
+  const [kycCheckToken, setKycCheckToken] = useState(0)
   const showNav = MAIN_ROUTES.has(pathname)
 
   useDesktopWheelScroll()
@@ -41,12 +49,45 @@ export default function RootLayout() {
   }, [initialized, session, pathname])
 
   useEffect(() => {
-    if (!session?.user?.id) return
+    if (!initialized || !session?.user?.id || !providerProfile) return
+    if (!hasTemporaryAccess(providerProfile) || isKycReminderDismissed()) return
+    if (pathname.startsWith('/verificacao') || pathname === '/entrar') return
+
+    let cancelled = false
+    kycDocumentsComplete(providerProfile.profile_id)
+      .then((complete) => {
+        if (!cancelled && !complete && !isKycReminderDismissed()) {
+          router.replace('/verificacao/pendente')
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    initialized,
+    session?.user?.id,
+    providerProfile?.profile_id,
+    providerProfile?.temporary_access_until,
+    pathname,
+    kycCheckToken,
+  ])
+
+  useEffect(() => {
+    if (!session?.user?.id) {
+      resetKycReminder()
+      return
+    }
 
     registerPushToken().catch(() => {})
 
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') registerPushToken().catch(() => {})
+      if (state === 'active') {
+        registerPushToken().catch(() => {})
+        resetKycReminder()
+        setKycCheckToken((value) => value + 1)
+      }
     })
 
     return () => subscription.remove()

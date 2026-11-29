@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
+import { db } from './db'
 import type { SessionPayload } from '@/types/database'
 
 const SESSION_COOKIE = 'bdm_session'
@@ -87,6 +88,16 @@ export const verifySession = cache(async (): Promise<SessionPayload> => {
   const token = store.get(SESSION_COOKIE)?.value
   const payload = await decrypt(token)
   if (!payload?.userId) redirect('/entrar')
+
+  const { rows } = await db.query<{ is_active: boolean }>(
+    'select is_active from profiles where id = $1 limit 1',
+    [payload.userId]
+  )
+  if (!rows[0]?.is_active) {
+    // A cookie permanece, mas todas as verificações voltam a rejeitar o perfil.
+    redirect('/entrar')
+  }
+
   return payload
 })
 
@@ -94,5 +105,12 @@ export const verifySession = cache(async (): Promise<SessionPayload> => {
 export const getOptionalSession = cache(async (): Promise<SessionPayload | null> => {
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
-  return decrypt(token)
+  const payload = await decrypt(token)
+  if (!payload?.userId) return null
+
+  const { rows } = await db.query<{ is_active: boolean }>(
+    'select is_active from profiles where id = $1 limit 1',
+    [payload.userId]
+  )
+  return rows[0]?.is_active ? payload : null
 })
