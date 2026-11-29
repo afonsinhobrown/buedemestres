@@ -192,17 +192,24 @@ export async function createPaySuitePayout(params: {
   };
 }
 
+/** Consulta protegida para diagnóstico: devolve o registo completo da PaySuite. */
+export async function getPaySuitePayoutRaw(reference: string): Promise<Record<string, unknown> | null> {
+  const list = await paysuiteRequest<unknown[]>('/payouts?limit=100', { method: 'GET' });
+  const arr = Array.isArray(list) ? list : [];
+  return (
+    (arr.find(
+      (p) => p && typeof p === 'object' && (p as Record<string, unknown>).reference === reference
+    ) as Record<string, unknown> | undefined) ?? null
+  );
+}
+
 export async function getPaySuitePayoutByReference(reference: string): Promise<{
   status: string | null;
   paid: boolean;
   failed: boolean;
 }> {
   try {
-    const list = await paysuiteRequest<unknown[]>('/payouts?limit=100', { method: 'GET' });
-    const arr = Array.isArray(list) ? list : [];
-    const found = arr.find(
-      (p) => p && typeof p === 'object' && (p as Record<string, unknown>).reference === reference
-    ) as Record<string, unknown> | undefined;
+    const found = await getPaySuitePayoutRaw(reference);
     if (!found) return { status: null, paid: false, failed: false };
     const s = String(found.status ?? '').toLowerCase();
     return {

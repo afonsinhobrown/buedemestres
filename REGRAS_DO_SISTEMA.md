@@ -708,8 +708,8 @@ Os documentos comerciais referem comissões de **12% / 8% / 5%** e planos antigo
 - Claim atómico `pending → processing`, grava `provider_ref`, chama a PaySuite.
 - Em erro, marca `failed` e devolve o valor à carteira.
 - Webhook confirma `completed`; rejeição marca `failed` e devolve à carteira, gravando o evento/estado em `failure_reason`.
-- **Sandbox:** com `sandbox_mode=true` não há chamada à PaySuite. O saque é concluído como simulação (referência `BMSIM…`), com notificação a dizer que não foi enviado dinheiro real. Isto evita a rejeição de saques de MT 11 por saldo insuficiente para taxas.
-- Após falha, o mestre pode repetir o saque na carteira (`request_job_payout` apaga o registo `failed`).
+- O `sandbox_mode` limita apenas os valores dos serviços; **os saques são sempre reais** (a PaySuite é chamada mesmo no piloto, referência `BMPAY…`).
+- Após falha, o mestre pode repetir o saque na carteira (`request_job_payout` apaga o registo `failed`), e o motivo da falha aparece no cartão.
 - Referência: `apps/web/src/lib/payouts.ts:40-270`; `apps/pro-v2/app/carteira.tsx`.
 
 ---

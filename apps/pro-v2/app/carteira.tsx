@@ -12,7 +12,6 @@ import {
 import { Alert } from '../lib/alertCompat'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
-import { loadSandboxSettings } from '../lib/sandbox'
 import { useAuthStore } from '../lib/useAuthStore'
 import { BrandMark } from '../components/v2'
 import { colors, radius, shadows, formatMoney } from '../lib/theme'
@@ -43,12 +42,8 @@ type PayoutRow = {
   provider_ref: string | null
 }
 
-function payoutStatusLabel(status: string, providerRef?: string | null) {
-  if (status === 'completed') {
-    return providerRef?.startsWith('BMSIM')
-      ? { label: 'Pago (teste)', color: colors.green }
-      : { label: 'Pago', color: colors.green }
-  }
+function payoutStatusLabel(status: string) {
+  if (status === 'completed') return { label: 'Pago', color: colors.green }
   if (status === 'processing') return { label: 'Em processamento', color: '#6B5300' }
   if (status === 'failed') return { label: 'Falhou', color: colors.red }
   return { label: 'Pedido enviado', color: '#6B5300' }
@@ -67,7 +62,6 @@ export default function CarteiraScreen() {
   const [jobs, setJobs] = useState<JobRow[]>([])
   const [payouts, setPayouts] = useState<PayoutRow[]>([])
   const [requesting, setRequesting] = useState<string | null>(null)
-  const [sandbox, setSandbox] = useState(false)
 
   const carregar = useCallback(async () => {
     if (!providerId) {
@@ -75,7 +69,7 @@ export default function CarteiraScreen() {
       return
     }
     try {
-      const [{ data: wallet }, { data: account }, { data: jobRows }, { data: payoutRows }, settings] =
+      const [{ data: wallet }, { data: account }, { data: jobRows }, { data: payoutRows }] =
         await Promise.all([
           supabase
             .from('wallets')
@@ -100,13 +94,11 @@ export default function CarteiraScreen() {
             .select('id, job_id, amount, status, method, created_at, failure_reason, provider_ref')
             .eq('provider_id', providerId)
             .order('created_at', { ascending: false }),
-          loadSandboxSettings().catch(() => null),
         ])
       setBalance(Number(wallet?.balance || 0))
       setEarnings(Number(wallet?.earnings_balance || 0))
       setDebt(Number(wallet?.platform_debt || 0))
       setHasAccount(Boolean(account?.profile_id))
-      setSandbox(Boolean(settings?.active))
       setJobs((jobRows as unknown as JobRow[]) || [])
       setPayouts((payoutRows as PayoutRow[]) || [])
     } catch (err) {
@@ -135,9 +127,7 @@ export default function CarteiraScreen() {
 
     Alert.alert(
       tentarNovamente ? 'Tentar novamente' : 'Solicitar pagamento',
-      sandbox
-        ? 'Modo de teste: o valor será registado como pago, mas não será enviado dinheiro real. Confirmas?'
-        : 'O valor será calculado automaticamente pelo sistema e enviado para os teus dados de pagamento. Confirmas?',
+      'O valor será calculado automaticamente pelo sistema e enviado para os teus dados de pagamento. Confirmas?',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -175,10 +165,8 @@ export default function CarteiraScreen() {
                 throw error
               }
               Alert.alert(
-                'Pedido registado',
-                sandbox
-                  ? 'Pagamento simulado registado. Não foi enviado dinheiro real.'
-                  : 'O teu pedido de pagamento foi registado. O estado será actualizado aqui.'
+                'Pedido enviado',
+                'O teu pedido de pagamento foi registado. O estado será actualizado aqui.'
               )
               await carregar()
             } catch (err: any) {
@@ -273,14 +261,6 @@ export default function CarteiraScreen() {
           </TouchableOpacity>
         </View>
 
-        {sandbox && (
-          <View style={styles.sandboxNote}>
-            <Text style={styles.sandboxText}>
-              Modo de teste: os valores são simulados. Os saques não enviam dinheiro real.
-            </Text>
-          </View>
-        )}
-
         <View style={styles.summaryGrid}>
           <View style={styles.summaryHalf}>
             <Text style={styles.summaryLabel}>FATURAÇÃO</Text>
@@ -360,7 +340,7 @@ export default function CarteiraScreen() {
                             { color: payoutStatusLabel(payout.status).color },
                           ]}
                         >
-                          {payoutStatusLabel(payout.status, payout.provider_ref).label}
+                          {payoutStatusLabel(payout.status).label}
                         </Text>
                       ) : released ? (
                         <Text style={[styles.jobStatus, { color: colors.blue }]}>Por pagar</Text>
@@ -448,15 +428,6 @@ const styles = StyleSheet.create({
   },
   accountText: { flex: 1, fontSize: 11, color: colors.muted },
   accountLink: { fontSize: 11, fontWeight: '900', color: colors.blue },
-  sandboxNote: {
-    marginBottom: 14,
-    padding: 11,
-    borderRadius: radius.md,
-    backgroundColor: '#FFF7E6',
-    borderWidth: 1,
-    borderColor: '#F2D08A',
-  },
-  sandboxText: { fontSize: 11, lineHeight: 16, color: '#6B5300' },
   summaryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

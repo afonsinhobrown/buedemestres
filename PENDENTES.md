@@ -49,11 +49,10 @@
 ## Actualização 29 Nov 2026 — saque do mestre no piloto
 
 - **Relato:** “mestre solicitou pagamento e não foi pago”. O job `e58dfa7c…` estava `completed`, o pagamento `released` e MT 11 creditados na carteira; o saque `BMPAYMX1PDHZM73NP` falhou na PaySuite e o valor foi devolvido (notificação `payout_failed` emitida). A carteira escondia o botão de repetir quando existia um saque falhado.
-- **Causa do piloto:** `sandbox_mode=true` com valores fixos de MT 11. A PaySuite aceita saques a partir de MT 1, mas exige saldo para `amount + taxas`; com MT 11 o saldo não chega e o saque é recusado de forma assíncrona. Não era falha do escrow nem do crédito na carteira.
-- **Correcção:** em sandbox o worker `dispatch-pending` não chama a PaySuite — regista o saque como `completed` com referência `BMSIM…` e notificação explícita “Pagamento simulado … Não foi enviado dinheiro real”. Fora do sandbox o envio real mantém-se (`BMPAY…`).
-- **Carteira v2:** aviso de modo de teste, motivo da falha visível no cartão do serviço e botão “Tentar novamente” quando o saque falhou (`request_job_payout` já apaga o registo falhado). O `payout_failed`/`payout_completed` continua a notificar.
-- **Diagnóstico:** o motivo da falha real passa a ser gravado em `payouts.failure_reason` com o evento/estado recebido do webhook.
-- **Validação em produção:** novo saque do mestre `7bd56597…` criado, despachado e concluído como `BMSIMMX1Q7NYIAUFR`; notificação “Pagamento simulado” registada; ganhos debitados e bundle Pro republicado em `/apps/pro-v2`.
+- **Saques continuam reais:** mesmo com `sandbox_mode=true` (só limita os valores dos serviços), o dinheiro entra por carregamento real e o saque para e-Mola/M-Pesa/banco é real. Não há simulação de payout.
+- **Diagnóstico:** consulta protegida à PaySuite confirmou `BMPAYMX1PDHZM73NP` como `failed` sem motivo exposto pela API; o evento/estado do webhook passa a ficar em `payouts.failure_reason`, e falhas síncronas de criação já gravam a mensagem da PaySuite.
+- **Correcção na carteira v2:** motivo da falha visível no cartão do serviço e botão “Tentar novamente” quando o saque falhou (`request_job_payout` apaga o registo `failed` e cria outro). O `payout_failed`/`payout_completed` continua a notificar.
+- **Validação em produção:** novo saque real do mestre `7bd56597…`, `BMPAYMX1QIGE81XJT`, confirmado como `completed` na PaySuite (beneficiário `877981166`, titular Afonso). Notificação “Pagamento enviado” registada, ganhos debitados e saldo de operação intacto.
 
 ## Estado actual
 

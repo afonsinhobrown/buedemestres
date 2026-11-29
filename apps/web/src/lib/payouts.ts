@@ -1,6 +1,5 @@
 import { db } from '@/lib/db';
 import { createPaySuitePayout, getPaySuitePayoutByReference, type PaySuitePayoutMethod } from '@/lib/paysuite';
-import { getSandboxSettings } from '@/lib/sandbox';
 
 type PayoutRow = {
   id: string;
@@ -72,12 +71,9 @@ export async function dispatchPayout(payoutId: string, origin?: string): Promise
     return 'failed';
   }
 
-  const sandbox = await getSandboxSettings();
   const stamp = Date.now().toString(36).toUpperCase();
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  // No piloto (sandbox) não enviamos dinheiro real: os valores são de teste e
-  // a PaySuite rejeita saques de MT 11. O prefixo BMSIM identifica o simulado.
-  const reference = `${sandbox.active ? 'BMSIM' : 'BMPAY'}${stamp}${rand}`.slice(0, 30);
+  const reference = `BMPAY${stamp}${rand}`.slice(0, 30);
 
   const claim = await db.query(
     `update payouts set status = 'processing', provider_ref = $2
@@ -85,27 +81,6 @@ export async function dispatchPayout(payoutId: string, origin?: string): Promise
     [payout.id, reference]
   );
   if (claim.rowCount === 0) return 'skipped';
-
-  if (sandbox.active) {
-    await db.transaction(async (client) => {
-      await client.query(
-        `update payouts set status = 'completed', provider_ref = $2,
-                completed_at = now(), failure_reason = null
-          where id = $1 and status = 'processing'`,
-        [payout.id, reference]
-      );
-      await client.query(
-        `insert into notifications(profile_id, type, title, body, data)
-         values ($1, 'payout_completed', 'Pagamento simulado', $2, $3::jsonb)`,
-        [
-          payout.provider_id,
-          `Modo de teste: MT ${payout.amount} foram registados como pagos. Não foi enviado dinheiro real.`,
-          JSON.stringify({ payout_id: payout.id, reference, sandbox: true }),
-        ]
-      );
-    });
-    return 'sent';
-  }
 
   try {
     await createPaySuitePayout({
