@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Alert } from '../../lib/alertCompat'
 import { useAuthStore } from '../../lib/useAuthStore'
 import { dismissKycReminder } from '../../lib/kycReminder'
 
 export default function VerificacaoPendenteScreen() {
   const router = useRouter()
   const providerProfile = useAuthStore((s) => s.providerProfile)
+  const signOut = useAuthStore((s) => s.signOut)
   const until = providerProfile?.temporary_access_until
     ? new Date(providerProfile.temporary_access_until).toLocaleDateString('pt-MZ')
     : '31/12/2026'
@@ -13,6 +15,13 @@ export default function VerificacaoPendenteScreen() {
   function completarDepois() {
     dismissKycReminder()
     router.replace('/')
+  }
+
+  function sair() {
+    Alert.alert('Terminar sessão', 'Queres sair da tua conta de mestre?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sair', style: 'destructive', onPress: () => signOut() },
+    ])
   }
 
   return (
@@ -42,6 +51,10 @@ export default function VerificacaoPendenteScreen() {
 
       <TouchableOpacity style={styles.secondary} onPress={completarDepois}>
         <Text style={styles.secondaryText}>Completar depois</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.exit} onPress={sair}>
+        <Text style={styles.exitText}>Sair da conta</Text>
       </TouchableOpacity>
     </ScrollView>
   )
@@ -116,4 +129,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   secondaryText: { color: '#374151', fontWeight: 'bold', fontSize: 16 },
+  exit: { marginTop: 18, paddingVertical: 10, alignItems: 'center' },
+  exitText: { color: '#6B7280', fontWeight: 'bold', fontSize: 14 },
 })

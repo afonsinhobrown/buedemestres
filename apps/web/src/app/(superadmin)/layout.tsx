@@ -35,9 +35,10 @@ export default function SuperadminLayout({ children }: { children: React.ReactNo
           <form action={logoutAction}>
             <button
               type="submit"
-              className="rounded border border-white/40 px-2 py-1 text-xs font-bold text-white transition-colors hover:bg-white/10"
+              aria-label="Terminar sessão"
+              className="rounded border border-white/40 bg-white/10 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-white hover:text-[#8B0000]"
             >
-              Terminar sessão
+              Sair
             </button>
           </form>
         </div>

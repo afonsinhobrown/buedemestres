@@ -1,8 +1,18 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Alert } from '../../lib/alertCompat';
+import { useAuthStore } from '../../lib/useAuthStore';
 
 export default function AguardarRevisaoScreen() {
   const router = useRouter();
+  const signOut = useAuthStore((s) => s.signOut);
+
+  function sair() {
+    Alert.alert('Terminar sessão', 'Queres sair da tua conta de mestre?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sair', style: 'destructive', onPress: () => signOut() },
+    ]);
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -24,6 +34,10 @@ export default function AguardarRevisaoScreen() {
         style={styles.btnHome}
       >
         <Text style={styles.btnHomeText}>Voltar ao Início</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={sair} style={styles.btnSair}>
+        <Text style={styles.btnSairText}>Sair da conta</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -75,5 +89,16 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
     fontSize: 18,
+  },
+  btnSair: {
+    width: '100%',
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  btnSairText: {
+    color: '#6B7280',
+    fontWeight: 'bold',
+    fontSize: 15,
   },
 });
