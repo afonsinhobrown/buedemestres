@@ -74,11 +74,7 @@ export default function ConfirmarDadosScreen() {
       });
       if (insertError) throw insertError;
 
-      const { error: profileError } = await supabase
-        .from('provider_profiles')
-        .update({ verification: 'pending' })
-        .eq('profile_id', user.id);
-      if (profileError) throw profileError;
+      // Durante o piloto, enviar documentos não altera o acesso do mestre.
 
       resetKycDraft();
       router.replace('/verificacao/aguardar');

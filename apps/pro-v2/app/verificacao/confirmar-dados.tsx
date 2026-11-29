@@ -74,11 +74,8 @@ export default function ConfirmarDadosScreen() {
       });
       if (insertError) throw insertError;
 
-      const { error: profileError } = await supabase
-        .from('provider_profiles')
-        .update({ verification: 'pending' })
-        .eq('profile_id', user.id);
-      if (profileError) throw profileError;
+      // Durante o piloto, enviar documentos não altera o acesso do mestre.
+      // A verificação fica "approved" até 31/12/2026 mesmo com documentos em revisão.
 
       resetKycDraft();
       router.replace('/verificacao/aguardar');

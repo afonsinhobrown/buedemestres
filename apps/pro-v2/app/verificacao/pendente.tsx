@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useAuthStore } from '../../lib/useAuthStore'
-import { dismissKycReminder } from '../../lib/kycReminder'
 
 export default function VerificacaoPendenteScreen() {
   const router = useRouter()
@@ -12,8 +11,7 @@ export default function VerificacaoPendenteScreen() {
     ? new Date(providerProfile.temporary_access_until).toLocaleDateString('pt-MZ')
     : '31/12/2026'
 
-  function completarDepois() {
-    dismissKycReminder()
+  function voltarAoInicio() {
     router.replace('/')
   }
 
@@ -30,14 +28,15 @@ export default function VerificacaoPendenteScreen() {
         <Text style={styles.icon}>🛡️</Text>
       </View>
 
-      <Text style={styles.title}>Completa os teus documentos</Text>
+      <Text style={styles.title}>Documentos opcionais até 31/12</Text>
       <Text style={styles.subtitle}>
-        O teu cadastro está activo até 31 de dezembro de 2026. Para continuares a receber pedidos
-        depois dessa data, envia a fotografia do documento e a selfie.
+        Podes continuar a trabalhar e a receber pedidos sem enviar documentos durante o piloto.
+        Se quiseres, envia a fotografia do documento e a selfie para deixares tudo pronto para
+        depois de 31 de dezembro de 2026.
       </Text>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Faltam estes passos</Text>
+        <Text style={styles.cardTitle}>Se quiseres, são estes os passos</Text>
         <Text style={styles.step}>1. Fotografar o BI (frente e verso)</Text>
         <Text style={styles.step}>2. Tirar a selfie de prova de vida</Text>
         <Text style={styles.step}>3. Confirmar os dados e submeter</Text>
@@ -49,8 +48,8 @@ export default function VerificacaoPendenteScreen() {
         <Text style={styles.primaryText}>Completar agora</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.secondary} onPress={completarDepois}>
-        <Text style={styles.secondaryText}>Completar depois</Text>
+      <TouchableOpacity style={styles.secondary} onPress={voltarAoInicio}>
+        <Text style={styles.secondaryText}>Voltar ao início</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.exit} onPress={sair}>

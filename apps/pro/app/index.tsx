@@ -46,7 +46,6 @@ export default function ProHomeScreen() {
   const signOut = useAuthStore(s => s.signOut)
   const recusadosRef = useRef<Set<string>>(new Set())
   const deviceBlockedRef = useRef(false)
-  const isVerified = providerProfile?.verification === 'approved'
 
   const handleSignOut = () => {
     Alert.alert('Terminar sessão', 'Queres sair da tua conta de mestre?', [
@@ -113,12 +112,6 @@ export default function ProHomeScreen() {
           }
 
           setProviderProfile(profileCompleto)
-
-          const aprovado = matched.verification === 'approved'
-          if (!aprovado) {
-            setIsOnline(false)
-            return
-          }
 
           // Só um dispositivo pode ficar online com a mesma conta de mestre.
           const deviceId = await getDeviceId()
@@ -274,7 +267,7 @@ export default function ProHomeScreen() {
 
   // Busca e actualização constante de pedidos (Polling activo a cada 2.5s + Realtime)
   useEffect(() => {
-    if (!isOnline || !providerProfile || providerProfile.verification !== 'approved') {
+    if (!isOnline || !providerProfile) {
       setNewRequest(null)
       setPendingJobs([])
       return
@@ -599,18 +592,6 @@ export default function ProHomeScreen() {
   }
 
   const toggleOnline = async () => {
-    if (!isVerified) {
-      Alert.alert(
-        'Verificação necessária',
-        'O teu cadastro ainda não foi aprovado. Conclui a verificação de identidade para começares a receber pedidos.',
-        [
-          { text: 'Mais tarde', style: 'cancel' },
-          { text: 'Verificar', onPress: () => router.push('/verificacao') },
-        ]
-      )
-      return
-    }
-
     const newValue = !isOnline
     const proId = providerProfile?.profile_id || user?.id
 
@@ -829,26 +810,6 @@ export default function ProHomeScreen() {
           </View>
         </View>
       </Modal>
-
-      {providerProfile && !isVerified && (
-        <TouchableOpacity
-          style={styles.verifyBanner}
-          onPress={() => router.push('/verificacao')}
-          activeOpacity={0.85}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.verifyBannerTitle}>
-              {providerProfile.verification === 'rejected' ? 'Verificação rejeitada' : 'Cadastro em verificação'}
-            </Text>
-            <Text style={styles.verifyBannerHint}>
-              {providerProfile.verification === 'rejected'
-                ? 'Corrige os dados e submete novamente para poderes receber pedidos.'
-                : 'Só recebes pedidos depois de o teu cadastro ser aprovado. Toca para concluir ou acompanhar.'}
-            </Text>
-          </View>
-          <Text style={styles.verifyBannerArrow}>›</Text>
-        </TouchableOpacity>
-      )}
 
       <View style={styles.statusCard}>
         <View style={styles.statusRow}>

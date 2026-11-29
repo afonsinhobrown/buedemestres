@@ -25,8 +25,9 @@ export default function AguardarRevisaoScreen() {
       </Text>
       
       <Text style={styles.subtitle}>
-        A nossa equipa está a analisar a sua submissão. Este processo costuma demorar até 24 horas úteis. 
-        Receberá uma notificação assim que o seu perfil for aprovado!
+        A nossa equipa está a analisar a tua submissão. Este processo costuma demorar até 24 horas úteis.
+        Enquanto isso, podes continuar a receber pedidos normalmente — os documentos não bloqueiam
+        o teu trabalho durante o piloto.
       </Text>
 
       <TouchableOpacity 

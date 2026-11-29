@@ -10,6 +10,7 @@ import {
 import { router } from 'expo-router'
 import { Alert } from '../lib/alertCompat'
 import { useAuthStore } from '../lib/useAuthStore'
+import { hasTemporaryAccess } from '../lib/kycReminder'
 import { Avatar, BrandMark, Button } from '../components/v2'
 import { colors, radius, shadows } from '../lib/theme'
 
@@ -20,7 +21,7 @@ const MENU = [
   { icon: '🤝', label: 'Afiliados', href: '/afiliados' },
   { icon: '🏢', label: 'Empresa', href: '/empresa' },
   { icon: '🪪', label: 'Dados de pagamento', href: '/dados-pagamento' },
-  { icon: '🛡️', label: 'Verificação de identidade', href: '/verificacao' },
+  { icon: '🛡️', label: 'Documentos (opcionais no piloto)', href: '/verificacao' },
   { icon: '🎧', label: 'Suporte', href: '/suporte' },
   { icon: '📄', label: 'Termos e condições', href: '/termos' },
   { icon: '🔒', label: 'Privacidade', href: '/privacidade' },
@@ -35,6 +36,7 @@ export default function PerfilProScreen() {
     providerProfile?.business_name ||
     (providerProfile?.profiles as any)?.full_name ||
     'Mestre'
+  const pilotAccess = hasTemporaryAccess(providerProfile)
 
   const handleSignOut = () => {
     Alert.alert('Terminar sessão', 'Queres sair da tua conta de mestre?', [
@@ -69,7 +71,7 @@ export default function PerfilProScreen() {
             <View
               style={[
                 styles.tag,
-                providerProfile?.verification === 'approved'
+                pilotAccess || providerProfile?.verification === 'approved'
                   ? styles.tagGreen
                   : styles.tagYellow,
               ]}
@@ -77,14 +79,16 @@ export default function PerfilProScreen() {
               <Text
                 style={[
                   styles.tagText,
-                  providerProfile?.verification === 'approved'
+                  pilotAccess || providerProfile?.verification === 'approved'
                     ? { color: colors.green }
                     : { color: '#6B5300' },
                 ]}
               >
-                {providerProfile?.verification === 'approved'
-                  ? 'Verificado'
-                  : 'Verificação pendente'}
+                {pilotAccess
+                  ? 'Acesso piloto'
+                  : providerProfile?.verification === 'approved'
+                    ? 'Verificado'
+                    : 'Verificação pendente'}
               </Text>
             </View>
           </View>

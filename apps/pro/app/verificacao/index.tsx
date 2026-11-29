@@ -17,7 +17,8 @@ export default function VerificacaoIndexScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Verificação de Identidade</Text>
       <Text style={styles.subtitle}>
-        Precisamos de validar a sua identidade para garantir a segurança da plataforma.
+        Isto é opcional até 31/12/2026. Podes enviar os documentos quando quiseres; até lá,
+        continuas a receber pedidos sem eles.
       </Text>
 
       <ScrollView style={styles.scrollView}>
