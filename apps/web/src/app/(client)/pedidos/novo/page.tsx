@@ -32,6 +32,7 @@ function NewRequestForm() {
     title: '',
     categoryId: '1', // Default auto/mecânico para a demo
     description: '',
+    address: '',
     preferredDate: '',
     budgetMin: '',
     budgetMax: '',
@@ -170,9 +171,11 @@ function NewRequestForm() {
               <div className="space-y-4">
                 <div className="relative">
                   <Input
-                    label="Bairro"
-                    defaultValue="Polana, Maputo"
-                    readOnly
+                    label="Bairro / rua / ponto de referência"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleChange}
+                    placeholder="Ex: Bairro Central, perto do mercado"
                     className="pl-9"
                   />
                   <MapPin className="absolute left-3 top-[34px] text-[var(--color-zinco)]" size={20} />

@@ -116,7 +116,7 @@ export async function POST(req: Request) {
     const webhookUrl = isLocalOrigin
       ? process.env.PAYSUITE_WEBHOOK_URL || undefined
       : `${origin}/api/webhooks/paysuite`;
-    const returnUrl = `${publicOrigin}/apps/cliente`;
+    const returnUrl = `${publicOrigin}/apps/cliente-v2`;
 
     const charge = await createPaySuiteCharge({
       amountMZN: chargedAmount,

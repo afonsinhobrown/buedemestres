@@ -19,10 +19,10 @@ import {
 export default async function PainelPage() {
   const session = await verifySession()
 
-  // Os clientes usam a app web oficial (/apps/cliente), a mesma que o
-  // telemóvel. O painel Next fica reservado a mestres e equipa.
+  // Os clientes usam a app v2 (/apps/cliente-v2), que pede a localização actual
+  // e deixa corrigir a rua. O painel Next fica reservado a mestres e equipa.
   if (session.role === 'client') {
-    redirect('/apps/cliente/entrar')
+    redirect('/apps/cliente-v2/entrar')
   }
 
   const { rows: profileRows } = await db.query<Profile>(

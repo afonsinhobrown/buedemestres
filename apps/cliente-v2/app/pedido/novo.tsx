@@ -41,6 +41,8 @@ export default function NovoPedidoImediatoScreen() {
     cidade: string
     completo: string
   } | null>(null)
+  const [ruaManual, setRuaManual] = useState('')
+  const [bairroManual, setBairroManual] = useState('')
 
   // Carregar dados de perfil se ainda não carregados
   useEffect(() => {
@@ -136,6 +138,31 @@ export default function NovoPedidoImediatoScreen() {
     }
   }
 
+  // Quando o utilizador corrige a rua/bairro, recalculamos as coordenadas a partir
+  // do texto indicado para o mestre não ser enviado para o centro da cidade.
+  const geocodificarMorada = async (rua: string, bairro: string) => {
+    const consulta = [rua, bairro, 'Maputo'].filter(Boolean).join(', ')
+    if (!consulta.trim()) return null
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(consulta)}`
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 6000)
+      const response = await fetch(url, {
+        headers: { 'User-Agent': 'BueDeMestres-App/1.0' },
+        signal: controller.signal
+      })
+      clearTimeout(timeoutId)
+      if (!response.ok) return null
+      const dados = await response.json()
+      const ponto = Array.isArray(dados) ? dados[0] : null
+      const lat = Number(ponto?.lat)
+      const lon = Number(ponto?.lon)
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lng: lon } : null
+    } catch {
+      return null
+    }
+  }
+
   const handleLocalizacao = async () => {
     const validation = validateAntiPhoneBypass(descricao)
     if (!validation.isValid) {
@@ -146,6 +173,8 @@ export default function NovoPedidoImediatoScreen() {
     setIsLocating(true)
     setLocation(null)
     setAddressInfo(null)
+    setRuaManual('')
+    setBairroManual('')
 
     try {
       const { status } = await Location.requestForegroundPermissionsAsync()
@@ -215,7 +244,7 @@ export default function NovoPedidoImediatoScreen() {
     }
   }
 
-  const handleEnviar = () => {
+  const handleEnviar = async () => {
     if (!categoria) return
     const descValidation = validateAntiPhoneBypass(descricao)
     if (!descValidation.isValid) {
@@ -237,9 +266,24 @@ export default function NovoPedidoImediatoScreen() {
       )
       return
     }
-    const lat = coords.latitude
-    const lng = coords.longitude
-    const moradaEnvio = referencia || (addressInfo ? `${addressInfo.rua}, ${addressInfo.bairro}` : 'Localização indicada pelo cliente')
+    let lat = coords.latitude
+    let lng = coords.longitude
+
+    const ruaFinal = ruaManual.trim() || addressInfo?.rua || ''
+    const bairroFinal = bairroManual.trim() || addressInfo?.bairro || ''
+    const moradaCorrigida = ruaManual.trim() || bairroManual.trim()
+
+    if (moradaCorrigida) {
+      setIsResolvingAddress(true)
+      const ponto = await geocodificarMorada(ruaFinal, bairroFinal)
+      setIsResolvingAddress(false)
+      if (ponto) {
+        lat = ponto.lat
+        lng = ponto.lng
+      }
+    }
+
+    const moradaEnvio = referencia || (ruaFinal || bairroFinal ? `${ruaFinal}, ${bairroFinal}` : 'Localização indicada pelo cliente')
 
     router.push({
       pathname: '/pedido/a-procurar',
@@ -382,13 +426,33 @@ export default function NovoPedidoImediatoScreen() {
                 {isResolvingAddress && <ActivityIndicator size="small" color="#059669" />}
               </View>
 
-              <Text style={styles.locationStreet}>
-                🛣️ {addressInfo?.rua || 'A identificar rua / avenida...'}
-              </Text>
+              <View style={styles.editableRow}>
+                <Text style={styles.editableIcon}>🛣️</Text>
+                <TextInput
+                  style={styles.editableInput}
+                  value={ruaManual || addressInfo?.rua || ''}
+                  onChangeText={setRuaManual}
+                  placeholder="Rua / Avenida"
+                  placeholderTextColor="#9CA3AF"
+                />
+              </View>
 
-              <Text style={styles.locationDistrict}>
-                📍 {addressInfo ? `${addressInfo.bairro}, ${addressInfo.cidade}` : 'A processar zona de Maputo...'}
-              </Text>
+              <View style={styles.editableRow}>
+                <Text style={styles.editableIcon}>📍</Text>
+                <TextInput
+                  style={styles.editableInput}
+                  value={bairroManual || addressInfo?.bairro || ''}
+                  onChangeText={setBairroManual}
+                  placeholder="Bairro / Zona"
+                  placeholderTextColor="#9CA3AF"
+                />
+              </View>
+
+              {(location.coords.accuracy ?? 0) > 200 && (
+                <Text style={styles.approxWarning}>
+                  ⚠ Morada aproximada: o computador não tem GPS. Corrige a rua e o bairro acima.
+                </Text>
+              )}
 
               <View style={styles.locationCoordsRow}>
                 <Text style={styles.locationCoords}>
@@ -526,6 +590,21 @@ const styles = StyleSheet.create({
   locationBadge: { fontSize: 10, fontWeight: '900', color: '#047857', letterSpacing: 1 },
   locationStreet: { fontSize: 16, fontWeight: '900', color: '#064E3B', marginTop: 2, lineHeight: 22 },
   locationDistrict: { fontSize: 13, fontWeight: '600', color: '#047857', marginTop: 4 },
+  editableRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  editableIcon: { fontSize: 16 },
+  editableInput: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#064E3B',
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  approxWarning: { fontSize: 12, fontWeight: '700', color: '#B45309', marginTop: 8, lineHeight: 17 },
   locationCoordsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' },
   locationCoords: { fontSize: 11, color: '#059669', fontFamily: 'monospace', fontWeight: '700' },
   locationAccuracy: { fontSize: 11, color: '#059669' },

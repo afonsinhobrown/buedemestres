@@ -51,13 +51,13 @@ export default function SimuladorPage() {
     {
       label: 'App Cliente (Expo Oficial)',
       url: envMode === 'cloud' 
-        ? '/apps/cliente' 
+        ? '/apps/cliente-v2' 
         : (process.env.NEXT_PUBLIC_SIM_CLIENTE_URL || 'http://localhost:8081')
     },
     {
       label: 'App Mestre Pro (Expo Oficial)',
       url: envMode === 'cloud' 
-        ? '/apps/pro' 
+        ? '/apps/pro-v2' 
         : (process.env.NEXT_PUBLIC_SIM_PRO_URL || 'http://localhost:8082')
     },
   ]
