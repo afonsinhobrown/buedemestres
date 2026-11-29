@@ -328,12 +328,13 @@ export default function ProporPrecoScreen() {
         throw new Error(jobUpdateError.message || 'Não foi possível atualizar o trabalho.')
       }
 
-      // 4. Actualizar service_requests com status price_proposed e budget_max
+      // 4. Actualizar apenas o status do pedido. O valor da proposta vive em
+      //    job_price_proposals/jobs; escrever budget_max aqui é bloqueado pelo
+      //    guard_service_requests_update (o prestador não reescreve o pedido).
       const { error: requestUpdateError } = await supabase
         .from('service_requests')
         .update({
           status: 'price_proposed',
-          budget_max: totalProposta,
           updated_at: new Date().toISOString()
         })
         .eq('id', requestId);

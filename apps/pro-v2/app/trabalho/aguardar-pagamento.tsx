@@ -196,11 +196,12 @@ export default function AguardarPagamentoScreen() {
         })
         .or(`id.eq.${jId},request_id.eq.${rId}`);
 
+      // O prestador só pode mudar o status: budget_max é do pedido do cliente
+      // (guard_service_requests_update bloqueia a escrita por prestadores).
       await supabase
         .from('service_requests')
         .update({
           status: 'price_proposed',
-          budget_max: valorFinal,
           updated_at: new Date().toISOString()
         })
         .or(`id.eq.${rId},id.eq.${jId}`);

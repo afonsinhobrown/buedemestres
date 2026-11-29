@@ -44,6 +44,7 @@
 - **Mapa de ajuste no browser:** `components/MapaSelecao.web.tsx` usa Leaflet + tiles do OpenStreetMap; o cliente arrasta o marcador ou clica no mapa e a rua/bairro são recalculados por reverse geocoding. No telemóvel continua a valer o GPS.
 - **Tabela de preços activada:** migration `0274` activou os 6 serviços do catálogo que já têm valor de referência (4 por hora e 2 por faixa), além dos 9 itens de diagnóstico/orçamento. O pedido da v2 mostra esses serviços com preço no primeiro passo; escolher um pré-preenche descrição e categoria, reduzindo texto ambiguo. O preço não entra no texto livre (o validador anti-bypass bloqueia algarismos); fica visível na tabela e no cartão do serviço.
 - **Botões de urgência com selecção visível:** "🚨 SOS" e "⏰ Hoje" passaram a responder ao toque e a mudar de cor quando seleccionados (vermelho para SOS, amarelo para Hoje); tocar de novo desselecciona. A escolha vai agora no pedido (`urgency`) em vez do valor fixo `sos`.
+- **Proposta de preço deixou de falhar com `service_request_fields_immutable`:** `propor-preco.tsx` e `aguardar-pagamento.tsx` escreviam `budget_max` no `service_requests`, bloqueado pelo trigger `0262` para prestadores. O valor da negociação vive em `job_price_proposals`/`jobs`; o prestador passa a actualizar só o `status`. Confirmado no pedido `9a31d85a-042a-4eb0-8cbb-df8c48302083` com 400 repetido.
 
 ## Estado actual
 
