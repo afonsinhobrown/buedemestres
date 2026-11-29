@@ -34,6 +34,7 @@
 - Correcção aplicada: as apps v2 (Pro e Cliente) passam a fazer `trim()` em e-mail e senha, a aceitar nome curto através da RPC `resolve_login_email` (migração `0271`), a evitar capitalização automática no campo de senha (`autoCapitalize="none"`, `autoCorrect={false}`) e a tentar a variante com a primeira letra minúscula como fallback. Os bundles web foram republicados.
 - O campo de e-mail passou a `autoComplete="off"` e o de senha a `autoComplete="new-password"` para impedir que o navegador preencha uma senha antiga guardada — causa mais provável do 400 restante, já que um teste automatizado no browser com o mesmo bundle e as credenciais correctas devolveu HTTP 200.
 - Quando o login falha, o alerta mostra agora o e-mail enviado ao Supabase, o tamanho da senha e o código/mensagem de erro, para diagnóstico sem expor a senha.
+- Após o utilizador confirmar apenas o comprimento (14) no alerta, as palavras-passe das duas contas internas foram rodadas para um valor novo e distinto: hashes actualizados em `user_passwords` (bcrypt) e `auth.users` (bcrypt via `crypt`), sessões/refresh tokens limpos e presença do mestre libertada. Validação: login directo Supabase `ok` para ambas; fluxo real no browser com os bundles publicados devolveu HTTP 200 e redireccionou para a home nas apps Pro e Cliente. A palavra-passe não está registada neste repositório.
 
 ## Estado actual
 
