@@ -7,6 +7,7 @@ import { useAuthStore } from '../lib/useAuthStore'
 import { registerPushToken } from '../lib/push'
 import { BottomNav, type NavItem } from '../components/v2'
 import { colors, shadows } from '../lib/theme'
+import { useDesktopWheelScroll } from '../lib/desktopScroll'
 
 const queryClient = new QueryClient()
 
@@ -26,6 +27,8 @@ export default function RootLayout() {
   const pathname = usePathname()
   const insets = useSafeAreaInsets()
   const showNav = MAIN_ROUTES.has(pathname)
+
+  useDesktopWheelScroll()
 
   useEffect(() => {
     initialize()

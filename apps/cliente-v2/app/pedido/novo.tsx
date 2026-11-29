@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Image } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
+import { mostrarConfirmacao } from '@/lib/alerts'
 import { useState, useEffect } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Location from 'expo-location'
@@ -174,19 +175,36 @@ export default function NovoPedidoImediatoScreen() {
         return
       }
 
+      const usarLocalizacao = async () => {
+        setLocation(loc)
+        setStep('localizacao')
+        await resolverMorada(loc.coords.latitude, loc.coords.longitude)
+      }
+
+      // Só rejeitamos posições guardadas. Um pedido com maximumAge: 0 devolve
+      // uma leitura nova mesmo quando a precisão é baixa (computador sem GPS).
       const idade = Date.now() - loc.timestamp
-      const precisao = loc.coords.accuracy ?? Infinity
-      if (!Number.isFinite(idade) || idade > 60000 || precisao > 200) {
+      if (!Number.isFinite(idade) || idade < -5000 || idade > 120000) {
         Alert.alert(
-          'Localização antiga ou imprecisa',
-          'Não vamos associar ao teu pedido uma posição guardada. Tenta outra vez com o GPS ligado.'
+          'Localização antiga',
+          'O browser devolveu uma posição guardada. Tenta outra vez — não vamos usar a localização de outro dia.'
         )
         return
       }
 
-      setLocation(loc)
-      setStep('localizacao')
-      await resolverMorada(loc.coords.latitude, loc.coords.longitude)
+      const precisao = loc.coords.accuracy
+      if (typeof precisao === 'number' && Number.isFinite(precisao) && precisao > 200) {
+        const km = (precisao / 1000).toFixed(1)
+        mostrarConfirmacao(
+          'Localização aproximada',
+          `O teu computador devolveu uma posição com precisão de cerca de ${km} km. O mestre vai orientar-se por esta zona e pela referência que indicares. Queres continuar?`,
+          usarLocalizacao,
+          { textoConfirmar: 'Usar esta zona' }
+        )
+        return
+      }
+
+      await usarLocalizacao()
     } catch {
       Alert.alert(
         'Não conseguimos confirmar a tua localização',
