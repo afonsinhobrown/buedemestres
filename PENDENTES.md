@@ -54,6 +54,14 @@
 - **Correcção na carteira v2:** motivo da falha visível no cartão do serviço e botão “Tentar novamente” quando o saque falhou (`request_job_payout` apaga o registo `failed` e cria outro). O `payout_failed`/`payout_completed` continua a notificar.
 - **Validação em produção:** novo saque real do mestre `7bd56597…`, `BMPAYMX1QIGE81XJT`, confirmado como `completed` na PaySuite (beneficiário `877981166`, titular Afonso). Notificação “Pagamento enviado” registada, ganhos debitados e saldo de operação intacto.
 
+## Actualização 29 Nov 2026 — comissão da plataforma
+
+- **Relato:** “falha grave — não houve nenhum desconto para a plataforma”. Confirmado: `job_payments` do job piloto tinha `commission_rate=0`, `commission_amount=0` e não existia linha em `platform_revenue`.
+- **Causa:** a migration `0247` tinha forçado `trial_commission_rate=0`; o mestre estava em trial, por isso o charge calculou 0% e o release não gerou receita. A regra documentada é 10% durante o trial e 20% normal.
+- **Correcção:** migration `0277` restaura 10%/20% e impede valores a zero. `apps/web/src/lib/rates.ts` agora ignora taxas inválidas ou zero e usa os defaults; o painel de configuração já não aceita valores abaixo de 1% nas duas taxas.
+- **Job já pago:** a comissão de MT 1,10 (10% de MT 11) foi liquidada do saldo de operação do mestre, registada em `platform_revenue` e anotada em `job_payments.pricing_snapshot`. O saque real de MT 11 já feito não foi alterado — não há como desfazer o e-Mola.
+- **Validação:** `commission_rate=0.1000`, `commission_amount=1.10`, `commission_from_wallet=1.10`, uma linha de receita de MT 1,10 e saldo de operação do mestre de MT 9,90.
+
 ## Estado actual
 
 - Apps v2 (cliente/pro) criadas e a correr em paralelo com as v1.

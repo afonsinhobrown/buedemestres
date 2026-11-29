@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { resolveCommissionRate } from '@/lib/commission';
 import { db } from '@/lib/db';
 import { buildPaymentReference, createPaySuiteCharge, type PaySuiteMethod } from '@/lib/paysuite';
 import { getSandboxSettings } from '@/lib/sandbox';
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
     const clientCount = Number(clientCompleted[0]?.count || 0);
 
     const trialEligible = trialActive && providerCount < rates.trialServices;
-    const commissionRate = trialEligible ? rates.trialCommissionRate : rates.commissionRate;
+    const commissionRate = resolveCommissionRate(rates, trialEligible);
 
     const nextClientService = clientCount + 1;
     const clientDiscount =

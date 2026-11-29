@@ -582,6 +582,7 @@ Depois (`migrations/0200_on_demand.sql:251-266`; `apps/web/src/app/api/payments/
 - Trial: **15 dias** e **5 serviços**.
 - Referências: `migrations/0213_plans_credits_companies_qr_terms.sql:6-8`; `apps/web/src/app/api/payments/charge/route.ts:75-84`.
 - **Regra efetiva do charge:** o desconto de trial depende apenas de `trial_ends_at > now()`, não do número de serviços. Ou seja, dentro dos 15 dias todos os serviços podem pagar 10%, mesmo após 5 serviços.
+- **Nunca zero:** taxas a zero/inválidas em `app_settings` são ignoradas por `apps/web/src/lib/rates.ts` e substituídas pelos defaults (20% normal / 10% trial). A migration `0277` corrige a configuração deixada pela `0247`.
 
 ### 13.3 Fidelidade do mestre
 

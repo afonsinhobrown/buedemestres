@@ -1,3 +1,4 @@
+import { COMMISSION_DEFAULTS, positiveRate } from '@/lib/commission';
 import { db } from '@/lib/db';
 
 export type PlatformRates = {
@@ -10,10 +11,10 @@ export type PlatformRates = {
 };
 
 const DEFAULTS: PlatformRates = {
-  commissionRate: 0.2,
+  commissionRate: COMMISSION_DEFAULTS.normal,
   trialDays: 15,
   trialServices: 5,
-  trialCommissionRate: 0,
+  trialCommissionRate: COMMISSION_DEFAULTS.trial,
   loyaltyClientThreshold: 11,
   loyaltyDiscountPct: 10,
 };
@@ -32,10 +33,10 @@ export async function getPlatformRates(): Promise<PlatformRates> {
       return Number.isFinite(value) ? value : fallback;
     };
     return {
-      commissionRate: num('commission_rate', DEFAULTS.commissionRate),
+      commissionRate: positiveRate(map.get('commission_rate'), DEFAULTS.commissionRate),
       trialDays: num('trial_days', DEFAULTS.trialDays),
       trialServices: num('trial_services', DEFAULTS.trialServices),
-      trialCommissionRate: num('trial_commission_rate', DEFAULTS.trialCommissionRate),
+      trialCommissionRate: positiveRate(map.get('trial_commission_rate'), DEFAULTS.trialCommissionRate),
       loyaltyClientThreshold: num('loyalty_client_threshold', DEFAULTS.loyaltyClientThreshold),
       loyaltyDiscountPct: num('loyalty_discount_pct', DEFAULTS.loyaltyDiscountPct),
     };
