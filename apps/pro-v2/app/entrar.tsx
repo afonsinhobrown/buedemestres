@@ -79,6 +79,8 @@ export default function ProEntrarScreen() {
           options: {
             emailRedirectTo: getAuthCallbackUrl(),
             data: {
+              role: 'provider',
+              full_name: emailLimpo.split('@')[0],
               referral_code: referralCode.trim().toUpperCase() || null,
               terms_version_id: terms?.id || null,
               email_opt_in: aceitouEmails,

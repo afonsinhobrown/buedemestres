@@ -15,55 +15,23 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
-async function ensureProvider(userId: string, fullName: string, email?: string | null): Promise<boolean> {
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id, role, full_name')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (!profile) {
-    await supabase.from('profiles').insert({
-      id: userId,
-      full_name: fullName,
-      email: email || null,
-      role: 'provider',
-    });
-  } else if (profile.role !== 'provider') {
+async function ensureProvider(userId: string, fullName: string): Promise<boolean> {
+  const { error } = await supabase.rpc('ensure_provider_account', {
+    p_full_name: fullName,
+    p_category_id: 2,
+  });
+  if (error) {
+    console.warn('Erro ao garantir perfil do mestre:', error.message);
     return false;
   }
 
-  const { data: provider } = await supabase
-    .from('provider_profiles')
-    .select('*')
-    .eq('profile_id', userId)
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', userId)
     .maybeSingle();
 
-  if (!provider) {
-    const slug = `mestre-${userId.slice(0, 8)}`;
-      await supabase.from('provider_profiles').insert({
-        profile_id: userId,
-        slug,
-        business_name: fullName,
-        primary_category_id: 2,
-        is_published: true,
-        is_available: true,
-        verification: 'approved',
-        verified_at: new Date().toISOString(),
-        temporary_access_until: '2026-12-31T23:59:59+03:00',
-        temporary_access_reason: 'cadastro_piloto_ate_31_12_2026',
-        trial_started_at: new Date().toISOString(),
-        trial_ends_at: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
-      });
-    }
-
-  const categoryId = Number(provider?.primary_category_id) || 2;
-  await supabase.from('provider_categories').upsert(
-    { provider_id: userId, category_id: categoryId },
-    { onConflict: 'provider_id,category_id', ignoreDuplicates: true }
-  );
-
-  return true;
+  return profile?.role === 'provider';
 }
 
 async function ensureReferral(userId: string, code: string | null | undefined) {
@@ -121,7 +89,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const fullName = String(
         authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'Mestre'
       );
-      const isProvider = await ensureProvider(authUser.id, fullName, authUser.email);
+      const isProvider = await ensureProvider(authUser.id, fullName);
       if (!isProvider) {
         set({ providerProfile: null });
         return;
