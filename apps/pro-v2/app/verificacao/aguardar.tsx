@@ -1,11 +1,11 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 
 export default function AguardarRevisaoScreen() {
   const router = useRouter();
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.iconCircle}>
         <Text style={styles.iconText}>⏳</Text>
       </View>
@@ -25,15 +25,16 @@ export default function AguardarRevisaoScreen() {
       >
         <Text style={styles.btnHomeText}>Voltar ao Início</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: '#fff',
     padding: 24,
+    paddingBottom: 32,
     justifyContent: 'center',
     alignItems: 'center',
   },

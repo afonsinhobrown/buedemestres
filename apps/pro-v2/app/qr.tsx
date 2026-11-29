@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { supabase } from '../lib/supabase'
@@ -75,7 +75,7 @@ export default function QrScreen() {
   }, [jobId, phase])
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <Text style={styles.title}>{phase === 'start' ? 'QR de Início' : 'QR de Conclusão'}</Text>
       <Text style={styles.sub}>
         Mostra este código ao cliente para {phase === 'start' ? 'confirmar a identidade e iniciar' : 'confirmar a conclusão'}.
@@ -103,12 +103,13 @@ export default function QrScreen() {
           </TouchableOpacity>
         </View>
       ) : null}
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#0F2D1A', padding: 24, paddingTop: 56, alignItems: 'center' },
+  container: { flex: 1, backgroundColor: '#0F2D1A' },
+  scrollContent: { flexGrow: 1, padding: 24, paddingTop: 56, paddingBottom: 32, alignItems: 'center' },
   title: { color: '#F5F0E8', fontSize: 26, fontWeight: '900', textAlign: 'center' },
   sub: { color: '#F2C94C', fontSize: 13, textAlign: 'center', marginTop: 6, marginBottom: 20, lineHeight: 18 },
   qrBox: { backgroundColor: '#fff', borderRadius: 16, padding: 20, alignItems: 'center' },

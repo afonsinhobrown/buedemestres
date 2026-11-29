@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 
@@ -50,7 +50,7 @@ export default function ReportarMestreScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>← Voltar</Text>
@@ -76,12 +76,13 @@ export default function ReportarMestreScreen() {
           {submitting ? <ActivityIndicator color="#12163A" /> : <Text style={styles.btnText}>Enviar Reporte</Text>}
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#EDF0F2' },
+  scrollContent: { flexGrow: 1, paddingBottom: 24 },
   header: { backgroundColor: '#12163A', paddingTop: 48, paddingBottom: 20, paddingHorizontal: 20, marginBottom: 20 },
   backBtn: { marginBottom: 8 },
   backBtnText: { color: '#FFC61A', fontSize: 14, fontWeight: '800' },

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, ActivityIndicator, ScrollView } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState, useEffect } from 'react'
@@ -230,7 +230,7 @@ export default function MestreACaminhoScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       {/* Mapa de Acompanhamento */}
       <View style={styles.mapWrapper}>
         <MapaTracking provider={providerPoint} client={clientPoint} />
@@ -483,7 +483,7 @@ export default function MestreACaminhoScreen() {
         onClose={() => setPaySuiteModalVisible(false)}
         title="Pagamento de Aditamento - PaySuite"
       />
-    </View>
+    </ScrollView>
   )
 }
 
@@ -494,7 +494,8 @@ const ZINCO = '#6B7280'
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#E8E4D8' },
-  mapWrapper: { flex: 1, position: 'relative', minHeight: 220 },
+  scrollContent: { flexGrow: 1, paddingBottom: 24 },
+  mapWrapper: { position: 'relative', height: 180 },
   mapOverlay: { position: 'absolute', top: 12, left: 12, right: 12, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(26,26,46,0.15)' },
   mapOverlayText: { color: TINTA, fontWeight: '900', fontSize: 13, textAlign: 'center' },
   mapPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D4CFB8', position: 'relative' },

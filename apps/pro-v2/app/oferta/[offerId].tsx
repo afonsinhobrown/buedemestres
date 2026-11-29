@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Animated, ScrollView } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -94,7 +94,7 @@ export default function OfertaPedidoScreen() {
   const etaMin = Math.round(parseInt(params.etaSeg ?? '480') / 60)
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       {/* Barra de contagem */}
       <Animated.View style={[styles.barra, { scaleX: barraAnim, backgroundColor: segundos > 20 ? '#F2C94C' : '#EF4444' }]} />
 
@@ -134,12 +134,13 @@ export default function OfertaPedidoScreen() {
           <Text style={styles.btnRecusarText}>✕ Recusar</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1A1A2E', padding: 24, paddingTop: 0 },
+  container: { flex: 1, backgroundColor: '#1A1A2E' },
+  scrollContent: { flexGrow: 1, padding: 24, paddingTop: 0, paddingBottom: 32 },
   barra: { height: 5, width: '100%', marginBottom: 24, transformOrigin: 'left' },
   timer: { alignItems: 'center', marginBottom: 32 },
   timerNum: { fontSize: 64, fontWeight: '900', lineHeight: 68 },

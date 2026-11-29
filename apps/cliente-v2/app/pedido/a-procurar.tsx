@@ -95,8 +95,17 @@ export default function AProcurarMestreScreen() {
       // Usar utilizador real autenticado da sessão
       const realUserId = user?.id || '';
       const realUserName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Cliente Registado';
-      const lng = params.lng || '32.5700';
-      const lat = params.lat || '-25.9680';
+      const lat = Number(params.lat);
+      const lng = Number(params.lng);
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        mostrarAlerta(
+          'Localização necessária',
+          'Não conseguimos confirmar a tua localização actual. Volta e tenta novamente.',
+          () => router.replace('/pedido/novo')
+        );
+        return;
+      }
 
       if (!realUserId) {
         mostrarAlerta(
@@ -368,7 +377,7 @@ export default function AProcurarMestreScreen() {
 
   if (aceite) {
     return (
-      <View style={[styles.container, { backgroundColor: '#0F2D1A' }]}>
+      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: '#0F2D1A', flexGrow: 1 }]}>
         <Text style={{ fontSize: 60, marginBottom: 16 }}>🎉</Text>
         <Text style={{ fontSize: 28, fontWeight: '900', color: '#F5F0E8', textAlign: 'center', marginBottom: 10 }}>
           Mestre Encontrado!
@@ -411,7 +420,7 @@ export default function AProcurarMestreScreen() {
             </Text>
           </View>
         )}
-      </View>
+      </ScrollView>
     )
   }
 
@@ -433,7 +442,7 @@ export default function AProcurarMestreScreen() {
 
   if (expirado) {
     return (
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]}>
         <Text style={styles.esgotadoIcon}>⌛</Text>
         <Text style={styles.esgotadoTitle}>Negociação expirada</Text>
         <Text style={styles.esgotadoDesc}>
@@ -445,13 +454,13 @@ export default function AProcurarMestreScreen() {
         <TouchableOpacity style={styles.btnOutline} onPress={handleCancelarPedido}>
           <Text style={styles.btnOutlineText}>Cancelar pedido</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     )
   }
 
   if (esgotado) {
     return (
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]}>
         <Text style={styles.esgotadoIcon}>😔</Text>
         <Text style={styles.esgotadoTitle}>Nenhum mestre disponível</Text>
         <Text style={styles.esgotadoDesc}>
@@ -463,12 +472,12 @@ export default function AProcurarMestreScreen() {
         <TouchableOpacity style={styles.btnOutline} onPress={handleCancelarPedido}>
           <Text style={styles.btnOutlineText}>Cancelar pedido</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     )
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.mainScroll} contentContainerStyle={styles.scrollContent}>
       {/* Barra de Topo com Foto e Nome do Usuário */}
       <View style={styles.topProfileBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -545,7 +554,7 @@ export default function AProcurarMestreScreen() {
       >
         <Text style={styles.btnCancelText}>Cancelar pedido</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   )
 }
 
@@ -556,6 +565,8 @@ const ZINCO = '#6B7280'
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: TINTA, alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: 48 },
+  mainScroll: { flex: 1, backgroundColor: TINTA },
+  scrollContent: { flexGrow: 1, alignItems: 'center', padding: 24, paddingTop: 48, paddingBottom: 32 },
   topProfileBar: {
     width: '100%',
     flexDirection: 'row',

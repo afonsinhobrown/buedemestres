@@ -124,7 +124,7 @@ export default function MapaTracking({ provider, client }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, minHeight: 220, overflow: 'hidden', borderRadius: 16 },
+  container: { flex: 1, minHeight: 140, overflow: 'hidden', borderRadius: 16 },
   webview: { flex: 1, backgroundColor: '#D4CFB8' },
   empty: { flex: 1, backgroundColor: '#D4CFB8' },
 })

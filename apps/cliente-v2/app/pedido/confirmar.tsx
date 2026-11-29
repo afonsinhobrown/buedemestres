@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -111,7 +111,7 @@ export default function ConfirmarServicoScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Serviço em curso</Text>
         <Text style={styles.headerSub}>
@@ -158,7 +158,7 @@ export default function ConfirmarServicoScreen() {
       >
         <Text style={styles.btnProblemaText}>⚠ Tive um problema</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   )
 }
 
@@ -168,6 +168,7 @@ const AMARELO = '#F2C94C'
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: PAPEL },
+  scrollContent: { flexGrow: 1, paddingBottom: 24 },
   header: { backgroundColor: TINTA, paddingTop: 56, paddingBottom: 24, paddingHorizontal: 20, marginBottom: 32 },
   headerTitle: { color: PAPEL, fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginBottom: 4 },
   headerSub: { color: AMARELO, fontSize: 14, fontWeight: '600' },

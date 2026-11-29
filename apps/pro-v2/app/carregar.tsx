@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Linking } from 'react-native'
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Linking, ScrollView } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
@@ -107,7 +107,7 @@ export default function CarregarScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>← Voltar</Text>
@@ -163,12 +163,13 @@ export default function CarregarScreen() {
         onClose={() => setPaySuiteModalVisible(false)}
         title="Carregar Saldo - PaySuite"
       />
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0F2D1A' },
+  scrollContent: { flexGrow: 1, paddingBottom: 24 },
   header: { paddingTop: 48, paddingBottom: 18, paddingHorizontal: 20, backgroundColor: 'rgba(0,0,0,0.2)' },
   backBtn: { marginBottom: 8 },
   backBtnText: { color: '#F2C94C', fontSize: 14, fontWeight: '800' },

@@ -105,7 +105,7 @@ export default function NovoPedidoImediatoScreen() {
 
         const rua = addr.road || addr.street || addr.pedestrian || addr.footway || addr.path || 'Rua indicada no mapa'
         const bairro = addr.suburb || addr.neighbourhood || addr.residential || addr.quarter || addr.subdistrict || addr.district || ''
-        const cidade = addr.city || addr.town || addr.municipality || 'Maputo'
+        const cidade = addr.city || addr.town || addr.municipality || 'Localização atual'
 
         const bairroFormatado = bairro ? bairro : cidade
 
@@ -119,7 +119,7 @@ export default function NovoPedidoImediatoScreen() {
         setAddressInfo({
           rua: 'Rua indicada no mapa',
           bairro: 'Localização atual',
-          cidade: 'Maputo',
+          cidade: 'Localização atual',
           completo: 'Localização GPS indicada'
         })
       }
@@ -127,7 +127,7 @@ export default function NovoPedidoImediatoScreen() {
       setAddressInfo({
         rua: 'Rua indicada no mapa',
         bairro: 'Localização atual',
-        cidade: 'Maputo',
+        cidade: 'Localização atual',
         completo: 'Localização GPS indicada'
       })
     } finally {
@@ -143,82 +143,58 @@ export default function NovoPedidoImediatoScreen() {
     }
 
     setIsLocating(true)
-    // Coordenadas centrais neutras (Maputo) apenas se nenhum sinal for encontrado
-    let lat = -25.9692
-    let lng = 32.5732
-    let acc = 25
+    setLocation(null)
+    setAddressInfo(null)
 
     try {
       const { status } = await Location.requestForegroundPermissionsAsync()
-
-      if (status === 'granted') {
-        // Tentar obter primeiro a última localização conhecida (é instantânea)
-        const lastKnown = await Location.getLastKnownPositionAsync().catch(() => null)
-        if (lastKnown?.coords) {
-          lat = lastKnown.coords.latitude
-          lng = lastKnown.coords.longitude
-          acc = lastKnown.coords.accuracy ?? 25
-          setLocation(lastKnown)
-        }
-
-        // Tentar obter a localização precisa com timeout generoso (8 segundos)
-        const locationPromise = Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        })
-        const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 8000))
-        const loc = await Promise.race([locationPromise, timeoutPromise])
-
-        if (loc?.coords) {
-          lat = loc.coords.latitude
-          lng = loc.coords.longitude
-          acc = loc.coords.accuracy ?? 15
-          setLocation(loc)
-        } else if (!lastKnown) {
-          setLocation({
-            coords: {
-              latitude: lat,
-              longitude: lng,
-              altitude: null,
-              accuracy: acc,
-              altitudeAccuracy: null,
-              heading: null,
-              speed: null,
-            },
-            timestamp: Date.now()
-          } as Location.LocationObject)
-        }
-      } else {
-        setLocation({
-          coords: {
-            latitude: lat,
-            longitude: lng,
-            altitude: null,
-            accuracy: acc,
-            altitudeAccuracy: null,
-            heading: null,
-            speed: null,
-          },
-          timestamp: Date.now()
-        } as Location.LocationObject)
+      if (status !== 'granted') {
+        Alert.alert(
+          'Localização necessária',
+          'Autoriza a localização para o mestre saber onde estás. Não usamos posições guardadas de outros dias.'
+        )
+        return
       }
-    } catch {
-      setLocation({
-        coords: {
-          latitude: lat,
-          longitude: lng,
-          altitude: null,
-          accuracy: acc,
-          altitudeAccuracy: null,
-          heading: null,
-          speed: null,
-        },
-        timestamp: Date.now()
-      } as Location.LocationObject)
-    }
 
-    setStep('localizacao')
-    setIsLocating(false)
-    await resolverMorada(lat, lng)
+      // Pedir sempre uma posição nova. getLastKnownPositionAsync() pode devolver
+      // a localização em cache do dispositivo, usada noutro dia por outra conta.
+      const loc = await Promise.race([
+        Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.High,
+          maximumAge: 0,
+        } as any),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000)),
+      ])
+
+      if (!loc?.coords) {
+        Alert.alert(
+          'Não conseguimos confirmar a tua localização',
+          'Liga o GPS, coloca-te num local com sinal e tenta outra vez.'
+        )
+        return
+      }
+
+      const idade = Date.now() - loc.timestamp
+      const precisao = loc.coords.accuracy ?? Infinity
+      if (!Number.isFinite(idade) || idade > 60000 || precisao > 200) {
+        Alert.alert(
+          'Localização antiga ou imprecisa',
+          'Não vamos associar ao teu pedido uma posição guardada. Tenta outra vez com o GPS ligado.'
+        )
+        return
+      }
+
+      setLocation(loc)
+      setStep('localizacao')
+      await resolverMorada(loc.coords.latitude, loc.coords.longitude)
+    } catch {
+      Alert.alert(
+        'Não conseguimos confirmar a tua localização',
+        'Verifica a permissão do GPS e tenta outra vez.'
+      )
+    } finally {
+      setIsLocating(false)
+    }
   }
 
   const handleEnviar = () => {
@@ -235,8 +211,16 @@ export default function NovoPedidoImediatoScreen() {
       return
     }
 
-    const lat = location?.coords?.latitude ?? -25.9692
-    const lng = location?.coords?.longitude ?? 32.5732
+    const coords = location?.coords
+    if (!coords) {
+      Alert.alert(
+        'Localização necessária',
+        'Volta ao passo da localização e confirma a tua posição actual antes de enviar.'
+      )
+      return
+    }
+    const lat = coords.latitude
+    const lng = coords.longitude
     const moradaEnvio = referencia || (addressInfo ? `${addressInfo.rua}, ${addressInfo.bairro}` : 'Localização indicada pelo cliente')
 
     router.push({

@@ -28,7 +28,7 @@ export default function MapaTracking({ provider, client }: Props) {
 
   return React.createElement('iframe' as any, {
     src,
-    style: { border: 0, width: '100%', height: '100%', minHeight: 220 },
+    style: { border: 0, width: '100%', height: '100%', minHeight: 140 },
     title: 'Mapa de acompanhamento',
   })
 }

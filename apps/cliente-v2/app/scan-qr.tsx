@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { CameraView, useCameraPermissions } from 'expo-camera'
@@ -85,7 +85,7 @@ export default function ScanQrScreen() {
   const AnyCameraView = CameraView as any
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <AnyCameraView
         style={StyleSheet.absoluteFill}
         facing="back"
@@ -120,14 +120,15 @@ export default function ScanQrScreen() {
           <Text style={styles.cancelText}>Cancelar</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
+  scrollContent: { flexGrow: 1, minHeight: '100%' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#EDF0F2' },
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', paddingTop: 60, paddingHorizontal: 20 },
+  overlay: { flexGrow: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', paddingTop: 60, paddingBottom: 32, paddingHorizontal: 20 },
   title: { color: '#fff', fontSize: 24, fontWeight: '900' },
   sub: { color: '#FFC61A', fontSize: 13, marginTop: 4, textAlign: 'center' },
   frame: { width: 240, height: 240, borderWidth: 3, borderColor: '#FFC61A', borderRadius: 16, marginTop: 24 },

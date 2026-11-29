@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Slot, router, usePathname } from 'expo-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { View, StyleSheet, AppState, Platform } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuthStore } from '../lib/useAuthStore'
 import { registerPushToken } from '../lib/push'
 import { BottomNav, type NavItem } from '../components/v2'
@@ -23,6 +24,7 @@ export default function RootLayout() {
   const initialized = useAuthStore((s) => s.initialized)
   const session = useAuthStore((s) => s.session)
   const pathname = usePathname()
+  const insets = useSafeAreaInsets()
   const showNav = MAIN_ROUTES.has(pathname)
 
   useEffect(() => {
@@ -50,7 +52,14 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <View style={styles.stage}>
-        <View style={[styles.frame, showNav && styles.frameWithNav]}>
+        <View
+          style={[
+            styles.frame,
+            showNav && {
+              paddingBottom: 76 + Math.max(insets.bottom, 10),
+            },
+          ]}
+        >
           <Slot />
           {showNav ? <BottomNav items={NAV_ITEMS} /> : null}
         </View>
@@ -81,5 +90,4 @@ const styles = StyleSheet.create({
         }
       : null),
   },
-  frameWithNav: { paddingBottom: 86 },
 })
