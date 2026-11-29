@@ -241,11 +241,17 @@ async function main() {
     has('NEXT_PUBLIC_SITE_URL') ? 'definido' : 'em falta'
   );
 
+  // O domínio definitivo não foi comprado: existe apenas no plano para a fase
+  // das lojas. Não é dependência do piloto, por isso não conta como aviso.
   try {
     const ips = await dns.resolve4('buedemestres.com');
-    add(ips.length > 0 ? 'ok' : 'warn', 'Domínio .com', `resolve para ${ips.join(', ')}`);
+    add('ok', 'Domínio .com', `contratado e a resolver para ${ips.join(', ')}`);
   } catch {
-    add('warn', 'Domínio .com', 'buedemestres.com não resolve — piloto usa vercel.app; lojas precisam do domínio');
+    add(
+      'info',
+      'Domínio .com',
+      'ainda não contratado — previsto no plano apenas para as lojas; piloto usa vercel.app'
+    );
   }
 
   // ── Resultado ──────────────────────────────────────────────────────────
@@ -254,7 +260,7 @@ async function main() {
 
   console.log('\nBUÉ DE MESTRES — VERIFICAÇÃO DE LANÇAMENTO\n');
   for (const r of results) {
-    const icon = r.kind === 'ok' ? '✅' : r.kind === 'warn' ? '⚠️' : '❌';
+    const icon = r.kind === 'ok' ? '✅' : r.kind === 'warn' ? '⚠️' : r.kind === 'info' ? 'ℹ️' : '❌';
     console.log(`${icon} ${r.area}: ${r.detail}`);
   }
 
