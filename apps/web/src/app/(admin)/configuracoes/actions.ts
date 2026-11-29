@@ -3,7 +3,7 @@
 import { db } from '@/lib/db'
 import { verifySession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
-import { updateSettings } from '@/lib/platform-settings'
+import { SETTING_FIELDS, updateSettings } from '@/lib/platform-settings'
 
 async function requireAdmin() {
   const session = await verifySession()
@@ -13,18 +13,28 @@ async function requireAdmin() {
   return session
 }
 
-async function requireSuperadmin() {
-  const session = await verifySession()
-  if (session.role !== 'superadmin') {
-    throw new Error('Acesso restrito ao superadmin.')
-  }
-  return session
-}
-
+/**
+ * Taxas e regras financeiras são geridas no painel, sem deploy.
+ * O admin pode alterar comissões,Trial, multas, escrow, estornos e saques;
+ * a divisão de receita entre sócios fica restrita ao superadmin.
+ */
 export async function updateTaxas(formData: FormData) {
   try {
-    await requireSuperadmin()
-    await updateSettings(formData)
+    const session = await requireAdmin()
+
+    if (session.role !== 'superadmin') {
+      const permitidas = new Set(
+        SETTING_FIELDS.filter((campo) => campo.group !== 'socios').map((campo) => campo.key)
+      )
+      const seguras = new FormData()
+      for (const [chave, valor] of formData.entries()) {
+        if (permitidas.has(chave)) seguras.append(chave, valor)
+      }
+      await updateSettings(seguras)
+    } else {
+      await updateSettings(formData)
+    }
+
     revalidatePath('/configuracoes')
     revalidatePath('/superadmin/financeiro')
     return { success: true }

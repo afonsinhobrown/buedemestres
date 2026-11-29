@@ -15,6 +15,10 @@ export async function GET(req: Request) {
     const access = await requireJobAccess(req, identifier, 'either');
     if (access.response) return access.response;
 
+    // O polling aplica as regras de prazo sem depender de cron externo.
+    await db.query(`select expire_processing_payments()`);
+    await db.query(`select expire_requests_by_rules()`);
+
     const { rows } = await db.query<{
       job_id: string;
       status: string;
@@ -46,7 +50,16 @@ export async function GET(req: Request) {
       return NextResponse.json({ ok: true, status: 'held', paid: true, failed: false });
     }
     if (charge.failed) {
-      await failJobPaymentByReference(pay.provider_ref);
+      const result = await failJobPaymentByReference(pay.provider_ref);
+      if (result.result === 'processing') {
+        return NextResponse.json({
+          ok: true,
+          status: 'processing',
+          paid: false,
+          failed: false,
+          retryAfterSeconds: result.retryAfterSeconds ?? 0,
+        });
+      }
       return NextResponse.json({ ok: true, status: charge.status, paid: false, failed: true });
     }
     return NextResponse.json({ ok: true, status: charge.status || 'pending_payment', paid: false, failed: false });

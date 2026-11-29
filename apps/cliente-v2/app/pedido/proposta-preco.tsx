@@ -18,11 +18,10 @@ export default function PropostaPrecoScreen() {
 
   const [loading, setLoading] = useState(true)
   const [proposalData, setProposalData] = useState<any>(null)
-  const [lines, setLines] = useState<{ descricao: string; valor: number }[]>([
-    { descricao: 'Diagnóstico e mão de obra', valor: 800 },
-    { descricao: 'Taxa de deslocação', valor: 150 }
-  ])
-  const [total, setTotal] = useState<number>(950)
+  const [lines, setLines] = useState<{ descricao: string; valor: number }[]>([])
+  const [total, setTotal] = useState<number>(0)
+  const [taxaDiagnostico, setTaxaDiagnostico] = useState<number>(0)
+  const [requestId, setRequestId] = useState<string>(params.jobId || '')
   const [totalReferencia, setTotalReferencia] = useState<{
     service_amount: number
     travel_amount: number
@@ -110,6 +109,7 @@ export default function PropostaPrecoScreen() {
         // Total calculado pela plataforma: serve para garantir que a proposta
         // apresentada ao cliente discrimina sempre serviço + deslocação.
         const rid = jobMap?.request_id || (jobMap ? null : params.jobId)
+        if (rid) setRequestId(rid)
         let referencia: {
           service_amount: number
           travel_amount: number
@@ -117,11 +117,17 @@ export default function PropostaPrecoScreen() {
           fault_label: string
         } | null = null
         if (rid) {
-          const { data: totalCalc } = await supabase.rpc('compute_service_total', { p_request: rid })
+          const [{ data: totalCalc }, { data: taxa }] = await Promise.all([
+            supabase.rpc('compute_service_total', { p_request: rid }),
+            supabase.rpc('diagnostic_fee_for_request', { p_request: rid }),
+          ])
           if (totalCalc) {
             referencia = totalCalc
             setTotalReferencia(totalCalc)
           }
+          const taxaConfigurada = Number(taxa)
+          if (taxaConfigurada > 0) setTaxaDiagnostico(taxaConfigurada)
+          else if (referencia) setTaxaDiagnostico(Number(referencia.travel_amount) || 0)
         }
 
         const completarComDeslocacao = (linhas: { descricao: string; valor: number }[]) => {
@@ -401,14 +407,20 @@ export default function PropostaPrecoScreen() {
         return
       }
 
-      // 1b. Validar rondas e passar o turno ao mestre (reinicia o relógio)
-      const { error: turnErr } = await supabase.rpc('set_negotiation_turn', {
-        p_job: jId,
-        p_owner: 'provider',
-        p_is_counter: true
+      // 2. Registar em job_price_proposals com amount da contra-proposta
+      //    (cria uma NOVA linha — nunca alterar a proposta original do mestre,
+      //     senão perde-se a autoria e ninguém sabe quem deve responder).
+      //    O trigger da BD valida o turno e transfere a vez para o mestre.
+      const { error: proposalError } = await supabase.from('job_price_proposals').insert({
+        job_id: jId,
+        proposed_by: clientAuthor,
+        amount: counterMt,
+        description: notaFinal,
+        status: 'pending'
       })
-      if (turnErr) {
-        if (String(turnErr.message).includes('max_rounds_reached')) {
+      if (proposalError) {
+        const msg = String(proposalError.message || '')
+        if (msg.includes('max_rounds_reached')) {
           Alert.alert(
             'Limite de negociação',
             'Atingiste o número máximo de contra-propostas para este pedido. Concorda com o valor ou cancela.'
@@ -416,19 +428,16 @@ export default function PropostaPrecoScreen() {
           setIsSubmitting(false)
           return
         }
-        console.warn('set_negotiation_turn:', turnErr.message)
+        if (msg.includes('not_your_turn')) {
+          Alert.alert(
+            'A aguardar resposta',
+            'Agora é a vez do mestre responder. Só podes agir quando receberes a resposta.'
+          )
+          setIsSubmitting(false)
+          return
+        }
+        throw proposalError
       }
-
-      // 2. Registar em job_price_proposals com amount da contra-proposta
-      //    (cria uma NOVA linha — nunca alterar a proposta original do mestre,
-      //     senão perde-se a autoria e ninguém sabe quem deve responder)
-      await supabase.from('job_price_proposals').insert({
-        job_id: jId,
-        proposed_by: clientAuthor,
-        amount: counterMt,
-        description: notaFinal,
-        status: 'pending'
-      })
 
       // 3. Actualizar jobs com status 'puxado' e price_estimate_min
       await supabase
@@ -488,7 +497,15 @@ export default function PropostaPrecoScreen() {
     try {
       setIsSubmitting(true)
       const target = actualJobId || params.jobId
-      const taxaDeslocacao = 250
+      const taxaDeslocacao = taxaDiagnostico > 0
+        ? taxaDiagnostico
+        : Number(totalReferencia?.travel_amount || 0)
+
+      if (!Number.isFinite(taxaDeslocacao) || taxaDeslocacao <= 0) {
+        Alert.alert('Taxa indisponível', 'Não foi possível calcular a taxa de deslocação configurada. Tenta novamente.')
+        setIsSubmitting(false)
+        return
+      }
 
       if (proposalData?.id) {
         await supabase
@@ -513,16 +530,18 @@ export default function PropostaPrecoScreen() {
         .from('service_requests')
         .update({
           status: 'completed',
-          budget_max: taxaDeslocacao
+          budget_max: taxaDeslocacao,
+          service_amount: 0,
+          fault_id: null,
         })
-        .or(`id.eq.${target}`)
+        .eq('id', requestId)
 
       await supabase.rpc('close_negotiation', { p_job: target })
 
       setModalNaoConcordoVisivel(false)
       setTotal(taxaDeslocacao)
       setMensagemSucesso('Taxa de Diagnóstico Liquidada')
-      setSubSucesso('Pagaste apenas MT 250 pela deslocação e inspecção técnica do mestre no terreno. O pedido foi encerrado com sucesso.')
+      setSubSucesso(`Pagaste apenas MT ${taxaDeslocacao.toLocaleString('pt-MZ')} pela deslocação e inspecção técnica do mestre no terreno. O pedido foi encerrado com sucesso.`)
       setPagamentoFeito(true)
     } catch (err: any) {
       Alert.alert('Erro', err.message || 'Erro ao liquidar taxa de deslocação.')
@@ -845,7 +864,7 @@ export default function PropostaPrecoScreen() {
               onPress={handlePagarApenasDeslocacao}
               activeOpacity={0.8}
             >
-              <Text style={styles.opcaoResolucaoTitulo}>⚡ 1. Pagar Apenas Deslocação & Diagnóstico (MT 250)</Text>
+              <Text style={styles.opcaoResolucaoTitulo}>⚡ 1. Pagar Apenas Deslocação & Diagnóstico (MT {Number(taxaDiagnostico).toLocaleString('pt-MZ')})</Text>
               <Text style={styles.opcaoResolucaoTexto}>
                 Compensa o mestre pelo tempo e combustível gastos até ao local. O serviço é encerrado sem dívidas.
               </Text>

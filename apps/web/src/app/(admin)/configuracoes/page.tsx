@@ -20,7 +20,9 @@ export default async function ConfiguracoesPage() {
        from plans order by sort_order`
   )
   const isSuperadmin = session.role === 'superadmin'
-  const settings = isSuperadmin ? await getSettingsValues() : null
+  // Taxas e regras financeiras são editáveis no painel por admin/superadmin.
+  // A divisão de receita entre sócios só aparece para superadmin.
+  const settings = await getSettingsValues()
 
   return (
     <div className="p-8 max-w-6xl mx-auto bg-gray-50 min-h-screen">
@@ -36,15 +38,14 @@ export default async function ConfiguracoesPage() {
           Configurar preços da plataforma →
         </Link>
       </div>
-      {settings && (
-        <div className="mb-10">
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">Taxas e regras financeiras</h2>
-          <p className="text-gray-500 mb-6">
-            Valores editáveis sem deploy. Aplicam-se de imediato a comissões, multas, escrow, saques e sócios.
-          </p>
-          <TaxasForm values={settings} />
-        </div>
-      )}
+      <div className="mb-10">
+        <h2 className="text-2xl font-bold text-gray-900 mb-1">Taxas e regras financeiras</h2>
+        <p className="text-gray-500 mb-6">
+          Valores editáveis sem deploy. Aplicam-se de imediato a comissões, multas, escrow, saques e,
+          apenas para superadmin, à divisão da receita entre sócios.
+        </p>
+        <TaxasForm values={settings} isSuperadmin={isSuperadmin} />
+      </div>
       <ConfiguracoesForm sandbox={sandbox} plans={plansRes.rows as unknown as Plan[]} />
     </div>
   )

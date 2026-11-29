@@ -1,6 +1,6 @@
 import { db } from '@/lib/db';
 import { notify } from '@/lib/pusher';
-import { canConfirmPayment, canFailPayment } from '@/lib/job-payment-state';
+import { canConfirmPayment, canFailPaymentAfterGrace, PAYMENT_PROCESSING_GRACE_MINUTES } from '@/lib/job-payment-state';
 
 type PaymentRow = {
   id: string;
@@ -8,23 +8,30 @@ type PaymentRow = {
   provider_id: string;
   amount: string;
   status: string;
+  created_at: string;
 };
 
 /**
  * Marca um pagamento como falhado/cancelado. Só desce de 'pending_payment'
  * para 'failed' — nunca toca num pagamento já retido ou libertado.
+ * Enquanto o pagamento está dentro da tolerância de 2 minutos, devolve
+ * 'processing' e não altera o estado: PaySuite pode ainda confirmar.
  * Idempotente: pode ser chamado pelo polling, pelo webhook e pelo cliente.
  */
 async function markPaymentFailed(
   findBy: 'reference' | 'job',
   value: string
-): Promise<{ result: 'failed' | 'already' | 'not_found'; jobId?: string }> {
+): Promise<{
+  result: 'failed' | 'already' | 'not_found' | 'processing';
+  jobId?: string;
+  retryAfterSeconds?: number;
+}> {
   const outcome = await db.transaction(async (client) => {
     const { rows } = await client.query<PaymentRow>(
       findBy === 'reference'
-        ? `select id, job_id, provider_id, amount, status
+        ? `select id, job_id, provider_id, amount, status, created_at
              from job_payments where provider_ref = $1 limit 1 for update`
-        : `select jp.id, jp.job_id, jp.provider_id, jp.amount, jp.status
+        : `select jp.id, jp.job_id, jp.provider_id, jp.amount, jp.status, jp.created_at
              from job_payments jp
              join jobs j on j.id = jp.job_id
             where j.id = $1 or j.request_id = $1
@@ -33,7 +40,17 @@ async function markPaymentFailed(
     );
     const pay = rows[0];
     if (!pay) return { result: 'not_found' as const };
-    if (!canFailPayment(pay.status)) return { result: 'already' as const };
+
+    const retryAfterSeconds = Math.max(
+      0,
+      PAYMENT_PROCESSING_GRACE_MINUTES * 60 -
+        Math.floor((Date.now() - new Date(pay.created_at).getTime()) / 1000)
+    );
+
+    if (!canFailPaymentAfterGrace(pay.status, pay.created_at)) {
+      if (pay.status !== 'pending_payment') return { result: 'already' as const };
+      return { result: 'processing' as const, jobId: pay.job_id, retryAfterSeconds };
+    }
 
     await client.query(
       `update job_payments set status = 'failed' where id = $1 and status = 'pending_payment'`,
@@ -147,6 +164,7 @@ type AddendumRow = {
   status: string;
   client_id: string;
   provider_id: string;
+  created_at: string;
 };
 
 export async function confirmAddendumByReference(
@@ -185,9 +203,9 @@ export async function confirmAddendumByReference(
 
 export async function failAddendumByReference(
   reference: string
-): Promise<'failed' | 'already' | 'not_found'> {
+): Promise<'failed' | 'already' | 'not_found' | 'processing'> {
   const { rows } = await db.query<AddendumRow>(
-    `select a.id, a.job_id, a.amount, a.status, j.client_id, j.provider_id
+    `select a.id, a.job_id, a.amount, a.status, a.created_at, j.client_id, j.provider_id
        from job_addenda a
        join jobs j on j.id = a.job_id
       where a.provider_ref = $1
@@ -197,6 +215,9 @@ export async function failAddendumByReference(
   const addendum = rows[0];
   if (!addendum) return 'not_found';
   if (addendum.status !== 'pending_payment') return 'already';
+  if (!canFailPaymentAfterGrace(addendum.status, addendum.created_at)) {
+    return 'processing';
+  }
 
   await db.transaction(async (client) => {
     await client.query(

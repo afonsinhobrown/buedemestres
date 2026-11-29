@@ -2,9 +2,34 @@
 
 **Documento de referência funcional e financeira**
 Data: 20 de outubro de 2026
-Âmbito: regras efetivamente implementadas no código (`apps/web`, `apps/pro`, `apps/cliente`) e nas migrations Supabase (`migrations/0001` a `0237`).
+Âmbito: regras efetivamente implementadas no código (`apps/web`, `apps/pro-v2`, `apps/cliente-v2`) e nas migrations Supabase (`migrations/0001` a `0281`).
 
 > **Critério de leitura:** este documento descreve o que o sistema **faz hoje**, não o que os documentos comerciais prometem. Quando existe divergência entre documentação e código, a regra indicada é a do código e a divergência é assinalada. Valores em **MT (MZN)**.
+
+---
+
+## Actualização 29 Nov 2026 — regras operacionais do piloto (`0278`/`0279`)
+
+Estas regras prevalecem sobre o descrito nas secções antigas quando houver conflito:
+
+1. **Saldo de operação a zero bloqueia novos pedidos**, mesmo em sandbox. O mestre só recebe pedidos cuja carteira cubra a comissão prevista (`master_can_operate`, `provider_can_take_request`).
+2. **Ganhos disponíveis = valor integral dos serviços libertados, menos saques.** A comissão não é descontada dos ganhos: é debitada do saldo de operação; se não houver saldo, fica em dívida e o mestre não volta a operar até regularizar.
+3. **A comissão incide sobre o total cobrado = serviço + deslocação** (`job_payments.amount`, com breakdown em `pricing_snapshot`). Nunca pode ser zero por configuração acidental.
+4. **Pagamento `processing` não é falhado antes de 2 minutos.** Após esse prazo, `expire_processing_payments()` pode marcá-lo como falhado; uma confirmação tardia da PaySuite volta a promovê-lo a `held`.
+5. **Um turno de cada vez.** Enquanto se espera resposta da outra parte, essa parte não pode agir (`turn_owner` no servidor). O pedido aceite desaparece dos outros mestres e a prioridade dos planos é aplicada no despacho.
+6. **Prazos aplicados por `expire_requests_by_rules()` no polling das APIs:**
+   - >5 min sem acção e sem dinheiro pago → pedido desfeito;
+   - pago e mestre sem resposta em 10 min → desfeito, percentagem debitada da carteira de operação e valor integral devolvido ao cliente;
+   - cliente demorar >15 min depois de pago → desfeito, 80% devolvido ao cliente e 20% retido como receita da plataforma.
+7. **Serviços/orçamentos acima do catálogo e fora dos preços predefinidos** só podem ser propostos por mestres com plano pago activo. Excepção: MT 11 do sandbox do piloto.
+
+### Actualização 29 Nov 2026 — catálogo, avarias e preços por área (`0281`)
+
+8. **Nenhum preço entra “por magia”.** Serviços, avarias, regras de deslocação e preços fixos são criados e alterados no painel `/precos` (Server Actions com auditoria em `audit_logs`), sem deploy e sem texto livre no pedido. O papel `admin` também edita comissões/trial/multas/escrow/estornos/saques em `/configuracoes`; a divisão de receita entre sócios continua restrita ao superadmin.
+9. **`pricing_rules.kind='service'`** guarda `fixed_amount`. Precedência: área+serviço → área+categoria → área → serviço → categoria → global. A área é `districts`; a localização actual continua a ser usada para a deslocação (`calculate_travel_fee`).
+10. **`service_amount_for()` e `compute_service_total()`** são a fonte autoritativa usada por estimativa, proposta do mestre e cobrança. Fora do sandbox, `/api/payments/charge` usa `quoted_total` da BD e não o `amount` enviado pelo cliente; se não houver preço configurado, a cobrança é recusada.
+11. **Taxa de diagnóstico/deslocação** vem de `diagnostic_fee_for_request()` (regra global configurável). Os valores fixos `250`, `800`, `150` e `950` foram removidos das apps v2.
+12. **Pagamento de diagnóstico** cria `job_payments` e é liquidado pelo mesmo fluxo de escrow; o pedido fica com `service_amount=0` e `fault_id=null` para o total ser apenas a deslocação configurada.
 
 ---
 
@@ -220,7 +245,7 @@ Tabela implementada em `apps/web/src/lib/job-flow.ts:4-25`:
 2. Cliente escolhe:
    - **Concordar** → paga via PaySuite. A proposta só fica `accepted` após confirmação do pagamento (`apps/cliente/app/pedido/proposta-preco.tsx:203-291`).
    - **“Está puxado”** → contraproposta. Chama `set_negotiation_turn` com o turno para o mestre; job e pedido passam a `puxado` (`apps/cliente/app/pedido/proposta-preco.tsx:309-406`).
-   - **Não concordar** → pode pagar apenas deslocação/diagnóstico de **250 MT** ou rejeitar (`apps/cliente/app/pedido/proposta-preco.tsx:442-505,783-830`).
+   - **Não concordar** → pode liquidar apenas a deslocação/diagnóstico, cujo valor vem de `diagnostic_fee_for_request()` (`apps/cliente-v2/app/pedido/proposta-preco.tsx`).
 3. Mestre pode aceitar a contraproposta, inserindo nova proposta e repondo `price_proposed` (`apps/pro/app/trabalho/aguardar-pagamento.tsx:166-222`).
 
 ### 5.2 Regras e prazos
@@ -250,10 +275,11 @@ Um cron corre a cada **1 minuto** (`migrations/0202_negotiation_lifecycle.sql:17
 
 Referências: `migrations/0202_negotiation_lifecycle.sql:100-159`; `migrations/0204_anti_abuse_reliability.sql:119-201`.
 
-### 5.4 Pagamento de “apenas deslocação/diagnóstico” — 250 MT
+### 5.4 Pagamento de “apenas deslocação/diagnóstico”
 
-- O cliente pode atualizar a proposta do mestre para **250 MT**, marcar job e pedido como `completed`, **sem criar `job_payments` nem pagar ao mestre** (`apps/cliente/app/pedido/proposta-preco.tsx:442-487`).
-- Esta é uma regra de produto implementada de forma incompleta: não há escrow nem payout associado.
+- O valor é calculado pela BD (`diagnostic_fee_for_request()`), não escrito no código.
+- O cliente atualiza a proposta e o pedido (`service_amount=0`, `fault_id=null`) e paga pelo fluxo normal; a cobrança gera `job_payments`, comissão e, após conclusão, saque real para o mestre.
+- Regra anterior (250 MT sem escrow/payout) ficou sem efeito nas apps v2.
 
 ---
 
@@ -456,7 +482,7 @@ Referência: `apps/web/src/app/(admin)/tickets/actions.ts:145-181`.
 | Duração do cooldown | 30 min |
 | Tickets abertos por utilizador | 5 (`migrations/0101_tickets_core.sql:105-108`) |
 | Aprovações financeiras | expiram em 48 h; ninguém aprova o próprio pedido (`migrations/0100_staff_tickets.sql:88-101`) |
-| Preços sandbox | 1 a 10 MT |
+| Preços sandbox (piloto) | MT 11 fixo |
 | Tentativas de KYC | campo `attempts` existe, sem limite aplicado |
 
 ### 10.5 Identidade divergente
@@ -527,7 +553,7 @@ Métodos no enum mas sem fluxo:
    - ambos notificados.
    Referência: `apps/web/src/lib/job-payment.ts:110-149`.
 
-**Regra crítica:** o valor cobrado vem de `body.amount`; **não é validado contra a proposta aceite nem contra `agreed_amount`**. Só o intervalo de sandbox é verificado (`apps/web/src/app/api/payments/charge/route.ts:27-58`).
+**Regra crítica:** em sandbox o valor é fixo (MT 11). Fora do sandbox, `contractAmount = quoted_total` devolvido por `compute_service_total()` — o `body.amount` nunca decide o preço e, se não houver preço configurado, a cobrança é recusada. O breakdown `serviço + deslocação` e o `pricing_snapshot` são gravados no pagamento (`apps/web/src/app/api/payments/charge/route.ts`).
 
 ### 12.3 Libertação do escrow
 
@@ -597,22 +623,23 @@ Depois (`migrations/0200_on_demand.sql:251-266`; `apps/web/src/app/api/payments/
 
 ### 13.5 Quem paga a comissão
 
-- A comissão é suportada pelo **mestre**: o payout é `valor do contrato × (1 − taxa)`.
-- Quando há desconto de fidelidade do cliente, o cliente paga menos, mas o payout do mestre continua calculado sobre o valor cheio. A diferença é absorvida pela plataforma (a comissão registada diminui).
-- Se a diferença tornar a comissão negativa, a comissão fica **0** e o payout passa a ser o valor cobrado (`apps/web/src/app/api/payments/charge/route.ts:99-102`).
+- A comissão incide sobre **todo o valor cobrado (serviço + deslocação)** e é debitada do **saldo de operação do mestre**, não do valor libertado ao mestre (`0279`).
+- O mestre recebe o valor integral do serviço quando o escrow é libertado; a comissão é uma dívida/entrada separada. Se o saldo de operação não cobrir, fica registada dívida e o mestre não volta a operar até regularizar.
+- Nunca pode ficar a zero por configuração: taxas inválidas/zero em `app_settings` são ignoradas (`safe_commission_rate`, `rates.ts`).
 
 ### 13.6 Fórmulas implementadas
 
 ```
-chargedAmount = contractAmount × (1 − descontoCliente)
-masterPayout  = contractAmount × (1 − taxaComissao)
-commission    = chargedAmount − masterPayout
-se commission < 0: commission = 0; payout = chargedAmount
-taxaGravada   = commission / chargedAmount
+contractAmount = sandbox ? 11 : quoted_total (serviço + deslocação, vindo da BD)
+chargedAmount  = contractAmount × (1 − descontoCliente)
+commissionBase = chargedAmount                 // inclui deslocação
+commission     = round(chargedAmount × taxaSegura, 2)
+payout         = chargedAmount                 // valor integral libertado ao mestre
+taxaGravada    = commission / chargedAmount
 ```
 
 - Arredondamento a 2 casas em todos os passos.
-- A BD garante `commission_amount + provider_payout = amount` (`migrations/0200_on_demand.sql:98`).
+- `job_payments.pricing_snapshot` guarda `service_amount`, `travel_amount`, `quoted_total`, `charged_total`, `commission_base` e `discount`.
 
 ### 13.7 Comissão de aditamentos
 
@@ -748,7 +775,7 @@ Apenas:
 
 | # | Fonte | Como entra | Valores |
 |---|---|---|---|
-| 1 | Pagamento de serviço | Cliente paga para escrow via PaySuite | Valor negociado; sandbox 1–10 MT |
+| 1 | Pagamento de serviço | Cliente paga para escrow via PaySuite | Serviço + deslocação; piloto/sandbox MT 11 |
 | 2 | Comissão de serviço | Retida do payout do mestre | 20% (10% trial / 10% no 10.º serviço) |
 | 3 | Aditamentos | Cliente paga trabalho extra | Valor extra + comissão 20% (ou taxa do principal) |
 | 4 | Multas | Débito na carteira do mestre | 150 MT |
@@ -984,8 +1011,7 @@ Fonte: `migrations/0006_seeds.sql:194-199`.
 ### 22.1 Sandbox
 
 - `sandbox_mode` está **ativo por omissão** (`migrations/0211_sandbox_plans_referrals.sql:2-8`).
-- Intervalo de preços: **1 a 10 MT** (`migrations/0214_sandbox_max_10.sql:2-8`).
-- A app impõe um máximo absoluto de **10 MT**, mesmo que a BD tenha valor superior (`apps/web/src/lib/sandbox.ts:9-10,20-26`).
+- Intervalo de preços do piloto: **11 a 11 MT** (`sandbox_min_price`/`sandbox_max_price` em `app_settings`). O charge aceita apenas MT 11 neste modo.
 - Em sandbox:
   - o charge rejeita valores fora do intervalo;
   - o aditamento também;
@@ -1119,7 +1145,7 @@ Esta secção lista regras que **não estão totalmente implementadas** ou que d
 19. **O relógio de 2 h não é renovado pelos pings de localização.**
 20. **Ofertas de 60 s não têm gerador servidor**; `accept_offer` está por ligar na UI.
 21. **`active_job_id` não é marcado no aceite móvel**, permitindo ao mestre aceitar mais do que um job.
-22. **“Apenas deslocação” de 250 MT** não cria pagamento nem payout.
+22. ~~“Apenas deslocação” de 250 MT sem pagamento~~ — substituído: valor vem de `diagnostic_fee_for_request()` e segue o fluxo de escrow/payout.
 23. **Rejeição do cliente pode não fechar o pedido** (`service_requests` fica por atualizar).
 24. **Contraproposta aceite não fecha a proposta original.**
 25. **Podem coexistir várias propostas `pending`** no mesmo job.
@@ -1170,7 +1196,7 @@ Esta secção lista regras que **não estão totalmente implementadas** ou que d
 | Trial | 15 dias / 5 serviços |
 | Fidelidade mestre | 10% de comissão no 10.º, 20.º, 30.º… serviço |
 | Fidelidade cliente | 10% de desconto no 11.º, 21.º, 31.º… serviço |
-| Deslocação/diagnóstico sem acordo | 250 MT |
+| Deslocação/diagnóstico sem acordo | taxa configurada (`diagnostic_fee_for_request`) |
 
 ### Punições e limites
 
@@ -1213,7 +1239,7 @@ Esta secção lista regras que **não estão totalmente implementadas** ou que d
 | Regra | Valor |
 |---|---:|
 | Topup mínimo | 50 MT |
-| Sandbox | 1 a 10 MT |
+| Sandbox (piloto) | MT 11 |
 | Piso de mestre de teste | 1000 MT / 10 min |
 | Aprovação de payouts | ON por omissão |
 | NIB | 21 dígitos |

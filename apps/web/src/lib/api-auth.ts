@@ -103,6 +103,7 @@ export type ApiJob = {
   client_id: string
   provider_id: string
   status: string
+  turn_owner: string | null
 }
 
 /** Procura o job por id ou request_id e valida o acesso do actor. */
@@ -115,7 +116,7 @@ export async function requireJobAccess(
   if (!auth.actor) return { job: null, actor: null, response: auth.response }
 
   const { rows } = await db.query<ApiJob>(
-    `select id, request_id, client_id, provider_id, status
+    `select id, request_id, client_id, provider_id, status, turn_owner
        from jobs
       where id::text = $1 or request_id::text = $1
       limit 1`,

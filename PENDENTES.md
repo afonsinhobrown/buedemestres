@@ -62,6 +62,24 @@
 - **Job já pago:** a comissão de MT 1,10 (10% de MT 11) foi liquidada do saldo de operação do mestre, registada em `platform_revenue` e anotada em `job_payments.pricing_snapshot`. O saque real de MT 11 já feito não foi alterado — não há como desfazer o e-Mola.
 - **Validação:** `commission_rate=0.1000`, `commission_amount=1.10`, `commission_from_wallet=1.10`, uma linha de receita de MT 1,10 e saldo de operação do mestre de MT 9,90.
 
+## Actualização 29 Nov 2026 — regras operacionais do piloto
+
+- Migration `0278` aplicada: saldo a zero bloqueia novos pedidos (mesmo em sandbox), o mestre só recebe pedidos cuja carteira cobre a comissão, turno único por negociação, aceite invisível para os rivais, prioridade dos planos no despacho e preços fora do catálogo só com plano pago (excepto MT 11 em sandbox).
+- Migration `0279` aplicada: comissão sobre `serviço + deslocação`; ganhos mostram o valor integral libertado e a comissão sai do saldo de operação (com dívida se falhar); estorno por atraso do cliente devolve 80% e retém 20%; tolerância de 2 min para `processing`; prazos 5/10/15 min executados pelo polling das APIs.
+- Rotas actualizadas: `charge` exige turno do cliente, grava breakdown e dá 15 min para pagar; `job-payment` não falha antes de 2 min; `status`/`cancel` chamam as expirações; `release` usa `settle_job`.
+- A contra-proposta do cliente deixou de chamar `set_negotiation_turn` antes de inserir: o trigger da BD valida o turno, transfere a vez e aplica o limite de rondas. A carteira v2 deixou de somar duas vezes a comissão.
+- Pendente de validação em produção após deploy: fluxo completo com um pedido novo (proposta → contra-proposta → pagamento → aceitação → conclusão → saque), incluindo os três prazos.
+
+## Actualização 29 Nov 2026 — catálogo, avarias e preços por área (`0281`)
+
+- Migration `0281` aplicada: `pricing_rules.kind='service'` com `fixed_amount`, precedência área+serviço → área+categoria → área → serviço → categoria → global. Área = `districts`; a localização actual continua a ser usada para a deslocação.
+- `/precos` passou a criar/editar/desactivar serviços em `service_catalog`, criar/editar/eliminar regras de preço por área, criar/editar/eliminar avarias em `service_faults` e alterar a regra global de deslocação. Todas as alterações ficam em `audit_logs`.
+- Preços deixaram de vir de texto livre: `compute_service_total()` é chamado por `charge`, proposta do mestre e ecrã de pagamento; os números `250`/`800`/`150`/`950` saíram das apps v2.
+- Taxa de diagnóstico sai de `diagnostic_fee_for_request()` (regra configurável). No fluxo “problema diferente”, o pedido fica `service_amount=0`/`fault_id=null` e o pagamento entra no escrow normal.
+- `/configuracoes`: o papel `admin` já pode alterar comissões, trial, multas, escrow, estornos e saques; a divisão de receita entre sócios continua só para superadmin (tanto na UI como na validação da Server Action).
+- **Pendente de validação em produção:** criar uma regra de preço por área em `/precos`, confirmar a estimativa no cliente, a proposta do mestre e o pagamento MT 11 em sandbox; confirmar que um `admin` (não superadmin) consegue guardar taxas.
+- **Limitação conhecida:** regras `kind='service'` com `catalog_id` afectam a estimativa; o total final do pedido usa `fault_id`/área/categoria porque `service_requests` não guarda `catalog_id`. Para preço fixo por serviço no cobrança, usar regra por área+categoria/ávria.
+
 ## Estado actual
 
 - Apps v2 (cliente/pro) criadas e a correr em paralelo com as v1.
@@ -88,8 +106,8 @@
    - `settle_job` no release.
 6. Implementar reclassificação no local (criar/aceitar/recusar/segunda opinião).
 7. Implementar lotes de saque diários (`payout_batches`).
-8. Activar catálogo e preços por categoria — ✅ diagnóstico/orçamento activo (`0265`); preços fixos/horários continuam `active=false` até validação.
-9. Preencher sintomas e regras de preço por categoria/distrito.
+8. Activar catálogo e preços por categoria — ✅ painel `/precos` cria serviços, avarias e regras por área sem deploy (`0281`); preços fixos/horários entram activos conforme definido pelo admin.
+9. Preencher sintomas e regras de preço por categoria/distrito — ✅ regras por área configuráveis em `/precos`; validar em produção com o pedido piloto.
 10. Actualizar UI v2: sintomas, catálogo, orçamento, reclassificação, PIN.
 11. Migrar ecrãs secundários das v2 para o visual novo.
 12. Canais Pusher privados com autorização.

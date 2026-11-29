@@ -101,6 +101,9 @@ export default function NovoPedidoImediatoScreen() {
 
   const [avarias, setAvarias] = useState<AvariaCatalogo[]>([])
   const [avariaId, setAvariaId] = useState<string | null>(null)
+  const [catalogId, setCatalogId] = useState<string | null>(null)
+  const [distritos, setDistritos] = useState<{ id: number; name: string }[]>([])
+  const [distritoId, setDistritoId] = useState<number | null>(null)
   const [servicoValor, setServicoValor] = useState(0)
   const servicoValorRef = useRef(0)
   const [totalInfo, setTotalInfo] = useState<TotalInfo | null>(null)
@@ -125,6 +128,20 @@ export default function NovoPedidoImediatoScreen() {
       .order('name')
       .then(({ data }) => {
         if (vivo && data) setServicosPreco(data as ServicoCatalogo[])
+      })
+    return () => { vivo = false }
+  }, [])
+
+  // Áreas usadas nos preços fixos configurados pelo admin. A localização
+  // continua a ser a actual; a área só identifica a regra de preço aplicável.
+  useEffect(() => {
+    let vivo = true
+    supabase
+      .from('districts')
+      .select('id, name')
+      .order('name')
+      .then(({ data }) => {
+        if (vivo && data) setDistritos(data as { id: number; name: string }[])
       })
     return () => { vivo = false }
   }, [])
@@ -201,6 +218,7 @@ export default function NovoPedidoImediatoScreen() {
     setServicoValor(valor)
     servicoValorRef.current = valor
     setAvariaId(null)
+    setCatalogId(servico.id)
     setCategoria({
       id: servico.category_id,
       slug: servico.slug,
@@ -218,6 +236,7 @@ export default function NovoPedidoImediatoScreen() {
 
   const selecionarAvaria = (avaria: AvariaCatalogo) => {
     setAvariaId(avaria.id)
+    setCatalogId(null)
     setServicoValor(Number(avaria.price))
     servicoValorRef.current = Number(avaria.price)
     setDescricao(avaria.label.replace(/[0-9]/g, '').trim())
@@ -226,6 +245,7 @@ export default function NovoPedidoImediatoScreen() {
 
   const selecionarCategoriaManual = (cat: typeof CATEGORIAS_IMEDIATAS[0]) => {
     setAvariaId(null)
+    setCatalogId(null)
     setServicoValor(0)
     servicoValorRef.current = 0
     setDescricao('')
@@ -441,6 +461,8 @@ export default function NovoPedidoImediatoScreen() {
         p_lng: location.coords.longitude,
         p_category_id: raiz,
         p_fault_id: avariaId,
+        p_district_id: distritoId,
+        p_catalog_id: catalogId,
       })
       .then(({ data }) => {
         if (!vivo || !data) return
@@ -454,7 +476,7 @@ export default function NovoPedidoImediatoScreen() {
       })
 
     return () => { vivo = false }
-  }, [categoria?.id, location?.coords.latitude, location?.coords.longitude, avariaId, servicoValor])
+  }, [categoria?.id, location?.coords.latitude, location?.coords.longitude, avariaId, catalogId, distritoId, servicoValor])
 
   const handleLocalizacao = async () => {
     const validation = validateAntiPhoneBypass(descricao)
@@ -592,6 +614,8 @@ export default function NovoPedidoImediatoScreen() {
         lat: lat.toString(),
         lng: lng.toString(),
         faultId: avariaId || '',
+        catalogId: catalogId || '',
+        distritoId: distritoId ? String(distritoId) : '',
         servicoValor: String(servicoValor || 0),
         categoriaRootId: String(RAIZ_POR_CATEGORIA[categoria.id] || categoria.id),
       }
@@ -711,6 +735,40 @@ export default function NovoPedidoImediatoScreen() {
               </View>
               <Text style={styles.hint}>
                 Escolhe a avaria ou “Outro”. O preço do serviço fica aqui; a deslocação é somada no total.
+              </Text>
+            </>
+          )}
+
+          {distritos.length > 0 && (
+            <>
+              <Text style={[styles.label, { marginTop: 14 }]}>Área para o preço</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+                <TouchableOpacity
+                  onPress={() => setDistritoId(null)}
+                  style={{
+                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, marginRight: 8,
+                    borderWidth: 1, borderColor: distritoId === null ? AMARELO : '#D1D5DB',
+                    backgroundColor: distritoId === null ? AMARELO : '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: TINTA }}>Preço geral</Text>
+                </TouchableOpacity>
+                {distritos.map((d) => (
+                  <TouchableOpacity
+                    key={d.id}
+                    onPress={() => setDistritoId(d.id)}
+                    style={{
+                      paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, marginRight: 8,
+                      borderWidth: 1, borderColor: distritoId === d.id ? AMARELO : '#D1D5DB',
+                      backgroundColor: distritoId === d.id ? AMARELO : '#FFFFFF',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: TINTA }}>{d.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+              <Text style={styles.hint}>
+                Confirma a área onde estás para aplicar o preço fixo definido pelo administrador. A tua localização actual continua a ser usada para a deslocação.
               </Text>
             </>
           )}

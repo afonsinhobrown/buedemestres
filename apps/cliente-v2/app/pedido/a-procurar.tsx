@@ -22,6 +22,8 @@ export default function AProcurarMestreScreen() {
     lat: string
     lng: string
     faultId?: string
+    catalogId?: string
+    distritoId?: string
     servicoValor?: string
     categoriaRootId?: string
   }>()
@@ -178,6 +180,7 @@ export default function AProcurarMestreScreen() {
           location: `POINT(${lng} ${lat})`,
           search_radius_m: 5000,
           fault_id: params.faultId && String(params.faultId).trim() !== '' ? String(params.faultId) : null,
+          district_id: Number(params.distritoId) > 0 ? Number(params.distritoId) : null,
           service_amount: Number(params.servicoValor) > 0 ? Number(params.servicoValor) : 0,
         })
         .select()

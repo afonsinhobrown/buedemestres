@@ -188,9 +188,8 @@ export default function CarteiraScreen() {
       const bruto = Number(payment?.amount || job.agreed_amount || 0)
       const liquido = Number(payment?.provider_payout || 0)
       acc.faturacao += bruto
-      acc.comissao +=
-        Number(payment?.commission_amount || 0) +
-        Number(payment?.commission_from_wallet || 0)
+      // commission_from_wallet é a parte já debitada; somá-la duplicaria a comissão.
+      acc.comissao += Number(payment?.commission_amount || 0)
       if (payout?.status === 'completed') acc.pago += liquido
       else acc.devido += liquido
       return acc
@@ -228,7 +227,9 @@ export default function CarteiraScreen() {
         <View style={styles.hero}>
           <Text style={styles.heroLabel}>GANHOS DISPONÍVEIS</Text>
           <Text style={styles.heroValue}>{formatMoney(earnings)}</Text>
-          <Text style={styles.heroHint}>O valor dos serviços concluídos e já libertados.</Text>
+          <Text style={styles.heroHint}>
+            Valor integral dos serviços já libertados, menos saques. A comissão é descontada do saldo de operação.
+          </Text>
           <View style={styles.heroRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.heroSmallLabel}>SALDO DE OPERAÇÃO</Text>
@@ -317,9 +318,7 @@ export default function CarteiraScreen() {
               const request = Array.isArray(rawRequest) ? rawRequest[0] : rawRequest
               const amount = Number(payment?.provider_payout || job.agreed_amount || 0)
               const bruto = Number(payment?.amount || job.agreed_amount || 0)
-              const comissao =
-                Number(payment?.commission_amount || 0) +
-                Number(payment?.commission_from_wallet || 0)
+              const comissao = Number(payment?.commission_amount || 0)
               const released = payment?.status === 'released'
               return (
                 <View key={job.id} style={styles.jobCard}>

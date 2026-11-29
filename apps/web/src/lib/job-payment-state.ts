@@ -22,3 +22,20 @@ export function canFailPayment(status: string): boolean {
 export function canConfirmPayment(status: string): boolean {
   return status === 'pending_payment' || status === 'failed'
 }
+
+/** Um pagamento em processamento só pode falhar depois de 2 minutos. */
+export const PAYMENT_PROCESSING_GRACE_MINUTES = 2
+
+export function canFailPaymentAfterGrace(
+  status: string,
+  createdAt: string | Date | null | undefined,
+  now: number = Date.now()
+): boolean {
+  if (!createdAt) return false
+  const created = createdAt instanceof Date ? createdAt.getTime() : new Date(createdAt).getTime()
+  if (!Number.isFinite(created)) return false
+  return (
+    canFailPayment(status) &&
+    now - created >= PAYMENT_PROCESSING_GRACE_MINUTES * 60 * 1000
+  )
+}

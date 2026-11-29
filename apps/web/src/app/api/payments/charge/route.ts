@@ -33,24 +33,20 @@ export async function POST(req: Request) {
 
     const access = await requireJobAccess(req, identifier, 'client');
     if (access.response) return access.response;
+    const job = access.job;
 
     if (!Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ ok: false, error: 'valor inválido' }, { status: 400 });
     }
 
-    const { rows: jobRows } = await db.query<{
-      id: string;
-      client_id: string;
-      provider_id: string;
-    }>(
-      `select id, client_id, provider_id
-         from jobs
-        where id = $1 or request_id = $1
-        limit 1`,
-      [identifier]
-    );
-    const job = jobRows[0];
-    if (!job) return NextResponse.json({ ok: false, error: 'trabalho não encontrado' }, { status: 404 });
+    // Só a parte com turno pode agir. Enquanto o cliente espera o orçamento do
+    // mestre, ou o mestre espera a resposta do cliente, o outro está bloqueado.
+    if (job.turn_owner !== 'client') {
+      return NextResponse.json(
+        { ok: false, error: 'Agora não é a tua vez de pagar. Aguarda a resposta do mestre.' },
+        { status: 409 }
+      );
+    }
 
     const sandbox = await getSandboxSettings();
     const rates = await getPlatformRates();
@@ -61,7 +57,29 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const contractAmount = sandbox.active ? 11 : amount;
+
+    // Breakdown autoritativo: total = serviço + deslocação. Fora do sandbox o
+    // valor vem sempre da BD (tabelas administradas em /precos); o amount
+    // enviado pelo cliente é apenas uma referência para o modo de teste.
+    const { rows: totalRows } = await db.query<{
+      total: { service_amount?: string | number; travel_amount?: string | number; total_amount?: string | number };
+    }>(
+      `select public.compute_service_total($1) as total`,
+      [job.request_id || job.id]
+    );
+    const breakdown = totalRows[0]?.total || {};
+    const serviceAmount = Number(breakdown.service_amount || 0);
+    const travelAmount = Number(breakdown.travel_amount || 0);
+    const quotedTotal = Number(breakdown.total_amount ?? serviceAmount + travelAmount);
+
+    if (!sandbox.active && (!Number.isFinite(quotedTotal) || quotedTotal <= 0)) {
+      return NextResponse.json(
+        { ok: false, error: 'Total indisponível. Configura o preço do serviço em /precos antes de cobrar.' },
+        { status: 409 }
+      );
+    }
+    // O valor enviado pelo cliente nunca decide o preço fora do sandbox.
+    const contractAmount = sandbox.active ? 11 : quotedTotal;
 
     const [{ rows: providerRows }, { rows: providerCompleted }, { rows: clientCompleted }] = await Promise.all([
       db.query<{ trial_ends_at: string | null }>(
@@ -102,6 +120,15 @@ export async function POST(req: Request) {
     // separadamente do saldo de operação (migrations/0253).
     const payout = chargedAmount;
     const storedCommissionRate = chargedAmount > 0 ? commission / chargedAmount : 0;
+    const discount = Number((contractAmount - chargedAmount).toFixed(2));
+    const pricingSnapshot = {
+      service_amount: serviceAmount,
+      travel_amount: travelAmount,
+      quoted_total: quotedTotal,
+      charged_total: chargedAmount,
+      commission_base: chargedAmount,
+      discount,
+    };
 
     const reference = buildPaymentReference();
     // O webhook tem de apontar para a instância que criou o pagamento.
@@ -134,18 +161,23 @@ export async function POST(req: Request) {
               price_proposed = $2,
               status = case when status = 'cancelled' then 'price_proposed' else status end,
               cancel_reason = null,
-              turn_expires_at = now() + interval '30 minutes',
+              turn_owner = 'client',
+              turn_expires_at = now() + interval '15 minutes',
               negotiation_state = 'pagamento_em_curso',
+              last_activity_at = now(),
+              travel_fee = $3,
+              pricing_snapshot = coalesce(pricing_snapshot, '{}'::jsonb) || $4::jsonb,
               updated_at = now()
         where id = $1`,
-      [job.id, contractAmount]
+      [job.id, contractAmount, travelAmount, JSON.stringify(pricingSnapshot)]
     );
 
     await db.query(
       `insert into job_payments
          (job_id, client_id, provider_id, amount, commission_rate, commission_amount,
-          provider_payout, method, status, provider_ref)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,'pending_payment',$9)
+          provider_payout, method, status, provider_ref,
+          labor_amount, parts_amount, travel_credit, pricing_snapshot)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,'pending_payment',$9,$10,0,$11,$12)
        on conflict (job_id) do update set
          amount = excluded.amount,
          commission_rate = excluded.commission_rate,
@@ -153,9 +185,14 @@ export async function POST(req: Request) {
          provider_payout = excluded.provider_payout,
          method = excluded.method,
          status = 'pending_payment',
-         provider_ref = excluded.provider_ref`,
+         provider_ref = excluded.provider_ref,
+         labor_amount = excluded.labor_amount,
+         parts_amount = excluded.parts_amount,
+         travel_credit = excluded.travel_credit,
+         pricing_snapshot = excluded.pricing_snapshot`,
       [job.id, job.client_id, job.provider_id, chargedAmount, storedCommissionRate, commission, payout,
-       paymentMethodColumn(method), charge.reference]
+       paymentMethodColumn(method), charge.reference, serviceAmount, travelAmount,
+       JSON.stringify(pricingSnapshot)]
     );
 
     return NextResponse.json({
@@ -166,7 +203,9 @@ export async function POST(req: Request) {
       status: charge.status,
       amount: chargedAmount,
       originalAmount: contractAmount,
-      discount: Number((contractAmount - chargedAmount).toFixed(2)),
+      clientAmount: amount,
+      discount,
+      breakdown: pricingSnapshot,
       commissionRate,
       trial: trialEligible,
       sandbox: sandbox.active,

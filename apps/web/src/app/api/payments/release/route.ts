@@ -54,20 +54,10 @@ export async function POST(req: Request) {
     }
 
     await db.transaction(async (client) => {
-      await client.query(
-        `insert into wallets(profile_id) values ($1) on conflict (profile_id) do nothing`,
-        [job.provider_id]
-      );
-      await client.query(`select release_job_payment($1)`, [job.id]);
+      // settle_job liquida pagamento, aditamentos e encargos com a nova regra:
+      // valor integral para os ganhos e comissão no saldo de operação.
+      await client.query(`select settle_job($1)`, [job.id]);
 
-      await client.query(`select release_job_addenda($1)`, [job.id]);
-
-      if (job.request_id) {
-        await client.query(
-          `update service_requests set status = 'completed', updated_at = now() where id = $1`,
-          [job.request_id]
-        );
-      }
       await client.query(
         `insert into notifications(profile_id, type, title, body, data)
          values

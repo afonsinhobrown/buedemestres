@@ -22,14 +22,11 @@ export default function ProporPrecoScreen() {
 
   // Modo: 'simples' (apenas campo de valor único) ou 'detalhado' (criar orçamento discriminado)
   const [modoPreco, setModoPreco] = useState<'simples' | 'detalhado'>('detalhado');
-  const [valorSimples, setValorSimples] = useState('800');
+  const [valorSimples, setValorSimples] = useState('');
 
-  // Orçamento discriminado assistido pelo sistema. As duas primeiras linhas
-  // são sempre serviço + deslocação calculadas pela plataforma.
-  const [lines, setLines] = useState<ServiceLine[]>([
-    { id: 'servico', description: 'Serviço', price: '150' },
-    { id: 'deslocacao', description: 'Deslocação', price: '150' }
-  ]);
+  // Orçamento discriminado assistido pelo sistema. As linhas são preenchidas
+  // com serviço + deslocação vindos da plataforma (nunca valores fixos no código).
+  const [lines, setLines] = useState<ServiceLine[]>([]);
   const [totalReferencia, setTotalReferencia] = useState<{
     service_amount: number
     travel_amount: number
@@ -530,7 +527,7 @@ export default function ProporPrecoScreen() {
               <Text style={styles.simplesPrefix}>MT</Text>
               <TextInput
                 style={styles.simplesInput}
-                placeholder="Ex: 800"
+                placeholder="Valor calculado pela plataforma"
                 placeholderTextColor="#94A3B8"
                 keyboardType="numeric"
                 value={valorSimples}

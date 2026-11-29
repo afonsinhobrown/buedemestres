@@ -17,6 +17,10 @@ export async function POST(req: Request) {
     const access = await requireJobAccess(req, identifier, 'client');
     if (access.response) return access.response;
 
+    // Aplica primeiro as regras de prazo (2 min de tolerância, 5/10/15 min).
+    await db.query(`select expire_processing_payments()`);
+    await db.query(`select expire_requests_by_rules()`);
+
     // Nunca marcar como falhado um pagamento que a PaySuite já confirmou.
     const { rows } = await db.query<{ provider_ref: string | null }>(
       `select jp.provider_ref
@@ -36,7 +40,11 @@ export async function POST(req: Request) {
     }
 
     const result = await failJobPaymentByJobId(identifier);
-    return NextResponse.json({ ok: true, result: result.result });
+    return NextResponse.json({
+      ok: true,
+      result: result.result,
+      retryAfterSeconds: result.retryAfterSeconds ?? 0,
+    });
   } catch (error) {
     console.error('[payments/cancel]', error);
     return NextResponse.json({ ok: false, error: 'indisponível' }, { status: 502 });

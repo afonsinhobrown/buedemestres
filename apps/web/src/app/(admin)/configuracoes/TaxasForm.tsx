@@ -10,8 +10,16 @@ import {
 } from '@/lib/platform-settings-shared'
 import { updateTaxas } from './actions'
 
-export function TaxasForm({ values }: { values: Record<string, SettingValue> }) {
+export function TaxasForm({
+  values,
+  isSuperadmin,
+}: {
+  values: Record<string, SettingValue>
+  isSuperadmin: boolean
+}) {
   const [saving, setSaving] = useState(false)
+  const grupos = SETTING_GROUPS.filter((grupo) => isSuperadmin || grupo.id !== 'socios')
+  const campos = SETTING_FIELDS.filter((campo) => isSuperadmin || campo.group !== 'socios')
 
   async function save(formData: FormData) {
     setSaving(true)
@@ -23,8 +31,8 @@ export function TaxasForm({ values }: { values: Record<string, SettingValue> }) 
 
   return (
     <form action={save} className="space-y-8">
-      {SETTING_GROUPS.map((group) => {
-        const fields = SETTING_FIELDS.filter((f) => f.group === group.id)
+      {grupos.map((group) => {
+        const fields = campos.filter((f) => f.group === group.id)
         if (fields.length === 0) return null
         return (
           <section key={group.id} className="bg-white border rounded-2xl p-6 shadow-sm">
