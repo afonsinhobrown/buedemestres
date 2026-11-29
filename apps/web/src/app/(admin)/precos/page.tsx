@@ -58,6 +58,13 @@ export type ServicePriceRule = {
   effective_from: string
 }
 
+export type UrgencyRule = {
+  id: string
+  urgency_level: 'sos' | 'today'
+  multiplier: string | number
+  active: boolean
+}
+
 type Opcao = { id: number | string; name: string }
 
 export default async function PrecosPage() {
@@ -100,6 +107,13 @@ export default async function PrecosPage() {
        priority desc, effective_from desc
   `)
 
+  const urgencyRes = await db.query(`
+    select id, urgency_level, multiplier, active
+      from pricing_rules
+     where kind = 'urgency' and scope = 'global'
+     order by priority desc
+  `)
+
   const categoriesRes = await db.query(`
     select id, name from categories where is_active order by name
   `)
@@ -131,6 +145,7 @@ export default async function PrecosPage() {
         catalog={catalogRes.rows as CatalogPrice[]}
         faults={faultsRes.rows as FaultPrice[]}
         rules={rulesRes.rows as ServicePriceRule[]}
+        urgency={urgencyRes.rows as UrgencyRule[]}
         categories={categoriesRes.rows as Opcao[]}
         districts={districtsRes.rows as Opcao[]}
       />

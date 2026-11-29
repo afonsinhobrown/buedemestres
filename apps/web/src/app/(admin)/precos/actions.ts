@@ -400,3 +400,33 @@ export async function deleteFault(id: string, _formData: FormData) {
     return { error: error instanceof Error ? error.message : 'Erro ao eliminar a avaria.' }
   }
 }
+
+/** Multiplicador aplicado ao serviço em pedidos SOS e "hoje". */
+export async function saveUrgencyRule(formData: FormData) {
+  try {
+    const session = await requireAdmin()
+    const id = texto(formData, 'id')
+    const level = texto(formData, 'urgency_level')
+    if (!id || !ehUuid(id)) return { error: 'Regra de urgência inválida.' }
+    if (!['sos', 'today'].includes(level)) return { error: 'Nível de urgência inválido.' }
+
+    const multiplier = Number(texto(formData, 'multiplier'))
+    if (!Number.isFinite(multiplier) || multiplier < 1 || multiplier > 3) {
+      return { error: 'O multiplicador deve estar entre 1 e 3.' }
+    }
+
+    await db.query(
+      `update pricing_rules
+          set urgency_level = $2, multiplier = $3, active = $4
+        where id = $1 and kind = 'urgency'`,
+      [id, level, multiplier, String(formData.get('active') || '') === 'on']
+    )
+    await auditar(session.userId, 'update', 'urgency_rules', id, {
+      urgency_level: level, multiplier,
+    })
+    revalidar()
+    return { success: true }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Erro ao guardar a urgência.' }
+  }
+}

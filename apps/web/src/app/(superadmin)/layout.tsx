@@ -25,6 +25,12 @@ export default function SuperadminLayout({ children }: { children: React.ReactNo
       <div className="bg-[#8B0000] text-white px-4 py-2 flex justify-between items-center gap-3 text-xs sm:text-sm font-bold shadow-md relative z-10">
         <span>⚠️ MODO SUPERADMIN — Acesso Nível 5</span>
         <div className="flex items-center gap-3 shrink-0">
+          <Link
+            href="/superadmin"
+            className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-[#8B0000] transition-colors hover:bg-gray-100"
+          >
+            ← Dashboard
+          </Link>
           <span className="hidden sm:inline">Bué de Mestres · Gestão</span>
           <form action={logoutAction}>
             <button
@@ -55,7 +61,7 @@ export default function SuperadminLayout({ children }: { children: React.ReactNo
         </aside>
 
         <div className="flex-1 flex flex-col overflow-hidden">
-          <nav className="md:hidden flex gap-2 overflow-x-auto bg-gray-900 text-gray-200 px-3 py-2">
+          <nav className="md:hidden sticky top-0 z-20 flex gap-2 overflow-x-auto bg-gray-900 text-gray-200 px-3 py-2">
             {NAV.map((item) => (
               <a key={item.href} href={item.href} className="whitespace-nowrap px-3 py-1.5 rounded-full bg-gray-800 text-xs font-semibold">
                 {item.label}

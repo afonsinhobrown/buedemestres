@@ -10,6 +10,7 @@ import {
   saveFault,
   saveServicePriceRule,
   saveTravelRule,
+  saveUrgencyRule,
 } from './actions'
 
 type AcaoResultado = { error?: string; success?: boolean }
@@ -67,6 +68,13 @@ type ServicePriceRule = {
   effective_from: string
 }
 
+type UrgencyRule = {
+  id: string
+  urgency_level: 'sos' | 'today'
+  multiplier: string | number
+  active: boolean
+}
+
 const inputCls = 'w-full border rounded-lg px-2 py-1.5 text-sm'
 const selectCls = 'w-full border rounded-lg px-2 py-1.5 text-sm bg-white'
 const btnCls = 'bg-gray-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold disabled:opacity-50'
@@ -105,6 +113,7 @@ export function PrecosClient({
   catalog,
   faults,
   rules,
+  urgency,
   categories,
   districts,
 }: {
@@ -112,6 +121,7 @@ export function PrecosClient({
   catalog: CatalogPrice[]
   faults: FaultPrice[]
   rules: ServicePriceRule[]
+  urgency: UrgencyRule[]
   categories: Opcao[]
   districts: Opcao[]
 }) {
@@ -176,6 +186,51 @@ export function PrecosClient({
           </form>
         ) : (
           <p className="text-sm text-red-700">Não existe uma regra global de deslocação activa.</p>
+        )}
+      </section>
+
+      <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+        <h2 className="text-xl font-bold text-gray-900 mb-1">Urgência</h2>
+        <p className="text-sm text-gray-500 mb-5">
+          Acréscimo automático sobre o valor do serviço. Exemplo: 1,3 = +30% e 1,5 = +50%.
+          A deslocação continua a ser cobrada à parte pela sua própria regra.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {urgency.map((u) => (
+            <form
+              key={u.id}
+              action={(fd) => executar(`urg-${u.id}`, saveUrgencyRule, fd)}
+              className="grid grid-cols-2 gap-3 items-end border border-gray-200 rounded-xl p-4"
+            >
+              <input type="hidden" name="id" value={u.id} />
+              <input type="hidden" name="urgency_level" value={u.urgency_level} />
+              <div className="col-span-2 font-bold text-sm text-gray-800">
+                {u.urgency_level === 'sos' ? 'SOS / emergência' : 'Pedido para hoje'}
+              </div>
+              <label className="text-xs text-gray-600">
+                Multiplicador
+                <input
+                  name="multiplier"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  max="3"
+                  defaultValue={u.multiplier}
+                  className={inputCls}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-xs text-gray-700 pb-1.5">
+                <input name="active" type="checkbox" defaultChecked={u.active} />
+                Activo
+              </label>
+              <button disabled={saving === `urg-${u.id}`} className={`${btnCls} col-span-2`}>
+                {saving === `urg-${u.id}` ? 'A guardar...' : 'Guardar urgência'}
+              </button>
+            </form>
+          ))}
+        </div>
+        {urgency.length === 0 && (
+          <p className="text-sm text-red-700 mt-3">Não existem regras de urgência configuradas.</p>
         )}
       </section>
 
