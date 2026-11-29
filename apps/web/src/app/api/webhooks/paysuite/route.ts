@@ -97,7 +97,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ received: true, result });
       }
       if (payoutFailed) {
-        const result = await failPayoutByReference(reference, 'PaySuite reportou falha no payout');
+        const detail = event || status;
+        const result = await failPayoutByReference(
+          reference,
+          `PaySuite reportou falha no payout${detail ? ` (${detail})` : ''}`
+        );
         return NextResponse.json({ received: true, result });
       }
       return NextResponse.json({ received: true, ignored: event || status });

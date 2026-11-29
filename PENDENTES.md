@@ -46,6 +46,15 @@
 - **Botões de urgência com selecção visível:** "🚨 SOS" e "⏰ Hoje" passaram a responder ao toque e a mudar de cor quando seleccionados (vermelho para SOS, amarelo para Hoje); tocar de novo desselecciona. A escolha vai agora no pedido (`urgency`) em vez do valor fixo `sos`.
 - **Proposta de preço deixou de falhar com `service_request_fields_immutable`:** `propor-preco.tsx` e `aguardar-pagamento.tsx` escreviam `budget_max` no `service_requests`, bloqueado pelo trigger `0262` para prestadores. O valor da negociação vive em `job_price_proposals`/`jobs`; o prestador passa a actualizar só o `status`. Confirmado no pedido `9a31d85a-042a-4eb0-8cbb-df8c48302083` com 400 repetido.
 
+## Actualização 29 Nov 2026 — saque do mestre no piloto
+
+- **Relato:** “mestre solicitou pagamento e não foi pago”. O job `e58dfa7c…` estava `completed`, o pagamento `released` e MT 11 creditados na carteira; o saque `BMPAYMX1PDHZM73NP` falhou na PaySuite e o valor foi devolvido (notificação `payout_failed` emitida). A carteira escondia o botão de repetir quando existia um saque falhado.
+- **Causa do piloto:** `sandbox_mode=true` com valores fixos de MT 11. A PaySuite aceita saques a partir de MT 1, mas exige saldo para `amount + taxas`; com MT 11 o saldo não chega e o saque é recusado de forma assíncrona. Não era falha do escrow nem do crédito na carteira.
+- **Correcção:** em sandbox o worker `dispatch-pending` não chama a PaySuite — regista o saque como `completed` com referência `BMSIM…` e notificação explícita “Pagamento simulado … Não foi enviado dinheiro real”. Fora do sandbox o envio real mantém-se (`BMPAY…`).
+- **Carteira v2:** aviso de modo de teste, motivo da falha visível no cartão do serviço e botão “Tentar novamente” quando o saque falhou (`request_job_payout` já apaga o registo falhado). O `payout_failed`/`payout_completed` continua a notificar.
+- **Diagnóstico:** o motivo da falha real passa a ser gravado em `payouts.failure_reason` com o evento/estado recebido do webhook.
+- **Validação em produção:** novo saque do mestre `7bd56597…` criado, despachado e concluído como `BMSIMMX1Q7NYIAUFR`; notificação “Pagamento simulado” registada; ganhos debitados e bundle Pro republicado em `/apps/pro-v2`.
+
 ## Estado actual
 
 - Apps v2 (cliente/pro) criadas e a correr em paralelo com as v1.

@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, Linking, Image, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Linking, Image, ActivityIndicator, ScrollView, Platform } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState, useEffect } from 'react'
@@ -145,6 +145,7 @@ export default function ProACaminhoScreen() {
 
   useEffect(() => {
     let subscription: Location.LocationSubscription | null = null
+    let watchId: number | null = null
     let mounted = true
 
     const iniciar = async () => {
@@ -161,19 +162,44 @@ export default function ProACaminhoScreen() {
         await enviarPosicao(point, current.coords.heading)
       }
 
-      subscription = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.Balanced,
-          timeInterval: 8000,
-          distanceInterval: 10,
-        },
-        async (position) => {
-          const point = { lat: position.coords.latitude, lng: position.coords.longitude }
-          if (!mounted) return
-          setProviderCoords(point)
-          await enviarPosicao(point, position.coords.heading)
-        }
-      )
+      const handlePosicao = async (coords: { latitude: number; longitude: number; heading: number | null }) => {
+        if (!mounted) return
+        const point = { lat: coords.latitude, lng: coords.longitude }
+        setProviderCoords(point)
+        await enviarPosicao(point, coords.heading)
+      }
+
+      // No browser, o watchPositionAsync do Expo 52 chama
+      // LocationEventEmitter.removeSubscription, que não existe na versão web.
+      // Usamos a API do browser e guardamos o watchId para poder limpar à saída.
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+        watchId = navigator.geolocation.watchPosition(
+          (position) => {
+            void handlePosicao({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              heading: position.coords.heading,
+            })
+          },
+          undefined,
+          { enableHighAccuracy: true, maximumAge: 8000, timeout: 15000 }
+        )
+      } else {
+        subscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 8000,
+            distanceInterval: 10,
+          },
+          async (position) => {
+            await handlePosicao({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+              heading: position.coords.heading,
+            })
+          }
+        )
+      }
     }
 
     const enviarPosicao = async (point: GeoPoint, heading: number | null) => {
@@ -197,7 +223,16 @@ export default function ProACaminhoScreen() {
 
     return () => {
       mounted = false
-      subscription?.remove()
+      if (watchId !== null && typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(watchId)
+      }
+      if (subscription) {
+        try {
+          subscription.remove()
+        } catch {
+          // Falha conhecida do Expo 52 no web; no browser usamos clearWatch acima.
+        }
+      }
     }
   }, [params.jobId])
 
