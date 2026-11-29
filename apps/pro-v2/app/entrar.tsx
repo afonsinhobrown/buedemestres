@@ -14,6 +14,7 @@ import { Alert } from '../lib/alertCompat'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import {
+  descreverErroLogin,
   normalizarSenhaLogin,
   resolverEmailLogin,
   senhaSemPrimeiraMaiuscula,
@@ -43,10 +44,12 @@ export default function ProEntrarScreen() {
       return
     }
     setCarregando(true)
+    let emailLogin = emailLimpo.toLowerCase()
+    let senhaLogin = senhaLimpa
     try {
       if (isLogin) {
-        const emailLogin = await resolverEmailLogin(emailLimpo)
-        const senhaLogin = normalizarSenhaLogin(senhaLimpa)
+        emailLogin = await resolverEmailLogin(emailLimpo)
+        senhaLogin = normalizarSenhaLogin(senhaLimpa)
         let { error } = await supabase.auth.signInWithPassword({
           email: emailLogin,
           password: senhaLogin,
@@ -94,7 +97,13 @@ export default function ProEntrarScreen() {
         router.replace('/')
       }
     } catch (error: any) {
-      Alert.alert('Erro', error.message || 'Erro desconhecido')
+      console.warn('[login] falha:', {
+        email: emailLogin,
+        senhaLen: senhaLogin.length,
+        status: error?.status,
+        message: error?.message,
+      })
+      Alert.alert('Erro', descreverErroLogin(emailLogin, senhaLogin, error))
     } finally {
       setCarregando(false)
     }
@@ -133,7 +142,7 @@ export default function ProEntrarScreen() {
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
-            autoComplete="email"
+            autoComplete="off"
           />
 
           <Text style={styles.label}>Palavra-passe</Text>
@@ -146,7 +155,7 @@ export default function ProEntrarScreen() {
             secureTextEntry
             autoCapitalize="none"
             autoCorrect={false}
-            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            autoComplete="new-password"
           />
 
           {!isLogin && (

@@ -35,3 +35,13 @@ export function senhaSemPrimeiraMaiuscula(senha: string): string | null {
   if (!primeira || primeira === primeira.toLowerCase()) return null
   return primeira.toLowerCase() + senha.slice(1)
 }
+
+/**
+ * Diagnóstico visível quando o login falha: mostra exactamente que e-mail foi
+ * enviado ao Supabase e o tamanho da senha, sem expor a senha em si.
+ */
+export function descreverErroLogin(email: string, senha: string, erro: any): string {
+  const codigo = erro?.status ?? erro?.code ?? '?'
+  const mensagem = erro?.message ?? 'Erro desconhecido'
+  return `E-mail enviado: ${email}\nTamanho da senha: ${senha.length}\nErro ${codigo}: ${mensagem}`
+}

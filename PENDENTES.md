@@ -32,6 +32,8 @@
 - O formulário de login deixou de depender de `useSearchParams`/Suspense e passou a ser renderizado no servidor; antes o HTML inicial mostrava apenas “A carregar…” e, se o hydration falhasse, não aparecia campo nenhum.
 - **Causa real de “credenciais inválidas” nas apps v2:** `signInWithPassword` só aceita e-mail exacto e não normaliza entrada. Um espaço invisível (copiar/colar ou autofill), a primeira letra capitalizada pelo teclado móvel, ou o nome curto em vez do e-mail produziam `Invalid login credentials` mesmo com a palavra-passe correcta. Confirmado por teste directo: cada uma dessas variantes falhava; com a correcção abaixo, todas passam.
 - Correcção aplicada: as apps v2 (Pro e Cliente) passam a fazer `trim()` em e-mail e senha, a aceitar nome curto através da RPC `resolve_login_email` (migração `0271`), a evitar capitalização automática no campo de senha (`autoCapitalize="none"`, `autoCorrect={false}`) e a tentar a variante com a primeira letra minúscula como fallback. Os bundles web foram republicados.
+- O campo de e-mail passou a `autoComplete="off"` e o de senha a `autoComplete="new-password"` para impedir que o navegador preencha uma senha antiga guardada — causa mais provável do 400 restante, já que um teste automatizado no browser com o mesmo bundle e as credenciais correctas devolveu HTTP 200.
+- Quando o login falha, o alerta mostra agora o e-mail enviado ao Supabase, o tamanho da senha e o código/mensagem de erro, para diagnóstico sem expor a senha.
 
 ## Estado actual
 
