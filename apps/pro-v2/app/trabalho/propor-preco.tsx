@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../lib/supabase';
@@ -21,14 +21,22 @@ export default function ProporPrecoScreen() {
   const user = useAuthStore((s) => s.user);
 
   // Modo: 'simples' (apenas campo de valor único) ou 'detalhado' (criar orçamento discriminado)
-  const [modoPreco, setModoPreco] = useState<'simples' | 'detalhado'>('simples');
+  const [modoPreco, setModoPreco] = useState<'simples' | 'detalhado'>('detalhado');
   const [valorSimples, setValorSimples] = useState('800');
 
-  // Orçamento discriminado assistido pelo sistema
+  // Orçamento discriminado assistido pelo sistema. As duas primeiras linhas
+  // são sempre serviço + deslocação calculadas pela plataforma.
   const [lines, setLines] = useState<ServiceLine[]>([
-    { id: '1', description: 'Diagnóstico e Deslocação', price: '250' },
-    { id: '2', description: 'Mão de obra da reparação', price: '550' }
+    { id: 'servico', description: 'Serviço', price: '150' },
+    { id: 'deslocacao', description: 'Deslocação', price: '150' }
   ]);
+  const [totalReferencia, setTotalReferencia] = useState<{
+    service_amount: number
+    travel_amount: number
+    total_amount: number
+    fault_label: string
+  } | null>(null);
+  const totalAplicadoRef = useRef(false);
 
   // Campo para pedir mais detalhes / mensagem ao cliente (com anti-bypass)
   const [mensagemDetalhes, setMensagemDetalhes] = useState('');
@@ -56,7 +64,6 @@ export default function ProporPrecoScreen() {
           setSandbox(settings)
           if (settings.active) {
             setValorSimples(String(settings.max))
-            setLines([{ id: '1', description: 'Taxa dentro do limite sandbox', price: String(settings.max) }])
           }
         }
       } catch {
@@ -140,6 +147,27 @@ export default function ProporPrecoScreen() {
             setContraValorCliente(null);
           }
         }
+
+        // Serviço + deslocação vêm sempre do total calculado pela plataforma.
+        const rid = job?.request_id || req?.id || (job ? null : targetId);
+        if (rid && !totalAplicadoRef.current) {
+          const { data: total } = await supabase.rpc('compute_service_total', { p_request: rid });
+          if (total) {
+            const t = total as {
+              service_amount: number
+              travel_amount: number
+              total_amount: number
+              fault_label: string
+            };
+            setTotalReferencia(t);
+            totalAplicadoRef.current = true;
+            setLines([
+              { id: 'servico', description: `Serviço · ${t.fault_label}`, price: String(t.service_amount) },
+              { id: 'deslocacao', description: 'Deslocação (calculada pela plataforma)', price: String(t.travel_amount) },
+            ]);
+            setValorSimples(String(t.total_amount));
+          }
+        }
       } catch (e) {
         console.warn('Erro ao carregar detalhes do trabalho:', e);
       } finally {
@@ -186,20 +214,24 @@ export default function ProporPrecoScreen() {
     setLines(lines.filter(line => line.id !== id));
   };
 
-  // Atalho rápido: Problema diferente no terreno -> cobra apenas taxa de deslocação e diagnóstico
-  const handleApenasDeslocacao = () => {
-    setModoPreco('simples');
-    setValorSimples('250');
+  // Repor as duas linhas obrigatórias: serviço + deslocação do sistema.
+  const handleAplicarReferencia = () => {
+    if (!totalReferencia) return;
+    setModoPreco('detalhado');
     setLines([
-      { id: 'deslocacao_diag', description: 'Taxa de Deslocação e Diagnóstico Presencial', price: '250' }
+      { id: 'servico', description: `Serviço · ${totalReferencia.fault_label}`, price: String(totalReferencia.service_amount) },
+      { id: 'deslocacao', description: 'Deslocação (calculada pela plataforma)', price: String(totalReferencia.travel_amount) },
     ]);
+    setValorSimples(String(totalReferencia.total_amount));
   };
 
   const totalCalculado = modoPreco === 'simples'
     ? (parseFloat(valorSimples) || 0)
     : lines.reduce((acc, line) => acc + (parseFloat(line.price) || 0), 0);
 
-  const totalProposta = totalCalculado;
+  // No piloto o pagamento é limitado pelo sandbox. Mesmo assim as linhas
+  // apresentadas ao cliente continuam a discriminar serviço + deslocação.
+  const totalProposta = sandbox.active ? sandbox.max : totalCalculado;
 
   const sandboxError = sandbox.active && (totalProposta < sandbox.min || totalProposta > sandbox.max)
     ? `No modo sandbox o valor tem de estar entre MT ${sandbox.min} e MT ${sandbox.max}.`
@@ -227,12 +259,19 @@ export default function ProporPrecoScreen() {
     try {
       setIsSubmitting(true);
 
-      const fator = totalCalculado > 0 ? totalProposta / totalCalculado : 1;
+      const fator = !sandbox.active && totalCalculado > 0 ? totalProposta / totalCalculado : 1;
+      const linhasReferencia: ServiceLine[] = totalReferencia ? [
+        { id: 'servico', description: `Serviço · ${totalReferencia.fault_label}`, price: String(totalReferencia.service_amount) },
+        { id: 'deslocacao', description: 'Deslocação (calculada pela plataforma)', price: String(totalReferencia.travel_amount) },
+      ] : [];
       const validLines = modoPreco === 'simples'
-        ? [{ id: '1', description: jobData?.title || 'Serviço Profissional', price: String(totalProposta) }]
+        ? (linhasReferencia.length > 0
+            ? linhasReferencia
+            : [{ id: '1', description: jobData?.title || 'Serviço Profissional', price: String(totalProposta) }])
         : lines
-            .filter(l => l.description.trim() !== '' && parseFloat(l.price) > 0)
-            .map(l => ({ ...l, price: (parseFloat(l.price) * fator).toFixed(2) }));
+            .filter(l => l.description.trim() !== '' && parseFloat(l.price) >= 0)
+            .map(l => ({ ...l, price: (parseFloat(l.price) || 0) * fator }))
+            .filter(l => l.price > 0 || l.id === 'servico' || l.id === 'deslocacao');
 
       let jId = actualJobId;
       let requestId = actualRequestId || targetId;
@@ -412,8 +451,20 @@ export default function ProporPrecoScreen() {
         {sandbox.active && (
           <View style={styles.sandboxBanner}>
             <Text style={styles.sandboxBannerText}>
-              MODO SANDBOX ATIVO — os serviços custam entre MT {sandbox.min} e MT {sandbox.max}.
+              MODO SANDBOX ATIVO — nesta fase o valor cobrado é MT {sandbox.max}. O orçamento abaixo mantém serviço + deslocação discriminados.
             </Text>
+          </View>
+        )}
+        {totalReferencia && (
+          <View style={styles.problemaCard}>
+            <Text style={styles.problemaCardLabel}>VALORES DE REFERÊNCIA DA PLATAFORMA</Text>
+            <Text style={styles.problemaCardDesc}>
+              Serviço · {totalReferencia.fault_label}: MT {Number(totalReferencia.service_amount).toLocaleString('pt-MZ')}
+            </Text>
+            <Text style={styles.problemaCardDesc}>
+              Deslocação calculada: MT {Number(totalReferencia.travel_amount).toLocaleString('pt-MZ')}
+            </Text>
+            <Text style={styles.problemaCardRef}>Total de referência: MT {Number(totalReferencia.total_amount).toLocaleString('pt-MZ')}</Text>
           </View>
         )}
         {/* Detalhes do Pedido do Cliente */}
@@ -499,7 +550,7 @@ export default function ProporPrecoScreen() {
               <View key={line.id} style={styles.itemCard}>
                 <View style={styles.itemHeader}>
                   <Text style={styles.itemNum}>
-                    {index === 0 ? 'ITEM 1: DIAGNÓSTICO & DESLOCAÇÃO (SUGESTÃO DO SISTEMA)' : `ITEM ${index + 1}`}
+                    {`ITEM ${index + 1}`}
                   </Text>
                   {lines.length > 1 && (
                     <TouchableOpacity onPress={() => removeLine(line.id)}>
@@ -537,9 +588,9 @@ export default function ProporPrecoScreen() {
         )}
 
         {/* Atalho para Problema Diferente no Terreno */}
-        <TouchableOpacity style={styles.btnDeslocacaoRapida} onPress={handleApenasDeslocacao} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.btnDeslocacaoRapida} onPress={handleAplicarReferencia} activeOpacity={0.8}>
           <Text style={styles.btnDeslocacaoRapidaText}>
-            ⚡ Cobrar Apenas Deslocação & Diagnóstico (MT 250)
+            ↺ Repor serviço + deslocação calculados pela plataforma
           </Text>
         </TouchableOpacity>
 
@@ -563,7 +614,11 @@ export default function ProporPrecoScreen() {
         <View style={styles.totalCard}>
           <View>
             <Text style={styles.totalLabel}>TOTAL A PROPOR</Text>
-            <Text style={styles.totalNota}>O cliente paga e o valor fica retido (Escrow)</Text>
+            <Text style={styles.totalNota}>
+              {sandbox.active
+                ? `Orçamento discriminado: MT ${totalCalculado.toLocaleString('pt-MZ')}. Valor cobrado no piloto: MT ${totalProposta.toLocaleString('pt-MZ')}.`
+                : 'Serviço + deslocação. O cliente paga e o valor fica retido (Escrow).'}
+            </Text>
           </View>
           <Text style={styles.totalValor}>MT {totalProposta.toLocaleString('pt-MZ')}</Text>
         </View>

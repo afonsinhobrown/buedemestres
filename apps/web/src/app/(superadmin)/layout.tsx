@@ -13,6 +13,7 @@ const NAV = [
   { href: '/verificacoes', label: 'Verificações KYC' },
   { href: '/superadmin/auditoria', label: 'Auditoria' },
   { href: '/configuracoes', label: 'Configurações' },
+  { href: '/precos', label: 'Preços da plataforma' },
   { href: '/empresas', label: 'Empresas' },
   { href: '/tickets', label: 'Tickets / Apoio' },
 ];

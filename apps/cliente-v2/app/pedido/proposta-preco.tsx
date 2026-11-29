@@ -23,6 +23,12 @@ export default function PropostaPrecoScreen() {
     { descricao: 'Taxa de deslocação', valor: 150 }
   ])
   const [total, setTotal] = useState<number>(950)
+  const [totalReferencia, setTotalReferencia] = useState<{
+    service_amount: number
+    travel_amount: number
+    total_amount: number
+    fault_label: string
+  } | null>(null)
   const [actualJobId, setActualJobId] = useState<string>(params.jobId || '')
 
   // Estados de Negociação ("Concordo", "Não concordo", "Está puxado")
@@ -101,6 +107,32 @@ export default function PropostaPrecoScreen() {
 
         const resolvedJobId = jobMap?.id || params.jobId
 
+        // Total calculado pela plataforma: serve para garantir que a proposta
+        // apresentada ao cliente discrimina sempre serviço + deslocação.
+        const rid = jobMap?.request_id || (jobMap ? null : params.jobId)
+        let referencia: {
+          service_amount: number
+          travel_amount: number
+          total_amount: number
+          fault_label: string
+        } | null = null
+        if (rid) {
+          const { data: totalCalc } = await supabase.rpc('compute_service_total', { p_request: rid })
+          if (totalCalc) {
+            referencia = totalCalc
+            setTotalReferencia(totalCalc)
+          }
+        }
+
+        const completarComDeslocacao = (linhas: { descricao: string; valor: number }[]) => {
+          if (!referencia) return linhas
+          if (linhas.some((l) => /desloca/i.test(l.descricao))) return linhas
+          return [
+            ...linhas,
+            { descricao: 'Deslocação (calculada pela plataforma)', valor: Number(referencia.travel_amount) || 0 },
+          ]
+        }
+
         const { data: props } = await supabase
           .from('job_price_proposals')
           .select('*')
@@ -126,14 +158,14 @@ export default function PropostaPrecoScreen() {
             const parsed = JSON.parse(propostaMaster.description)
             const parsedLines = Array.isArray(parsed) ? parsed : parsed?.lines
             if (Array.isArray(parsedLines) && parsedLines.length > 0) {
-              setLines(parsedLines.map((l: any) => ({
+              setLines(completarComDeslocacao(parsedLines.map((l: any) => ({
                 descricao: l.description || l.descricao || 'Serviço',
                 valor: parseFloat(l.price ?? l.valor) || 0
-              })))
+              }))))
             }
             setMensagemMestre(!Array.isArray(parsed) && parsed?.message ? String(parsed.message) : null)
           } catch {
-            setLines([{ descricao: propostaMaster.description || 'Orçamento do Mestre', valor: Number(propostaMaster.amount) }])
+            setLines(completarComDeslocacao([{ descricao: propostaMaster.description || 'Orçamento do Mestre', valor: Number(propostaMaster.amount) }]))
             setMensagemMestre(null)
           }
         } else if (!ultimaEhDoCliente) {
@@ -599,6 +631,12 @@ export default function PropostaPrecoScreen() {
             <Text style={styles.tabelaTotalValor}>MT {total.toLocaleString('pt-MZ')}</Text>
           </View>
         </View>
+
+        {sandbox.active && totalReferencia && (
+          <Text style={{ color: '#92400E', fontSize: 11, lineHeight: 16, marginTop: 8, marginBottom: 8 }}>
+            Modo piloto: o valor cobrado é MT {Number(total).toLocaleString('pt-MZ')}. Referência do sistema — serviço MT {Number(totalReferencia.service_amount).toLocaleString('pt-MZ')} + deslocação MT {Number(totalReferencia.travel_amount).toLocaleString('pt-MZ')} = MT {Number(totalReferencia.total_amount).toLocaleString('pt-MZ')}.
+          </Text>
+        )}
 
         <View style={styles.escrowInfo}>
           <Text style={styles.escrowIcon}>🔒</Text>

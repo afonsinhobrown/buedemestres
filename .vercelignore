@@ -1,0 +1,26 @@
+# Dependências e cache — o Vercel instala no build.
+node_modules
+.git
+.next
+.expo
+.turbo
+.gradle
+*.tsbuildinfo
+
+# Documentos, arquivos e artefactos de trabalho locais — não fazem parte do site.
+*.pdf
+*.log
+*.zip
+*.apk
+*.aab
+
+# Projectos nativos e bundles intermédios. O site usa apenas
+# apps/web/public/apps/*.
+apps/*/android
+apps/*/ios
+apps/*/dist-web
+apps/*/dist
+dist
+dist-web
+apk
+build

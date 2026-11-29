@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Image } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { mostrarConfirmacao } from '@/lib/alerts'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Location from 'expo-location'
 import { useAuthStore } from '@/lib/useAuthStore'
@@ -22,6 +22,44 @@ export const CATEGORIAS_IMEDIATAS = [
   { id: 32, slug: 'jardinagem', emoji: '🌿', nome: 'Jardineiro', desc: 'Poda, relva, manutenção' },
   { id: 33, slug: 'mudancas', emoji: '📦', nome: 'Mudanças', desc: 'Transporte e cargas' },
 ]
+
+// Categorias folha usadas no pedido imediato => categoria raiz do catálogo de avarias.
+const RAIZ_POR_CATEGORIA: Record<number, number> = {
+  2: 1,   // mecânico -> automóvel
+  8: 7,   // pedreiro -> construção
+  9: 7,   // carpinteiro -> construção
+  10: 7,  // canalizador -> construção
+  11: 7,  // electricista -> construção
+  12: 7,  // pintor -> construção
+  13: 7,  // chaveiro/serralheiro -> construção
+  31: 30, // limpeza -> casa e limpeza
+  32: 30, // jardinagem -> casa e limpeza
+  33: 30, // mudanças -> casa e limpeza
+}
+
+type AvariaCatalogo = {
+  id: string
+  category_id: number
+  slug: string
+  label: string
+  price: number
+}
+
+type SugestaoLocal = {
+  place_id: number
+  display_name: string
+  lat: string
+  lon: string
+  address?: Record<string, string>
+}
+
+type TotalInfo = {
+  service_amount: number
+  travel_amount: number
+  total_amount: number
+  fault_label: string
+  distance_km: number
+}
 
 export default function NovoPedidoImediatoScreen() {
   const queryParams = useLocalSearchParams<{ categoria?: string }>()
@@ -61,6 +99,21 @@ export default function NovoPedidoImediatoScreen() {
   }
   const [servicosPreco, setServicosPreco] = useState<ServicoCatalogo[]>([])
 
+  const [avarias, setAvarias] = useState<AvariaCatalogo[]>([])
+  const [avariaId, setAvariaId] = useState<string | null>(null)
+  const [servicoValor, setServicoValor] = useState(0)
+  const servicoValorRef = useRef(0)
+  const [totalInfo, setTotalInfo] = useState<TotalInfo | null>(null)
+
+  const [pesquisaLocal, setPesquisaLocal] = useState('')
+  const [sugestoes, setSugestoes] = useState<SugestaoLocal[]>([])
+  const [isSearching, setIsSearching] = useState(false)
+  const [fixarCoordenadas, setFixarCoordenadas] = useState(false)
+
+  useEffect(() => {
+    servicoValorRef.current = servicoValor
+  }, [servicoValor])
+
   useEffect(() => {
     let vivo = true
     supabase
@@ -75,6 +128,36 @@ export default function NovoPedidoImediatoScreen() {
       })
     return () => { vivo = false }
   }, [])
+
+  // Lista de avarias da categoria raiz. Se o cliente ainda não escolheu um
+  // serviço com preço, ficamos com "Outro" por defeito para o total incluir
+  // sempre valor de serviço + deslocação.
+  useEffect(() => {
+    let vivo = true
+    setAvarias([])
+    if (!categoria) return
+
+    const raiz = RAIZ_POR_CATEGORIA[categoria.id] || categoria.id
+    supabase
+      .from('service_faults')
+      .select('id, category_id, slug, label, price')
+      .eq('category_id', raiz)
+      .eq('active', true)
+      .order('sort_order')
+      .order('label')
+      .then(({ data }) => {
+        if (!vivo || !data || data.length === 0) return
+        const lista = data as AvariaCatalogo[]
+        setAvarias(lista)
+        if (servicoValorRef.current <= 0) {
+          const outro = lista.find((f) => f.slug === 'outro') || lista[0]
+          setAvariaId(outro.id)
+          setServicoValor(Number(outro.price))
+        }
+      })
+
+    return () => { vivo = false }
+  }, [categoria?.id])
 
   // Carregar dados de perfil se ainda não carregados
   useEffect(() => {
@@ -114,6 +197,10 @@ export default function NovoPedidoImediatoScreen() {
 
   const selecionarServico = (servico: ServicoCatalogo) => {
     const preco = formatarPrecoServico(servico)
+    const valor = Number(servico.fixed_labor_amount ?? servico.min_labor ?? 0)
+    setServicoValor(valor)
+    servicoValorRef.current = valor
+    setAvariaId(null)
     setCategoria({
       id: servico.category_id,
       slug: servico.slug,
@@ -126,6 +213,24 @@ export default function NovoPedidoImediatoScreen() {
     const detalhe = (servico.description || '').replace(/[0-9]/g, '').trim()
     setDescricao(`${servico.name}.${detalhe ? ` ${detalhe}` : ''}`)
     setBypassError(null)
+    setStep('descricao')
+  }
+
+  const selecionarAvaria = (avaria: AvariaCatalogo) => {
+    setAvariaId(avaria.id)
+    setServicoValor(Number(avaria.price))
+    servicoValorRef.current = Number(avaria.price)
+    setDescricao(avaria.label.replace(/[0-9]/g, '').trim())
+    setBypassError(null)
+  }
+
+  const selecionarCategoriaManual = (cat: typeof CATEGORIAS_IMEDIATAS[0]) => {
+    setAvariaId(null)
+    setServicoValor(0)
+    servicoValorRef.current = 0
+    setDescricao('')
+    setBypassError(null)
+    setCategoria(cat)
     setStep('descricao')
   }
 
@@ -224,7 +329,11 @@ export default function NovoPedidoImediatoScreen() {
     }
   }
 
-  const handleMapaChange = async (lat: number, lng: number) => {
+  const aplicarPonto = async (
+    lat: number,
+    lng: number,
+    endereco?: { rua?: string; bairro?: string; completo?: string }
+  ) => {
     setLocation((actual) => {
       const coords = actual?.coords
       return {
@@ -240,10 +349,112 @@ export default function NovoPedidoImediatoScreen() {
         timestamp: Date.now(),
       } as Location.LocationObject
     })
-    setRuaManual('')
-    setBairroManual('')
-    await resolverMorada(lat, lng)
+    setFixarCoordenadas(true)
+
+    if (endereco?.rua || endereco?.bairro) {
+      const rua = endereco.rua || ''
+      const bairro = endereco.bairro || ''
+      setRuaManual(rua)
+      setBairroManual(bairro)
+      setAddressInfo({
+        rua,
+        bairro,
+        cidade: bairro || 'Maputo',
+        completo: endereco.completo || `${rua}, ${bairro}`,
+      })
+    } else {
+      setRuaManual('')
+      setBairroManual('')
+      await resolverMorada(lat, lng)
+    }
   }
+
+  const handleMapaChange = async (lat: number, lng: number) => {
+    await aplicarPonto(lat, lng)
+  }
+
+  // Pesquisa por texto enquanto o utilizador digita. As sugestões vêm do
+  // Nominatim em Moçambique; tocar numa delas centra o mapa e preenche rua/bairro.
+  useEffect(() => {
+    if (step !== 'localizacao' || pesquisaLocal.trim().length < 3) {
+      setSugestoes([])
+      return
+    }
+
+    let ativo = true
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      setIsSearching(true)
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=mz&addressdetails=1&q=${encodeURIComponent(pesquisaLocal.trim())}`
+        const response = await fetch(url, {
+          headers: { 'User-Agent': 'BueDeMestres-App/1.0' },
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error('pesquisa indisponível')
+        const dados = await response.json()
+        if (ativo) setSugestoes(Array.isArray(dados) ? dados as SugestaoLocal[] : [])
+      } catch {
+        if (ativo) setSugestoes([])
+      } finally {
+        if (ativo) setIsSearching(false)
+      }
+    }, 350)
+
+    return () => {
+      ativo = false
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [pesquisaLocal, step])
+
+  const selecionarSugestao = async (sugestao: SugestaoLocal) => {
+    const lat = Number(sugestao.lat)
+    const lng = Number(sugestao.lon)
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
+
+    const endereco = sugestao.address || {}
+    const rua = endereco.road || endereco.street || endereco.pedestrian || endereco.footway || ''
+    const bairro = endereco.suburb || endereco.neighbourhood || endereco.residential || endereco.quarter || endereco.city || endereco.town || ''
+
+    setPesquisaLocal(sugestao.display_name)
+    setSugestoes([])
+    await aplicarPonto(lat, lng, {
+      rua,
+      bairro,
+      completo: sugestao.display_name,
+    })
+  }
+
+  // Total estimado com a mesma regra de deslocação usada no pedido/proposta.
+  useEffect(() => {
+    if (!categoria || !location) {
+      setTotalInfo(null)
+      return
+    }
+
+    let vivo = true
+    const raiz = RAIZ_POR_CATEGORIA[categoria.id] || categoria.id
+    supabase
+      .rpc('estimate_service_total', {
+        p_lat: location.coords.latitude,
+        p_lng: location.coords.longitude,
+        p_category_id: raiz,
+        p_fault_id: avariaId,
+      })
+      .then(({ data }) => {
+        if (!vivo || !data) return
+        const base = data as TotalInfo
+        const servico = Number(servicoValor) || Number(base.service_amount) || 0
+        setTotalInfo({
+          ...base,
+          service_amount: servico,
+          total_amount: servico + Number(base.travel_amount || 0),
+        })
+      })
+
+    return () => { vivo = false }
+  }, [categoria?.id, location?.coords.latitude, location?.coords.longitude, avariaId, servicoValor])
 
   const handleLocalizacao = async () => {
     const validation = validateAntiPhoneBypass(descricao)
@@ -288,6 +499,7 @@ export default function NovoPedidoImediatoScreen() {
 
       const usarLocalizacao = async () => {
         setLocation(loc)
+        setFixarCoordenadas(true)
         setStep('localizacao')
         await resolverMorada(loc.coords.latitude, loc.coords.longitude)
       }
@@ -353,7 +565,9 @@ export default function NovoPedidoImediatoScreen() {
 
     const ruaFinal = ruaManual.trim() || addressInfo?.rua || ''
     const bairroFinal = bairroManual.trim() || addressInfo?.bairro || ''
-    const moradaCorrigida = ruaManual.trim() || bairroManual.trim()
+    // Se o ponto veio do mapa, da pesquisa ou do GPS, mantemos essas coordenadas.
+    // Só geocodificamos de novo quando o cliente escreveu a rua/bairro à mão.
+    const moradaCorrigida = !fixarCoordenadas && (ruaManual.trim() || bairroManual.trim())
 
     if (moradaCorrigida) {
       setIsResolvingAddress(true)
@@ -377,6 +591,9 @@ export default function NovoPedidoImediatoScreen() {
         referencia: moradaEnvio,
         lat: lat.toString(),
         lng: lng.toString(),
+        faultId: avariaId || '',
+        servicoValor: String(servicoValor || 0),
+        categoriaRootId: String(RAIZ_POR_CATEGORIA[categoria.id] || categoria.id),
       }
     })
   }
@@ -448,10 +665,7 @@ export default function NovoPedidoImediatoScreen() {
             <TouchableOpacity
               key={cat.id}
               style={styles.catCard}
-              onPress={() => {
-                setCategoria(cat)
-                setStep('descricao')
-              }}
+              onPress={() => selecionarCategoriaManual(cat)}
               activeOpacity={0.8}
             >
               <Text style={styles.catEmoji}>{cat.emoji}</Text>
@@ -472,7 +686,36 @@ export default function NovoPedidoImediatoScreen() {
       {/* PASSO 2: Descrição com Filtro Anti-Telefone */}
       {step === 'descricao' && (
         <ScrollView contentContainerStyle={styles.form}>
-          <Text style={styles.label}>Descreve o problema</Text>
+          {avarias.length > 0 && (
+            <>
+              <Text style={styles.label}>Avaria / serviço ({categoria?.nome})</Text>
+              <View style={styles.avariasLista}>
+                {avarias.map((avaria) => {
+                  const selecionada = avariaId === avaria.id
+                  return (
+                    <TouchableOpacity
+                      key={avaria.id}
+                      onPress={() => selecionarAvaria(avaria)}
+                      accessibilityState={{ selected: selecionada }}
+                      style={[styles.avariaCard, selecionada && styles.avariaCardSelected]}
+                    >
+                      <Text style={[styles.avariaLabel, selecionada && styles.avariaLabelSelected]}>
+                        {avaria.label}
+                      </Text>
+                      <Text style={[styles.avariaPreco, selecionada && styles.avariaPrecoSelected]}>
+                        MT {Number(avaria.price).toLocaleString('pt-MZ')}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+              <Text style={styles.hint}>
+                Escolhe a avaria ou “Outro”. O preço do serviço fica aqui; a deslocação é somada no total.
+              </Text>
+            </>
+          )}
+
+          <Text style={[styles.label, { marginTop: 12 }]}>Descreve o problema</Text>
           <TextInput
             style={[styles.textarea, bypassError && styles.inputError]}
             placeholder={`Ex: O motor do meu carro não arranca. Bateria em dia.`}
@@ -547,7 +790,10 @@ export default function NovoPedidoImediatoScreen() {
                 <TextInput
                   style={styles.editableInput}
                   value={ruaManual || addressInfo?.rua || ''}
-                  onChangeText={setRuaManual}
+                  onChangeText={(texto) => {
+                    setRuaManual(texto)
+                    setFixarCoordenadas(false)
+                  }}
                   placeholder="Rua / Avenida"
                   placeholderTextColor="#9CA3AF"
                 />
@@ -558,7 +804,10 @@ export default function NovoPedidoImediatoScreen() {
                 <TextInput
                   style={styles.editableInput}
                   value={bairroManual || addressInfo?.bairro || ''}
-                  onChangeText={setBairroManual}
+                  onChangeText={(texto) => {
+                    setBairroManual(texto)
+                    setFixarCoordenadas(false)
+                  }}
                   placeholder="Bairro / Zona"
                   placeholderTextColor="#9CA3AF"
                 />
@@ -581,7 +830,38 @@ export default function NovoPedidoImediatoScreen() {
             </View>
           </View>
 
-          <Text style={styles.label}>Confirma o ponto no mapa</Text>
+          <Text style={[styles.label, { marginTop: 12 }]}>Procurar local pelo nome</Text>
+          <View style={styles.pesquisaRow}>
+            <TextInput
+              style={styles.pesquisaInput}
+              placeholder="Ex: Rua 3.281, Bairro, Maputo"
+              placeholderTextColor="#9CA3AF"
+              value={pesquisaLocal}
+              onChangeText={setPesquisaLocal}
+            />
+            {isSearching && <ActivityIndicator size="small" color="#059669" />}
+          </View>
+          {sugestoes.length > 0 && (
+            <View style={styles.sugestoesBox}>
+              {sugestoes.map((sugestao) => (
+                <TouchableOpacity
+                  key={sugestao.place_id}
+                  style={styles.sugestaoRow}
+                  onPress={() => selecionarSugestao(sugestao)}
+                >
+                  <Text style={styles.sugestaoIcon}>📍</Text>
+                  <Text style={styles.sugestaoText} numberOfLines={2}>
+                    {sugestao.display_name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+          <Text style={styles.hint}>
+            Ao escolher uma sugestão, o mapa centra-se no local e a rua/bairro são preenchidos.
+          </Text>
+
+          <Text style={[styles.label, { marginTop: 12 }]}>Confirma o ponto no mapa</Text>
           <Text style={styles.hint}>Arrasta o marcador ou clica no mapa para ajustar. A rua é actualizada automaticamente.</Text>
           <View style={styles.mapaWrapper}>
             <MapaSelecao
@@ -605,6 +885,24 @@ export default function NovoPedidoImediatoScreen() {
             <Text style={styles.hint}>
               Em Moçambique o ponto de referência ajuda o mestre a chegar directamente ao portão sem telefonemas.
             </Text>
+          )}
+
+          {totalInfo && (
+            <View style={styles.totalCard}>
+              <Text style={styles.totalTitle}>VALOR PREVISTO</Text>
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>Serviço · {totalInfo.fault_label}</Text>
+                <Text style={styles.totalValue}>MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')}</Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>Deslocação ({Number(totalInfo.distance_km || 0).toFixed(1)} km)</Text>
+                <Text style={styles.totalValue}>MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')}</Text>
+              </View>
+              <View style={[styles.totalRow, styles.totalFinalRow]}>
+                <Text style={styles.totalFinalLabel}>Total</Text>
+                <Text style={styles.totalFinalValue}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
+              </View>
+            </View>
           )}
 
           <TouchableOpacity
@@ -736,4 +1034,41 @@ const styles = StyleSheet.create({
   locationCoordsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' },
   locationCoords: { fontSize: 11, color: '#059669', fontFamily: 'monospace', fontWeight: '700' },
   locationAccuracy: { fontSize: 11, color: '#059669' },
+
+  // Lista de avarias/preços
+  avariasLista: { gap: 8, marginBottom: 4 },
+  avariaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+  },
+  avariaCardSelected: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
+  avariaLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: TINTA },
+  avariaLabelSelected: { color: '#064E3B' },
+  avariaPreco: { fontSize: 13, fontWeight: '800', color: '#059669' },
+  avariaPrecoSelected: { color: '#064E3B' },
+
+  // Pesquisa de local por texto
+  pesquisaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 2, borderColor: '#E5E7EB', paddingHorizontal: 12 },
+  pesquisaInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: TINTA },
+  sugestoesBox: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#E5E7EB', marginTop: 6, overflow: 'hidden' },
+  sugestaoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  sugestaoIcon: { fontSize: 14 },
+  sugestaoText: { flex: 1, fontSize: 13, color: TINTA, lineHeight: 18 },
+
+  // Total serviço + deslocação
+  totalCard: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 2, borderColor: AMARELO, padding: 14, marginTop: 8, marginBottom: 12 },
+  totalTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: ZINCO, marginBottom: 8 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
+  totalLabel: { flex: 1, fontSize: 12, color: ZINCO },
+  totalValue: { fontSize: 12, fontWeight: '800', color: TINTA },
+  totalFinalRow: { borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 8, marginTop: 2, marginBottom: 0 },
+  totalFinalLabel: { fontSize: 14, fontWeight: '900', color: TINTA },
+  totalFinalValue: { fontSize: 15, fontWeight: '900', color: '#047857' },
 })

@@ -7,6 +7,7 @@ import { getSettingsValues } from '@/lib/platform-settings'
 import { ConfiguracoesForm, type Plan } from './ConfiguracoesForm'
 import { TaxasForm } from './TaxasForm'
 import { VoltarDashboard } from '@/components/layout/VoltarDashboard'
+import Link from 'next/link'
 
 export default async function ConfiguracoesPage() {
   const session = await verifySession()
@@ -28,6 +29,12 @@ export default async function ConfiguracoesPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Configurações</h1>
         <p className="text-gray-500">Taxas, regras financeiras, modo sandbox e planos.</p>
+        <Link
+          href="/precos"
+          className="mt-3 inline-flex rounded-lg bg-gray-900 px-4 py-2 text-sm font-bold text-white hover:bg-gray-700"
+        >
+          Configurar preços da plataforma →
+        </Link>
       </div>
       {settings && (
         <div className="mb-10">

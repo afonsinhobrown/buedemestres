@@ -21,7 +21,17 @@ export default function AProcurarMestreScreen() {
     referencia: string
     lat: string
     lng: string
+    faultId?: string
+    servicoValor?: string
+    categoriaRootId?: string
   }>()
+
+  type TotalInfo = {
+    service_amount: number
+    travel_amount: number
+    total_amount: number
+    fault_label: string
+  }
 
   const user = useAuthStore((s) => s.user)
   const initialized = useAuthStore((s) => s.initialized)
@@ -38,6 +48,7 @@ export default function AProcurarMestreScreen() {
   const [expirado, setExpirado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [requestId, setRequestId] = useState<string | null>(params.requestId || null)
+  const [totalInfo, setTotalInfo] = useState<TotalInfo | null>(null)
   const aceiteRef = useRef(false)
   const navegouRef = useRef(false)
   const mestreNomeRef = useRef('Mestre')
@@ -87,6 +98,8 @@ export default function AProcurarMestreScreen() {
     // bloqueia e o cliente fica sem forma de cancelar o pedido antigo.
     if (params.requestId) {
       setRequestId(params.requestId);
+      supabase.rpc('compute_service_total', { p_request: params.requestId })
+        .then(({ data }) => { if (data) setTotalInfo(data as TotalInfo) })
       return;
     }
 
@@ -164,6 +177,8 @@ export default function AProcurarMestreScreen() {
           urgency: params.urgencia === 'sos' || params.urgencia === 'today' ? params.urgencia : 'today',
           location: `POINT(${lng} ${lat})`,
           search_radius_m: 5000,
+          fault_id: params.faultId && String(params.faultId).trim() !== '' ? String(params.faultId) : null,
+          service_amount: Number(params.servicoValor) > 0 ? Number(params.servicoValor) : 0,
         })
         .select()
         .single();
@@ -181,6 +196,15 @@ export default function AProcurarMestreScreen() {
       }
 
       setRequestId(data.id);
+
+      // Total obrigatório: serviço + deslocação, calculado no servidor com a
+      // mesma regra usada na proposta do mestre.
+      try {
+        const { data: total } = await supabase.rpc('compute_service_total', { p_request: data.id })
+        if (total) setTotalInfo(total as TotalInfo)
+      } catch (err) {
+        console.warn('Erro ao calcular total do pedido:', err)
+      }
     }
 
     criarPedido();
@@ -399,6 +423,24 @@ export default function AProcurarMestreScreen() {
           </Text>
         </View>
 
+        {totalInfo && (
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: 14, marginBottom: 20, width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' }}>
+            <Text style={{ color: '#F2C94C', fontWeight: '900', fontSize: 11, letterSpacing: 1, marginBottom: 8 }}>TOTAL DO PEDIDO</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>Serviço · {totalInfo.fault_label}</Text>
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>Deslocação</Text>
+              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)', paddingTop: 8 }}>
+              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '900' }}>Total</Text>
+              <Text style={{ color: '#4ADE80', fontSize: 15, fontWeight: '900' }}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
+            </View>
+          </View>
+        )}
+
         {temProposta ? (
           <TouchableOpacity 
             style={[styles.btnPrimary, { backgroundColor: '#F2C94C', borderColor: '#F2C94C', width: '100%' }]} 
@@ -515,6 +557,16 @@ export default function AProcurarMestreScreen() {
           </Text>
         </View>
       ) : null}
+
+      {totalInfo && (
+        <View style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 12, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
+          <Text style={{ color: '#F2C94C', fontWeight: '800', fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>VALOR PREVISTO · SERVIÇO + DESLOCAÇÃO</Text>
+          <Text style={{ color: '#E2E8F0', fontSize: 12, lineHeight: 18 }}>
+            {totalInfo.fault_label}: MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')} + deslocação MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')} = {' '}
+            <Text style={{ color: '#4ADE80', fontWeight: '900' }}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
+          </Text>
+        </View>
+      )}
 
       {onlineCount !== null && (
         <View style={{ backgroundColor: onlineCount > 0 ? 'rgba(74, 222, 128, 0.15)' : 'rgba(242, 201, 76, 0.15)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, marginBottom: 24, borderWidth: 1, borderColor: onlineCount > 0 ? 'rgba(74, 222, 128, 0.3)' : 'rgba(242, 201, 76, 0.3)' }}>
