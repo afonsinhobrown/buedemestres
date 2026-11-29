@@ -17,6 +17,7 @@ export default function AProcurarMestreScreen() {
     categoriaId: string
     categoriaNome: string
     descricao: string
+    urgencia?: string
     referencia: string
     lat: string
     lng: string
@@ -160,7 +161,7 @@ export default function AProcurarMestreScreen() {
           description: params.descricao || 'Pedido urgente de assistência',
           location_note: params.referencia || '',
           mode: 'on_demand',
-          urgency: 'sos',
+          urgency: params.urgencia === 'sos' || params.urgencia === 'today' ? params.urgencia : 'today',
           location: `POINT(${lng} ${lat})`,
           search_radius_m: 5000,
         })

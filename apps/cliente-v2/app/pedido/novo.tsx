@@ -32,6 +32,7 @@ export default function NovoPedidoImediatoScreen() {
   const [categoria, setCategoria] = useState<typeof CATEGORIAS_IMEDIATAS[0] | null>(null)
   const [descricao, setDescricao] = useState('')
   const [referencia, setReferencia] = useState('')
+  const [urgencia, setUrgencia] = useState<'sos' | 'today' | null>(null)
   const [bypassError, setBypassError] = useState<string | null>(null)
   const [refBypassError, setRefBypassError] = useState<string | null>(null)
   const [location, setLocation] = useState<Location.LocationObject | null>(null)
@@ -369,6 +370,7 @@ export default function NovoPedidoImediatoScreen() {
         categoriaId: categoria.id.toString(),
         categoriaNome: categoria.nome,
         descricao,
+        urgencia: urgencia || '',
         referencia: moradaEnvio,
         lat: lat.toString(),
         lng: lng.toString(),
@@ -490,15 +492,26 @@ export default function NovoPedidoImediatoScreen() {
 
           <Text style={[styles.label, { marginTop: 16 }]}>Urgência</Text>
           <View style={styles.urgenciaRow}>
-            {[
-              { key: 'sos', label: '🚨 SOS', sub: 'Agora mesmo' },
-              { key: 'today', label: '⏰ Hoje', sub: 'Nas próximas horas' },
-            ].map(u => (
-              <TouchableOpacity key={u.key} style={styles.urgenciaCard}>
-                <Text style={styles.urgenciaEmoji}>{u.label}</Text>
-                <Text style={styles.urgenciaSub}>{u.sub}</Text>
-              </TouchableOpacity>
-            ))}
+            {([
+              { key: 'sos' as const, label: '🚨 SOS', sub: 'Agora mesmo', bg: '#DC2626', fg: '#FFFFFF' },
+              { key: 'today' as const, label: '⏰ Hoje', sub: 'Nas próximas horas', bg: AMARELO, fg: TINTA },
+            ]).map(u => {
+              const selecionado = urgencia === u.key
+              return (
+                <TouchableOpacity
+                  key={u.key}
+                  onPress={() => setUrgencia(selecionado ? null : u.key)}
+                  accessibilityState={{ selected: selecionado }}
+                  style={[
+                    styles.urgenciaCard,
+                    selecionado && [styles.urgenciaCardSelected, { backgroundColor: u.bg, borderColor: u.bg }],
+                  ]}
+                >
+                  <Text style={[styles.urgenciaEmoji, selecionado && { color: u.fg }]}>{u.label}</Text>
+                  <Text style={[styles.urgenciaSub, selecionado && { color: u.fg }]}>{u.sub}</Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
 
           <TouchableOpacity
@@ -678,6 +691,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 12, color: ZINCO, lineHeight: 18, marginTop: 8, marginBottom: 24 },
   urgenciaRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   urgenciaCard: { flex: 1, backgroundColor: '#fff', borderRadius: 8, padding: 14, alignItems: 'center', borderWidth: 2, borderColor: '#E5E7EB' },
+  urgenciaCardSelected: { borderWidth: 2, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 4, elevation: 3 },
   urgenciaEmoji: { fontSize: 20, fontWeight: '800', marginBottom: 4, color: TINTA },
   urgenciaSub: { fontSize: 11, color: ZINCO, textAlign: 'center' },
   btnPrimary: { backgroundColor: TINTA, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: AMARELO, marginTop: 8 },

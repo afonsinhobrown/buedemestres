@@ -43,6 +43,7 @@
 - **Morada pode ser corrigida pelo cliente:** no passo de localização da v2, rua e bairro passaram a campos editáveis, com aviso quando a precisão é pior que 200 m. Se o cliente alterar o texto, a app geocodifica a morada indicada e envia essas coordenadas. O campo "Bairro" do formulário Next deixou de ser `readOnly` com "Polana, Maputo" e passou a `address` editável.
 - **Mapa de ajuste no browser:** `components/MapaSelecao.web.tsx` usa Leaflet + tiles do OpenStreetMap; o cliente arrasta o marcador ou clica no mapa e a rua/bairro são recalculados por reverse geocoding. No telemóvel continua a valer o GPS.
 - **Tabela de preços activada:** migration `0274` activou os 6 serviços do catálogo que já têm valor de referência (4 por hora e 2 por faixa), além dos 9 itens de diagnóstico/orçamento. O pedido da v2 mostra esses serviços com preço no primeiro passo; escolher um pré-preenche descrição e categoria, reduzindo texto ambiguo.
+- **Botões de urgência com selecção visível:** "🚨 SOS" e "⏰ Hoje" passaram a responder ao toque e a mudar de cor quando seleccionados (vermelho para SOS, amarelo para Hoje); tocar de novo desselecciona. A escolha vai agora no pedido (`urgency`) em vez do valor fixo `sos`.
 
 ## Estado actual
 
