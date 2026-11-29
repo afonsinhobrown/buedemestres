@@ -121,7 +121,10 @@ export default function NovoPedidoImediatoScreen() {
       nome: servico.name,
       desc: preco,
     })
-    setDescricao(`${servico.name} — ${preco}.${servico.description ? ` ${servico.description}` : ''}`)
+    // O preço fica visível na tabela e no categoria; não entra na descrição
+    // livre porque o validador anti-bypass bloqueia algarismos no texto.
+    const detalhe = (servico.description || '').replace(/[0-9]/g, '').trim()
+    setDescricao(`${servico.name}.${detalhe ? ` ${detalhe}` : ''}`)
     setBypassError(null)
     setStep('descricao')
   }
