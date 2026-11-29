@@ -65,6 +65,8 @@ async function main() {
   `);
   add('Anon com acesso a tabelas sensíveis', anonSensitive.rows[0].count === 0, `${anonSensitive.rows[0].count} grants`);
 
+  // resolve_login_email é a única excepção: é read-only e devolve o e-mail
+  // canónico para um identificador exacto, para as apps aceitarem nome curto.
   const anonFns = await client.query(`
     select count(*)::int as count
       from pg_proc p
@@ -73,6 +75,7 @@ async function main() {
        and pg_get_userbyid(p.proowner) = current_user
        and p.prosecdef
        and has_function_privilege('anon', p.oid, 'execute')
+        and p.proname <> 'resolve_login_email'
   `);
   add('Anon a executar funções SECURITY DEFINER', anonFns.rows[0].count === 0, `${anonFns.rows[0].count} funções`);
 

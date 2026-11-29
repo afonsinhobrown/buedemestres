@@ -13,6 +13,11 @@ import {
 import { Alert } from '../../lib/alertCompat'
 import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
+import {
+  normalizarSenhaLogin,
+  resolverEmailLogin,
+  senhaSemPrimeiraMaiuscula,
+} from '@/lib/loginIdentity'
 import { getAuthCallbackUrl } from '@/lib/authRedirect'
 import { BrandMark, Button } from '@/components/v2'
 import { colors, radius, shadows } from '@/lib/theme'
@@ -26,7 +31,9 @@ export default function EntrarScreen() {
   const [aceitouEmails, setAceitouEmails] = useState(false)
 
   const handleAuth = async () => {
-    if (!email || !senha) {
+    const emailLimpo = email.trim()
+    const senhaLimpa = senha.trim()
+    if (!emailLimpo || !senhaLimpa) {
       Alert.alert('Erro', 'Preenche email e senha')
       return
     }
@@ -37,7 +44,22 @@ export default function EntrarScreen() {
     setCarregando(true)
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password: senha })
+        const emailLogin = await resolverEmailLogin(emailLimpo)
+        const senhaLogin = normalizarSenhaLogin(senhaLimpa)
+        let { error } = await supabase.auth.signInWithPassword({
+          email: emailLogin,
+          password: senhaLogin,
+        })
+        if (error) {
+          const alternativa = senhaSemPrimeiraMaiuscula(senhaLogin)
+          if (alternativa) {
+            const tentativa = await supabase.auth.signInWithPassword({
+              email: emailLogin,
+              password: alternativa,
+            })
+            if (!tentativa.error) error = null
+          }
+        }
         if (error) throw error
         router.replace('/')
       } else {
@@ -48,8 +70,8 @@ export default function EntrarScreen() {
           .eq('is_current', true)
           .maybeSingle()
         const { data, error } = await supabase.auth.signUp({
-          email,
-          password: senha,
+          email: emailLimpo.toLowerCase(),
+          password: senhaLimpa,
           options: {
             emailRedirectTo: getAuthCallbackUrl(),
             data: {
@@ -98,10 +120,10 @@ export default function EntrarScreen() {
               : 'Leva menos de um minuto. Depois podes pedir o primeiro serviço.'}
           </Text>
 
-          <Text style={styles.label}>E-mail</Text>
+          <Text style={styles.label}>E-mail ou utilizador</Text>
           <TextInput
             style={styles.input}
-            placeholder="exemplo@email.com"
+            placeholder="nome@exemplo.co.mz ou afonso.pene"
             placeholderTextColor="#7A8797"
             value={email}
             onChangeText={setEmail}
@@ -118,6 +140,8 @@ export default function EntrarScreen() {
             value={senha}
             onChangeText={setSenha}
             secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
             autoComplete={isLogin ? 'current-password' : 'new-password'}
           />
 
