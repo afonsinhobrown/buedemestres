@@ -6,6 +6,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import * as Location from 'expo-location'
 import { useAuthStore } from '@/lib/useAuthStore'
 import { validateAntiPhoneBypass } from '@/lib/antiPhoneBypass'
+import MapaSelecao from '../../components/MapaSelecao'
+import { supabase } from '@/lib/supabase'
 
 // Categorias disponíveis para pedido imediato (on-demand) alinhadas com a base de dados
 export const CATEGORIAS_IMEDIATAS = [
@@ -44,6 +46,35 @@ export default function NovoPedidoImediatoScreen() {
   const [ruaManual, setRuaManual] = useState('')
   const [bairroManual, setBairroManual] = useState('')
 
+  type ServicoCatalogo = {
+    id: string
+    slug: string
+    name: string
+    category_id: number
+    pricing_mode: string
+    fixed_labor_amount: number | null
+    min_labor: number | null
+    max_labor: number | null
+    duration_min: number | null
+    description: string | null
+  }
+  const [servicosPreco, setServicosPreco] = useState<ServicoCatalogo[]>([])
+
+  useEffect(() => {
+    let vivo = true
+    supabase
+      .from('service_catalog')
+      .select('id, slug, name, category_id, pricing_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
+      .eq('active', true)
+      .not('min_labor', 'is', null)
+      .order('category_id')
+      .order('name')
+      .then(({ data }) => {
+        if (vivo && data) setServicosPreco(data as ServicoCatalogo[])
+      })
+    return () => { vivo = false }
+  }, [])
+
   // Carregar dados de perfil se ainda não carregados
   useEffect(() => {
     if (!profile) {
@@ -67,6 +98,32 @@ export default function NovoPedidoImediatoScreen() {
       }
     }
   }, [queryParams.categoria])
+
+  const formatarPrecoServico = (servico: ServicoCatalogo) => {
+    const mt = (valor: number) => `MT ${Number(valor).toLocaleString('pt-MZ')}`
+    if (servico.fixed_labor_amount != null) return `${mt(servico.fixed_labor_amount)} (preço fixo)`
+    if (servico.min_labor != null && servico.max_labor != null && servico.min_labor !== servico.max_labor) {
+      return `${mt(servico.min_labor)} – ${mt(servico.max_labor)}`
+    }
+    if (servico.min_labor != null) {
+      return servico.pricing_mode === 'hourly' ? `${mt(servico.min_labor)} / hora` : `${mt(servico.min_labor)}`
+    }
+    return 'Orçamento'
+  }
+
+  const selecionarServico = (servico: ServicoCatalogo) => {
+    const preco = formatarPrecoServico(servico)
+    setCategoria({
+      id: servico.category_id,
+      slug: servico.slug,
+      emoji: '💰',
+      nome: servico.name,
+      desc: preco,
+    })
+    setDescricao(`${servico.name} — ${preco}.${servico.description ? ` ${servico.description}` : ''}`)
+    setBypassError(null)
+    setStep('descricao')
+  }
 
   const handleDescricaoChange = (text: string) => {
     setDescricao(text)
@@ -161,6 +218,27 @@ export default function NovoPedidoImediatoScreen() {
     } catch {
       return null
     }
+  }
+
+  const handleMapaChange = async (lat: number, lng: number) => {
+    setLocation((actual) => {
+      const coords = actual?.coords
+      return {
+        coords: {
+          latitude: lat,
+          longitude: lng,
+          altitude: coords?.altitude ?? null,
+          accuracy: 10,
+          altitudeAccuracy: coords?.altitudeAccuracy ?? null,
+          heading: coords?.heading ?? null,
+          speed: coords?.speed ?? null,
+        },
+        timestamp: Date.now(),
+      } as Location.LocationObject
+    })
+    setRuaManual('')
+    setBairroManual('')
+    await resolverMorada(lat, lng)
   }
 
   const handleLocalizacao = async () => {
@@ -338,6 +416,28 @@ export default function NovoPedidoImediatoScreen() {
       {/* PASSO 1: Escolher Categoria */}
       {step === 'categoria' && (
         <ScrollView contentContainerStyle={styles.categorias}>
+          {servicosPreco.length > 0 && (
+            <>
+              <Text style={styles.sectionLabel}>SERVIÇOS COM PREÇO DE REFERÊNCIA</Text>
+              {servicosPreco.map((servico) => (
+                <TouchableOpacity
+                  key={servico.id}
+                  style={styles.catCard}
+                  onPress={() => selecionarServico(servico)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.catEmoji}>💰</Text>
+                  <View style={styles.catInfo}>
+                    <Text style={styles.catNome}>{servico.name}</Text>
+                    <Text style={styles.catDesc}>{formatarPrecoServico(servico)}</Text>
+                  </View>
+                  <Text style={styles.catArrow}>→</Text>
+                </TouchableOpacity>
+              ))}
+              <Text style={styles.hint}>Escolher aqui evita descrições ambiguas: o serviço e o preço já vão no pedido.</Text>
+            </>
+          )}
+
           <Text style={styles.sectionLabel}>DE QUE TIPO DE MESTRE PRECISAS?</Text>
           {CATEGORIAS_IMEDIATAS.map(cat => (
             <TouchableOpacity
@@ -463,6 +563,16 @@ export default function NovoPedidoImediatoScreen() {
                 </Text>
               </View>
             </View>
+          </View>
+
+          <Text style={styles.label}>Confirma o ponto no mapa</Text>
+          <Text style={styles.hint}>Arrasta o marcador ou clica no mapa para ajustar. A rua é actualizada automaticamente.</Text>
+          <View style={styles.mapaWrapper}>
+            <MapaSelecao
+              lat={location.coords.latitude}
+              lng={location.coords.longitude}
+              onChange={handleMapaChange}
+            />
           </View>
 
           <Text style={styles.label}>Ponto de referência ou detalhes da rua</Text>
@@ -605,6 +715,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   approxWarning: { fontSize: 12, fontWeight: '700', color: '#B45309', marginTop: 8, lineHeight: 17 },
+  mapaWrapper: { height: 220, borderRadius: 12, overflow: 'hidden', marginTop: 8, backgroundColor: '#D4CFB8' },
   locationCoordsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' },
   locationCoords: { fontSize: 11, color: '#059669', fontFamily: 'monospace', fontWeight: '700' },
   locationAccuracy: { fontSize: 11, color: '#059669' },
