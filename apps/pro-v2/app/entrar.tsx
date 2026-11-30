@@ -15,7 +15,9 @@ import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import {
   descreverErroLogin,
+  emailSinteticoPorTelemovel,
   normalizarSenhaLogin,
+  normalizarTelemovel,
   resolverEmailLogin,
   senhaSemPrimeiraMaiuscula,
 } from '../lib/loginIdentity'
@@ -25,6 +27,7 @@ import { colors, radius, shadows } from '../lib/theme'
 
 export default function ProEntrarScreen() {
   const [email, setEmail] = useState('')
+  const [telemovel, setTelemovel] = useState('')
   const [senha, setSenha] = useState('')
   const [referralCode, setReferralCode] = useState('')
   const [carregando, setCarregando] = useState(false)
@@ -33,10 +36,32 @@ export default function ProEntrarScreen() {
   const [aceitouEmails, setAceitouEmails] = useState(false)
 
   const handleAuth = async () => {
-    const emailLimpo = email.trim()
+    const identificador = email.trim()
     const senhaLimpa = senha.trim()
-    if (!emailLimpo || !senhaLimpa) {
-      Alert.alert('Erro', 'Preenche email e senha')
+    let emailSignup = identificador
+    let telefoneSignup = normalizarTelemovel(telemovel)
+
+    if (isLogin && !identificador) {
+      Alert.alert('Erro', 'Preenche e-mail, telemóvel ou utilizador e senha')
+      return
+    }
+    if (!isLogin && !senhaLimpa) {
+      Alert.alert('Erro', 'Preenche a palavra-passe')
+      return
+    }
+    if (!isLogin && emailSignup && !emailSignup.includes('@')) {
+      const telefoneDoCampo = normalizarTelemovel(emailSignup)
+      if (telefoneDoCampo) {
+        telefoneSignup = telefoneDoCampo
+        emailSignup = ''
+      }
+    }
+    if (!isLogin && !emailSignup && !telefoneSignup) {
+      Alert.alert('Erro', 'Preenche e-mail ou telemóvel')
+      return
+    }
+    if (!isLogin && telemovel.trim() && !telefoneSignup) {
+      Alert.alert('Erro', 'Telemóvel inválido. Use +258 8X XXX XXXX')
       return
     }
     if (!isLogin && !aceitouTermos) {
@@ -44,11 +69,11 @@ export default function ProEntrarScreen() {
       return
     }
     setCarregando(true)
-    let emailLogin = emailLimpo.toLowerCase()
+    let emailLogin = identificador.toLowerCase()
     let senhaLogin = senhaLimpa
     try {
       if (isLogin) {
-        emailLogin = await resolverEmailLogin(emailLimpo)
+        emailLogin = await resolverEmailLogin(identificador)
         senhaLogin = normalizarSenhaLogin(senhaLimpa)
         let { error } = await supabase.auth.signInWithPassword({
           email: emailLogin,
@@ -73,17 +98,28 @@ export default function ProEntrarScreen() {
           .eq('audience', 'provider')
           .eq('is_current', true)
           .maybeSingle()
+        const semEmail = !emailSignup
+        const emailAuth = semEmail
+          ? emailSinteticoPorTelemovel(telefoneSignup)
+          : emailSignup.toLowerCase()
+        if (!emailAuth) {
+          Alert.alert('Erro', 'Não foi possível criar a conta com este telemóvel.')
+          return
+        }
+        emailLogin = emailAuth
         const { data, error } = await supabase.auth.signUp({
-          email: emailLimpo.toLowerCase(),
+          email: emailAuth,
           password: senhaLimpa,
           options: {
             emailRedirectTo: getAuthCallbackUrl(),
             data: {
               role: 'provider',
-              full_name: emailLimpo.split('@')[0],
+              full_name: emailSignup ? emailSignup.split('@')[0] : telefoneSignup,
+              phone: telefoneSignup,
+              sem_email: semEmail,
               referral_code: referralCode.trim().toUpperCase() || null,
               terms_version_id: terms?.id || null,
-              email_opt_in: aceitouEmails,
+              email_opt_in: semEmail ? false : aceitouEmails,
             },
           },
         })
@@ -91,7 +127,9 @@ export default function ProEntrarScreen() {
         if (!data.session) {
           Alert.alert(
             'Conta criada',
-            'Confirma o teu email antes de entrar. Se já estiver confirmado, usa "Entrar".'
+            semEmail
+              ? 'Conta criada. Entra com o teu telemóvel e palavra-passe.'
+              : 'Confirma o teu email antes de entrar. Se já estiver confirmado, usa "Entrar".'
           )
           setIsLogin(true)
           return
@@ -131,14 +169,14 @@ export default function ProEntrarScreen() {
           </Text>
           <Text style={styles.formHint}>
             {isLogin
-              ? 'Entra para ficares online e receberes pedidos.'
+              ? 'Entra com email, telemóvel ou utilizador para ficares online.'
               : 'Regista-te, conclui a verificação e começa a receber pedidos.'}
           </Text>
 
-          <Text style={styles.label}>E-mail ou utilizador</Text>
+          <Text style={styles.label}>{isLogin ? 'E-mail, telemóvel ou utilizador' : 'E-mail (opcional)'}</Text>
           <TextInput
             style={styles.input}
-            placeholder="nome@exemplo.co.mz ou nachingweya"
+            placeholder={isLogin ? 'nome@exemplo.co.mz, telemóvel ou nachingweya' : 'nome@exemplo.co.mz'}
             placeholderTextColor="#7A8797"
             value={email}
             onChangeText={setEmail}
@@ -146,6 +184,21 @@ export default function ProEntrarScreen() {
             keyboardType="email-address"
             autoComplete="off"
           />
+
+          {!isLogin && (
+            <>
+              <Text style={styles.label}>Telemóvel (se não tens e-mail)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="+258 84 123 4567"
+                placeholderTextColor="#7A8797"
+                value={telemovel}
+                onChangeText={setTelemovel}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+              />
+            </>
+          )}
 
           <Text style={styles.label}>Palavra-passe</Text>
           <TextInput

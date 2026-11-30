@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -15,7 +15,9 @@ import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import {
   descreverErroLogin,
+  emailSinteticoPorTelemovel,
   normalizarSenhaLogin,
+  normalizarTelemovel,
   resolverEmailLogin,
   senhaSemPrimeiraMaiuscula,
 } from '@/lib/loginIdentity'
@@ -25,6 +27,7 @@ import { colors, radius, shadows } from '@/lib/theme'
 
 export default function EntrarScreen() {
   const [email, setEmail] = useState('')
+  const [telemovel, setTelemovel] = useState('')
   const [senha, setSenha] = useState('')
   const [carregando, setCarregando] = useState(false)
   const [isLogin, setIsLogin] = useState(true)
@@ -32,10 +35,32 @@ export default function EntrarScreen() {
   const [aceitouEmails, setAceitouEmails] = useState(false)
 
   const handleAuth = async () => {
-    const emailLimpo = email.trim()
+    const identificador = email.trim()
     const senhaLimpa = senha.trim()
-    if (!emailLimpo || !senhaLimpa) {
-      Alert.alert('Erro', 'Preenche email e senha')
+    let emailSignup = identificador
+    let telefoneSignup = normalizarTelemovel(telemovel)
+
+    if (isLogin && !identificador) {
+      Alert.alert('Erro', 'Preenche e-mail, telemóvel ou utilizador e senha')
+      return
+    }
+    if (!isLogin && !senhaLimpa) {
+      Alert.alert('Erro', 'Preenche a palavra-passe')
+      return
+    }
+    if (!isLogin && emailSignup && !emailSignup.includes('@')) {
+      const telefoneDoCampo = normalizarTelemovel(emailSignup)
+      if (telefoneDoCampo) {
+        telefoneSignup = telefoneDoCampo
+        emailSignup = ''
+      }
+    }
+    if (!isLogin && !emailSignup && !telefoneSignup) {
+      Alert.alert('Erro', 'Preenche e-mail ou telemóvel')
+      return
+    }
+    if (!isLogin && telemovel.trim() && !telefoneSignup) {
+      Alert.alert('Erro', 'Telemóvel inválido. Use +258 8X XXX XXXX')
       return
     }
     if (!isLogin && !aceitouTermos) {
@@ -43,11 +68,11 @@ export default function EntrarScreen() {
       return
     }
     setCarregando(true)
-    let emailLogin = emailLimpo.toLowerCase()
+    let emailLogin = identificador.toLowerCase()
     let senhaLogin = senhaLimpa
     try {
       if (isLogin) {
-        emailLogin = await resolverEmailLogin(emailLimpo)
+        emailLogin = await resolverEmailLogin(identificador)
         senhaLogin = normalizarSenhaLogin(senhaLimpa)
         let { error } = await supabase.auth.signInWithPassword({
           email: emailLogin,
@@ -72,14 +97,26 @@ export default function EntrarScreen() {
           .eq('audience', 'client')
           .eq('is_current', true)
           .maybeSingle()
+        const semEmail = !emailSignup
+        const emailAuth = semEmail
+          ? emailSinteticoPorTelemovel(telefoneSignup)
+          : emailSignup.toLowerCase()
+        if (!emailAuth) {
+          Alert.alert('Erro', 'Não foi possível criar a conta com este telemóvel.')
+          return
+        }
+        emailLogin = emailAuth
         const { data, error } = await supabase.auth.signUp({
-          email: emailLimpo.toLowerCase(),
+          email: emailAuth,
           password: senhaLimpa,
           options: {
             emailRedirectTo: getAuthCallbackUrl(),
             data: {
+              full_name: emailSignup ? emailSignup.split('@')[0] : telefoneSignup,
+              phone: telefoneSignup,
+              sem_email: semEmail,
               terms_version_id: terms?.id || null,
-              email_opt_in: aceitouEmails,
+              email_opt_in: semEmail ? false : aceitouEmails,
             },
           },
         })
@@ -87,7 +124,9 @@ export default function EntrarScreen() {
         if (!data.session) {
           Alert.alert(
             'Conta criada',
-            'Confirma o teu email antes de entrar. Depois usa a opção Entrar.'
+            semEmail
+              ? 'Conta criada. Entra com o teu telemóvel e palavra-passe.'
+              : 'Confirma o teu email antes de entrar. Depois usa a opção Entrar.'
           )
           setIsLogin(true)
           return
@@ -125,14 +164,14 @@ export default function EntrarScreen() {
           <Text style={styles.formTitle}>{isLogin ? 'Entrar na conta' : 'Criar conta'}</Text>
           <Text style={styles.formHint}>
             {isLogin
-              ? 'Usa o teu email e palavra-passe.'
-              : 'Leva menos de um minuto. Depois podes pedir o primeiro serviço.'}
+              ? 'Usa o teu email, telemóvel ou utilizador e palavra-passe.'
+              : 'Leva menos de um minuto. Podes registar-te só com telemóvel.'}
           </Text>
 
-          <Text style={styles.label}>E-mail ou utilizador</Text>
+          <Text style={styles.label}>{isLogin ? 'E-mail, telemóvel ou utilizador' : 'E-mail (opcional)'}</Text>
           <TextInput
             style={styles.input}
-            placeholder="nome@exemplo.co.mz ou afonso.pene"
+            placeholder={isLogin ? 'nome@exemplo.co.mz, telemóvel ou afonso.pene' : 'nome@exemplo.co.mz'}
             placeholderTextColor="#7A8797"
             value={email}
             onChangeText={setEmail}
@@ -140,6 +179,21 @@ export default function EntrarScreen() {
             keyboardType="email-address"
             autoComplete="off"
           />
+
+          {!isLogin && (
+            <>
+              <Text style={styles.label}>Telemóvel (se não tens e-mail)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="+258 84 123 4567"
+                placeholderTextColor="#7A8797"
+                value={telemovel}
+                onChangeText={setTelemovel}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+              />
+            </>
+          )}
 
           <Text style={styles.label}>Palavra-passe</Text>
           <TextInput

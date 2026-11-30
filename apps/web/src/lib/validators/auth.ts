@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizarTelemovel } from '../identity'
 
 // Telefone moçambicano: +258 8X XXX XXXX
 const phoneRegex = /^\+258 8[2-7] \d{3} \d{4}$/
@@ -11,10 +12,14 @@ export const RegisterSchema = z.object({
     .trim(),
 
   email: z
-    .string({ required_error: 'E-mail obrigatório.' })
+    .string()
     .email({ message: 'E-mail inválido.' })
     .toLowerCase()
-    .trim(),
+    .trim()
+    .optional()
+    .or(z.literal('')),
+
+  phone: z.string().trim().optional(),
 
   password: z
     .string({ required_error: 'Palavra-passe obrigatória.' })
@@ -27,13 +32,30 @@ export const RegisterSchema = z.object({
     .trim()
     .optional()
     .or(z.literal('')),
+}).superRefine((data, ctx) => {
+  if (!data.email && !data.phone) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['phone'],
+      message: 'Informa o e-mail ou o telemóvel.',
+    })
+    return
+  }
+
+  if (data.phone && !normalizarTelemovel(data.phone)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['phone'],
+      message: 'Telemóvel inválido. Use o formato +258 8X XXX XXXX',
+    })
+  }
 })
 
 export const LoginSchema = z.object({
-  // Aceita e-mail completo ou nome de utilizador (ex.: afonso.pene).
+  // Aceita e-mail completo, telemóvel ou nome de utilizador (ex.: afonso.pene).
   email: z
-    .string({ required_error: 'E-mail ou utilizador obrigatório.' })
-    .min(1, { message: 'E-mail ou utilizador obrigatório.' })
+    .string({ required_error: 'E-mail, telemóvel ou utilizador obrigatório.' })
+    .min(1, { message: 'E-mail, telemóvel ou utilizador obrigatório.' })
     .toLowerCase()
     .trim(),
 

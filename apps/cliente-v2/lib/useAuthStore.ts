@@ -64,12 +64,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (error) throw error;
 
       if (!data) {
+        const semEmail = String(authUser.user_metadata?.sem_email || '').toLowerCase() === 'true';
         const fullName = String(
           authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'Cliente'
         );
         const { data: created, error: createError } = await supabase
           .from('profiles')
-          .insert({ id: authUser.id, full_name: fullName, email: authUser.email || null, role: 'client' })
+          .insert({
+            id: authUser.id,
+            full_name: fullName,
+            email: semEmail ? null : authUser.email || null,
+            phone: authUser.user_metadata?.phone || null,
+            role: 'client',
+          })
           .select('*')
           .single();
         if (createError) throw createError;

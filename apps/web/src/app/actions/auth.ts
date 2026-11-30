@@ -14,6 +14,7 @@ import {
 import { createSession, deleteSession, verifySession } from '@/lib/session'
 import type { Profile } from '@/types/database'
 import { slugify } from '@/lib/utils/slug'
+import { normalizarTelemovel } from '@/lib/identity'
 
 // ─────────────────────────────────────────────
 // REGISTO
@@ -24,7 +25,8 @@ export async function registerAction(
 ): Promise<ActionState> {
   const raw = {
     full_name: formData.get('full_name'),
-    email: formData.get('email'),
+    email: formData.get('email') ?? '',
+    phone: formData.get('phone') ?? '',
     password: formData.get('password'),
     referral_code: formData.get('referral_code') ?? '',
   }
@@ -38,23 +40,40 @@ export async function registerAction(
     }
   }
 
-  const { full_name, email, password, referral_code } = parsed.data
+  const { full_name, email: emailBruto, phone: telefoneBruto, password, referral_code } = parsed.data
+  const email = emailBruto || null
+  const phone = normalizarTelemovel(telefoneBruto)
   const requestedRedirect = String(formData.get('redirect') ?? '')
   const redirectTo =
     requestedRedirect.startsWith('/') && !requestedRedirect.startsWith('//')
       ? requestedRedirect
       : '/painel'
 
-  // Verificar e-mail único
-  const existing = await db.query(
-    'select id from profiles where email = $1',
-    [email]
-  )
-  if (existing.rows.length > 0) {
-    return {
-      success: false,
-      message: 'Este e-mail já está registado.',
-      errors: { email: ['Este e-mail já está registado.'] },
+  if (email) {
+    const existing = await db.query(
+      'select id from profiles where email = $1',
+      [email]
+    )
+    if (existing.rows.length > 0) {
+      return {
+        success: false,
+        message: 'Este e-mail já está registado.',
+        errors: { email: ['Este e-mail já está registado.'] },
+      }
+    }
+  }
+
+  if (phone) {
+    const existing = await db.query(
+      'select id from profiles where phone_login = $1',
+      [phone]
+    )
+    if (existing.rows.length > 0) {
+      return {
+        success: false,
+        message: 'Este telemóvel já está registado.',
+        errors: { phone: ['Este telemóvel já está registado.'] },
+      }
     }
   }
 
@@ -64,9 +83,9 @@ export async function registerAction(
   const result = await db.transaction(async (client) => {
     // Inserir perfil com password_hash numa coluna extra
     const { rows } = await client.query<Profile>(
-      `insert into profiles (full_name, email, role)
-       values ($1, $2, 'client') returning id, role`,
-      [full_name, email]
+      `insert into profiles (full_name, email, phone, role)
+       values ($1, $2, $3, 'client') returning id, role`,
+      [full_name, email, phone]
     )
     const profile = rows[0]
 
@@ -155,6 +174,7 @@ export async function loginAction(
   }
 
   const isEmailLike = email.includes('@')
+  const telefone = normalizarTelemovel(email)
 
   const { rows } = await db.query<{
     id: string
@@ -167,31 +187,34 @@ export async function loginAction(
     `with candidates as (
        select p.id, p.role, p.is_active, up.password_hash,
               sp.must_change_password, sp.mfa_required,
-              case
-                when lower(p.email) = lower($1) then 0
-                when lower(p.full_name) = lower($1) then 1
-                when lower(split_part(p.email, '@', 1)) = lower($1) then 2
-              end as priority
-         from profiles p
-         join user_passwords up on up.profile_id = p.id
-         left join staff_profiles sp on sp.profile_id = p.id
-        where lower(p.email) = lower($1)
-           or ($2::boolean = false and (
-                lower(p.full_name) = lower($1)
-                or lower(split_part(p.email, '@', 1)) = lower($1)
-              ))
-     )
+               case
+                 when lower(p.email) = lower($1) then 0
+                 when p.phone_login = $3 then 1
+                 when lower(p.full_name) = lower($1) then 2
+                 when lower(split_part(p.email, '@', 1)) = lower($1) then 3
+               end as priority
+          from profiles p
+          join user_passwords up on up.profile_id = p.id
+          left join staff_profiles sp on sp.profile_id = p.id
+         where lower(p.email) = lower($1)
+            or p.phone_login = $3
+            or ($2::boolean = false and (
+                 lower(p.full_name) = lower($1)
+                 or lower(split_part(p.email, '@', 1)) = lower($1)
+               ))
+      )
+
      select id, role, is_active, password_hash, must_change_password, mfa_required
        from candidates
       where priority is not null
       order by priority
       limit 1`,
-    [email, isEmailLike]
+    [email, isEmailLike, telefone]
   )
 
   if (rows.length === 0) {
     await recordFailure()
-    return { success: false, message: 'E-mail ou palavra-passe incorrectos.' }
+    return { success: false, message: 'E-mail, telemóvel ou palavra-passe incorrectos.' }
   }
 
   const user = rows[0]
@@ -204,7 +227,7 @@ export async function loginAction(
   const passwordMatch = await bcrypt.compare(password, user.password_hash)
   if (!passwordMatch) {
     await recordFailure()
-    return { success: false, message: 'E-mail ou palavra-passe incorrectos.' }
+    return { success: false, message: 'E-mail, telemóvel ou palavra-passe incorrectos.' }
   }
 
   await db.query(

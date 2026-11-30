@@ -10,6 +10,7 @@ export interface Profile {
   full_name: string
   email: string | null
   phone: string | null
+  phone_login?: string | null
   avatar_url: string | null
   role: UserRole
   district_id: number | null
