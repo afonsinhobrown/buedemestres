@@ -14,7 +14,8 @@ import {
 import { createSession, deleteSession, verifySession } from '@/lib/session'
 import type { Profile } from '@/types/database'
 import { slugify } from '@/lib/utils/slug'
-import { normalizarTelemovel } from '@/lib/identity'
+import { emailSinteticoPorTelemovel, normalizarTelemovel } from '@/lib/identity'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 
 // ─────────────────────────────────────────────
 // REGISTO
@@ -78,51 +79,112 @@ export async function registerAction(
   }
 
   const password_hash = await bcrypt.hash(password, 12)
+  const emailAuth = email || (phone ? emailSinteticoPorTelemovel(phone) : null)
+  if (!emailAuth) {
+    return {
+      success: false,
+      message: 'Informa o e-mail ou o telemóvel.',
+      errors: { phone: ['Informa o e-mail ou o telemóvel.'] },
+    }
+  }
 
-  // Inserir perfil + carteira + referral numa transacção
-  const result = await db.transaction(async (client) => {
-    // Inserir perfil com password_hash numa coluna extra
-    const { rows } = await client.query<Profile>(
-      `insert into profiles (full_name, email, phone, role)
-       values ($1, $2, $3, 'client') returning id, role`,
-      [full_name, email, phone]
-    )
-    const profile = rows[0]
+  const admin = getSupabaseAdmin()
+  let authUserId: string | null = null
+  let authUserCreated = false
 
-    // Guardar password_hash em tabela separada
-    await client.query(
-      `insert into user_passwords (profile_id, password_hash) values ($1, $2)`,
-      [profile.id, password_hash]
-    )
+  if (admin) {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: emailAuth,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name,
+        phone,
+        sem_email: !email,
+        role: 'client',
+        email_opt_in: false,
+      },
+    })
 
-    // Carteira criada automaticamente pelo trigger — garantir se não existir
-    await client.query(
-      `insert into wallets (profile_id) values ($1) on conflict do nothing`,
-      [profile.id]
-    )
-
-    // Afiliado
-    if (referral_code) {
-      const ref = await client.query(
-        `select id from profiles where referral_code = $1`,
-        [referral_code.toUpperCase()]
-      )
-      if (ref.rows.length > 0 && ref.rows[0].id !== profile.id) {
-        await client.query(
-          `update profiles set referred_by = $1 where id = $2`,
-          [ref.rows[0].id, profile.id]
-        )
-        await client.query(
-          `insert into referrals (referrer_id, referred_id) values ($1, $2) on conflict do nothing`,
-          [ref.rows[0].id, profile.id]
-        )
+    if (error) {
+      const message = error.message.toLowerCase()
+      const duplicate =
+        message.includes('already') ||
+        message.includes('registered') ||
+        message.includes('exists')
+      return {
+        success: false,
+        message: duplicate
+          ? 'Já existe uma conta com este e-mail ou telemóvel.'
+          : 'Não foi possível criar a conta. Tenta novamente.',
+        errors: duplicate
+          ? { email: ['Já existe uma conta com este e-mail ou telemóvel.'] }
+          : undefined,
       }
     }
 
-    return profile
-  })
+    authUserId = data.user.id
+    authUserCreated = true
+  }
 
-  await createSession(result.id, result.role)
+  try {
+    const result = await db.transaction(async (client) => {
+      const { rows } = await client.query<Profile>(
+        `insert into profiles (id, full_name, email, phone, role)
+         values (coalesce($4::uuid, gen_random_uuid()), $1, $2, $3, 'client')
+         on conflict (id) do update
+           set full_name = excluded.full_name,
+               email = excluded.email,
+               phone = excluded.phone,
+               role = 'client'
+         returning id, role`,
+        [full_name, email, phone, authUserId]
+      )
+      const profile = rows[0]
+
+      await client.query(
+        `insert into user_passwords (profile_id, password_hash) values ($1, $2)
+         on conflict (profile_id) do update set password_hash = excluded.password_hash`,
+        [profile.id, password_hash]
+      )
+
+      await client.query(
+        `insert into wallets (profile_id) values ($1) on conflict do nothing`,
+        [profile.id]
+      )
+
+      if (referral_code) {
+        const ref = await client.query(
+          `select id from profiles where referral_code = $1`,
+          [referral_code.toUpperCase()]
+        )
+        if (ref.rows.length > 0 && ref.rows[0].id !== profile.id) {
+          await client.query(
+            `update profiles set referred_by = $1 where id = $2`,
+            [ref.rows[0].id, profile.id]
+          )
+          await client.query(
+            `insert into referrals (referrer_id, referred_id) values ($1, $2) on conflict do nothing`,
+            [ref.rows[0].id, profile.id]
+          )
+        }
+      }
+
+      return profile
+    })
+
+    await createSession(result.id, result.role)
+  } catch (error) {
+    if (authUserCreated && authUserId && admin) {
+      await admin.auth.admin.deleteUser(authUserId).catch(() => {})
+    }
+    console.error('Registo web falhou:', error)
+    return {
+      success: false,
+      message: 'Não foi possível concluir o registo. Tenta novamente.',
+    }
+  }
+
   redirect(redirectTo)
 }
 
