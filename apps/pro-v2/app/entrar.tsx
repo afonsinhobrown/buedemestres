@@ -124,6 +124,22 @@ export default function ProEntrarScreen() {
           },
         })
         if (error) throw error
+        if (data.user && data.user.identities?.length === 0) {
+          const { error: loginError } = await supabase.auth.signInWithPassword({
+            email: emailAuth,
+            password: senhaLimpa,
+          })
+          if (loginError) {
+            Alert.alert(
+              'Conta já existe',
+              'Já existe uma conta com este e-mail/telemóvel. Usa Entrar ou recupera a palavra-passe.'
+            )
+            setIsLogin(true)
+            return
+          }
+          router.replace('/')
+          return
+        }
         if (!data.session) {
           Alert.alert(
             'Conta criada',
