@@ -124,6 +124,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         await supabase.rpc('provider_release_device', {
           p_provider: providerId,
           p_device_id: deviceId,
+          // Terminar sessão não desliga o mestre: só o botão Online o faz.
+          p_go_offline: false,
         });
       }
     } catch (e) {

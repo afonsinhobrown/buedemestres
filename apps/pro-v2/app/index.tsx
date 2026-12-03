@@ -117,6 +117,17 @@ export default function ProHomeScreen() {
 
           setProviderProfile(profileCompleto)
 
+          // Online é o padrão; só fica offline se o próprio mestre desligou.
+          const { data: presencaAtual } = await supabase
+            .from('provider_presence')
+            .select('is_online')
+            .eq('provider_id', matched.profile_id)
+            .maybeSingle()
+          if (presencaAtual && presencaAtual.is_online === false) {
+            setIsOnline(false)
+            return
+          }
+
           // Só um dispositivo pode ficar online com a mesma conta de mestre.
           const deviceId = await getDeviceId()
           const localizacao = await obterLocalizacaoPresenca(true)
