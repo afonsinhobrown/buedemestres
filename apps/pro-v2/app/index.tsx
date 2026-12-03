@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
 import { loadSandboxSettings } from '../lib/sandbox'
 import { getDeviceId } from '../lib/deviceId'
+import { obterLocalizacaoPresenca } from '../lib/presenceLocation'
 
 const formatJobTitle = (title?: string, catId?: number) => {
   if (!title || title.includes('undefined')) {
@@ -118,10 +119,12 @@ export default function ProHomeScreen() {
 
           // Só um dispositivo pode ficar online com a mesma conta de mestre.
           const deviceId = await getDeviceId()
+          const localizacao = await obterLocalizacaoPresenca(true)
           const { data: claimed, error: claimError } = await supabase.rpc('provider_claim_device', {
             p_provider: matched.profile_id,
             p_device_id: deviceId,
-            p_categories: ids.length ? ids : [2]
+            p_categories: ids.length ? ids : [2],
+            ...(localizacao || {})
           })
 
           if (claimError) {
@@ -245,10 +248,12 @@ export default function ProHomeScreen() {
 
     const heartbeat = setInterval(async () => {
       const deviceId = await getDeviceId()
+      const localizacao = await obterLocalizacaoPresenca()
       const { data: claimed, error } = await supabase.rpc('provider_claim_device', {
         p_provider: proId,
         p_device_id: deviceId,
-        p_categories: categoryIds.length ? categoryIds : [2]
+        p_categories: categoryIds.length ? categoryIds : [2],
+        ...(localizacao || {})
       })
 
       if (error) {
@@ -606,10 +611,12 @@ export default function ProHomeScreen() {
     const deviceId = await getDeviceId()
 
     if (newValue) {
+      const localizacao = await obterLocalizacaoPresenca(true)
       const { data: claimed, error } = await supabase.rpc('provider_claim_device', {
         p_provider: proId,
         p_device_id: deviceId,
-        p_categories: categoryIds.length ? categoryIds : [2]
+        p_categories: categoryIds.length ? categoryIds : [2],
+        ...(localizacao || {})
       })
 
       if (error) {
@@ -628,6 +635,12 @@ export default function ProHomeScreen() {
 
       deviceBlockedRef.current = false
       setIsOnline(true)
+      if (!localizacao) {
+        Alert.alert(
+          'Localização desligada',
+          'Estás online, mas sem localização não recebes pedidos perto de ti. Permite o acesso à localização.'
+        )
+      }
     } else {
       await supabase.rpc('provider_release_device', {
         p_provider: proId,
