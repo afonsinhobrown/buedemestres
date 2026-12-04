@@ -108,8 +108,8 @@ export default function PlanosScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>← Voltar</Text>
         </TouchableOpacity>
-        <Text style={styles.title}>Planos & Serviços</Text>
-        <Text style={styles.sub}>Carrega saldo para operar. Os planos dão prioridade sobre os outros mestres.</Text>
+        <Text style={styles.title}>Planos de pedidos</Text>
+        <Text style={styles.sub}>Os planos dão-te prioridade na distribuição de pedidos de serviço na tua zona. São pagos com o saldo de operação, tal como a comissão dos serviços.</Text>
       </View>
 
       {loading ? (
@@ -176,7 +176,7 @@ export default function PlanosScreen() {
                 <Text style={styles.benefit}>
                   • {plan.recurring_visibility ? 'Prioridade para clientes recorrentes' : 'Sem prioridade para clientes recorrentes'}
                 </Text>
-                <Text style={styles.benefit}>• Bónus de ranking: {Number(plan.rating_boost).toFixed(2)}</Text>
+                <Text style={styles.benefit}>• Bónus na ordem de distribuição de pedidos: +{Number(plan.rating_boost).toFixed(2)}</Text>
 
                 <TouchableOpacity
                   style={[styles.buyBtn, active && styles.buyBtnActive]}

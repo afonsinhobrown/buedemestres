@@ -17,7 +17,7 @@ import { colors, radius, shadows } from '../lib/theme'
 const MENU = [
   { icon: '◫', label: 'Carteira e ganhos', href: '/carteira' },
   { icon: '＋', label: 'Carregar saldo', href: '/carregar' },
-  { icon: '💳', label: 'Planos e destaques', href: '/planos' },
+  { icon: '💳', label: 'Planos de pedidos', href: '/planos' },
   { icon: '🤝', label: 'Afiliados', href: '/afiliados' },
   { icon: '🏢', label: 'Empresa', href: '/empresa' },
   { icon: '🪪', label: 'Dados de pagamento', href: '/dados-pagamento' },
