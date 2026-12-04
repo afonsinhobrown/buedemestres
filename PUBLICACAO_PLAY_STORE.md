@@ -1,0 +1,85 @@
+# Publicação na Google Play — passos finais
+
+**Actualizado:** 4 Dez 2026
+
+## Feito
+
+- **Cliente v2:** target SDK 35 (Android 15) configurado. Há um AAB de produção no EAS, com versionCode 6.
+- **Pro v2:** target SDK 35 configurado (commit `51be995`). Textos dos planos reescritos como "planos de pedidos", pagos com o saldo (commit `019fe0e`).
+  - O build de produção `e6c63728-a047-49cc-9176-1d1f76fea02d` (versionCode 8) foi lançado no EAS. Confirmar que terminou: https://expo.dev/accounts/afonsinhobrown/projects/bue-de-mestres-pro-v2/builds/e6c63728-a047-49cc-9176-1d1f76fea02d
+- **Play Billing:** decidido **não usar**. Todo o dinheiro entra pela PaySuite (M-Pesa, e-Mola, cartão). A comissão e os planos são pagos com o saldo e estão ligados a serviços físicos, como na Yango, Uber e Bolt.
+  - Se a Google contestar na revisão, a resposta é esconder o botão "Ativar plano" no Android e activar o plano pelo site ou pelo admin.
+- **Eliminação de conta (base de dados):** migração `migrations/0294_eliminar_conta.sql` **aplicada em produção** e testada.
+  - A função `delete_user_account(profile_id)` bane o login, apaga sessões, senha web, dados pessoais, localização, push, notificações e favoritos, e despublica o mestre.
+  - O histórico financeiro fica guardado, anonimizado.
+  - A eliminação é recusada se houver um trabalho em curso.
+  - Só o servidor pode chamar a função (está revogada para `anon` e `authenticated`).
+
+## Falta fazer (por ordem)
+
+### 1. Libertar espaço no disco C:
+O disco ficou a **0 bytes livres**, e foi por isso que o trabalho parou. O cache do Gradle (`%USERPROFILE%\.gradle\caches`, ~3,9 GB) pode ser apagado sem perder nada.
+
+### 2. Eliminação de conta — completar (obrigatório na Play Store)
+- [ ] Rota `apps/web/src/app/api/account/delete/route.ts` (POST).
+  - Autenticação: `requireApiActor`.
+  - Chamar `select public.delete_user_account($1)` com `actor.userId`.
+  - Se o resultado for `active_job`, responder 409. Se for `deleted`, responder `{ok:true}`.
+  - Na web, chamar também `deleteSession()`.
+- [ ] Página pública `apps/web/src/app/(public)/eliminar-conta/page.tsx`. Deve dizer:
+  - como eliminar (na app: Perfil → Eliminar conta; no site, depois de entrar na conta; por e-mail);
+  - o que é apagado e o que é guardado;
+  - incluir um botão com confirmação para quem já entrou na conta.
+  - **Este URL é o que se indica na Play Console:** `https://buedemestres.vercel.app/eliminar-conta`
+- [ ] Botão **"Eliminar conta"** no perfil das duas apps:
+  - `apps/cliente-v2/app/` (ecrã de perfil/conta) e `apps/pro-v2/app/perfil.tsx`;
+  - pedir confirmação e chamar `apiFetch('/api/account/delete', { method: 'POST' })`;
+  - se correr bem, terminar a sessão no Supabase e voltar ao login.
+- [ ] Acrescentar uma secção "Eliminação de conta" em `apps/web/src/app/(public)/privacidade/page.tsx` com o link para `/eliminar-conta`.
+
+### 3. Nome das apps (sem "v2")
+- [ ] `apps/cliente-v2/app.json`: mudar `"name"` para `"Bué de Mestres"`.
+- [ ] `apps/pro-v2/app.json`: mudar `"name"` para `"Bué de Mestres Pro"`.
+- Os pacotes (`mz.buedemestres.cliente.v2` / `mz.buedemestres.pro.v2`) **ficam como estão**. Não aparecem ao utilizador e não se podem mudar depois de publicar.
+
+### 4. Webhook da PaySuite
+- [ ] No painel da PaySuite, confirmar que o webhook aponta para `https://buedemestres.vercel.app/api/webhooks/paysuite`.
+- [ ] Na Vercel, confirmar que estão definidas as variáveis `PAYSUITE_WEBHOOK_URL` e o segredo da assinatura.
+- No teste real de MT 11 o webhook não chegou. Sem ele, o saldo só é creditado quando a app consulta o estado do pagamento.
+
+### 5. Gerar os AAB finais (depois dos pontos 2 e 3)
+```bash
+cd apps/cliente-v2 && npx eas build -p android --profile production
+cd ../pro-v2      && npx eas build -p android --profile production
+```
+É preciso ter sessão no EAS com a conta `afonsinhobrown` (`npx eas whoami`).
+
+### 6. Play Console (para cada app)
+1. **Conta de programador** (25 USD).
+   - Se for **pessoal e nova**, a Google exige um teste fechado com **12 testadores durante 14 dias** antes de libertar para produção.
+   - Uma conta de **organização** não tem esta exigência, mas precisa de um número D-U-N-S.
+2. **Criar a app** com o nome "Bué de Mestres" ou "Bué de Mestres Pro", gratuita.
+3. **Ficha da loja:**
+   - ícone 512×512;
+   - imagem de destaque 1024×500;
+   - pelo menos 4 capturas de ecrã do telemóvel;
+   - descrição curta (até 80 caracteres) e descrição longa.
+4. **Política de privacidade:** `https://buedemestres.vercel.app/privacidade`
+5. **Eliminação de conta:** `https://buedemestres.vercel.app/eliminar-conta`
+6. **Segurança dos dados (Data Safety)** — dados recolhidos:
+   - nome, e-mail e telefone;
+   - localização exacta;
+   - fotografias;
+   - histórico de pagamentos;
+   - identificadores do dispositivo (push).
+   - Respostas: dados cifrados em trânsito, utilizador pode pedir eliminação, não vendemos dados.
+7. **Classificação de conteúdo** (questionário) e **público-alvo**: 18+.
+8. **Pro v2 — declaração de localização em segundo plano:** é exigido um vídeo curto a mostrar porque o mestre precisa da localização com a app fechada (para receber pedidos próximos).
+9. **Acesso para a revisão:** dar à Google uma conta de teste de cliente e outra de mestre, com instruções.
+10. **App signing by Google Play:** aceitar. O EAS assina o AAB com a chave de upload.
+11. Carregar o AAB em **Teste interno**, instalar e testar (login, GPS, câmara, pagamento MT 11).
+    - Depois passar para **Teste fechado** ou **Produção** e submeter para revisão (de horas a alguns dias).
+
+### 7. Depois de publicar
+- Cada actualização é um novo `eas build --profile production`. O versionCode sobe automaticamente.
+- Pode usar-se `npx eas submit -p android` para enviar o AAB directamente para a Play Console.
