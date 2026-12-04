@@ -153,3 +153,31 @@ npx eas build -p android --profile production
 Os perfis `preview` geram APK; os `production` geram AAB para a loja. Ã‰ necessÃ¡rio ter sessÃ£o EAS e as credenciais/keystore configuradas. Os APKs arm64 locais em `apk/` nÃ£o incluem 32-bit; para cobrir telemÃ³veis antigos, usar o build EAS `preview` (universal) ou configurar `reactNativeArchitectures=armeabi-v7a,arm64-v8a`.
 
 > **Bloqueio actual do EAS:** o login desta mÃ¡quina Ã© `incubadoraservicos` e tem acesso a `incubadoraservicoss-team` (apps v1), mas **nÃ£o** a `afonsinhobrown` (apps v2). Para gerar APKs v2, fazer `eas login` com a conta `afonsinhobrown`; ou criar projectos novos em `incubadoraservicoss-team` e actualizar `owner`/`extra.eas.projectId` nos `app.json` das v2.
+## P3 — Google Play Store (próximos passos)
+
+**Estado técnico atual (já concluído):**
+- **Target SDK 35** configurado em pps/cliente-v2/app.json via expo-build-properties. A Google exige API 35+ para apps novas/atualizações desde 31/08/2025.
+- **AAB de produção** gerado pelo EAS (profile production). Link de download: https://expo.dev/artifacts/eas/Ghy8oy6VElTB61IGb4JA2eLtsfWcdhzPkp9IgFkyR0Q.aab
+- **APK preview** (sideload) disponível: https://expo.dev/accounts/afonsinhobrown/projects/bue-de-mestres-cliente-v2/builds/f5f7f806-d251-4a46-93d5-dc58d82c48e6 — versao instalável sem Play Store.
+- **versionCode** = 6 (incrementado automaticamente pelo EAS).
+
+**Passos na Google Play Console (para executar noutra máquina ou continuar):**
+1. **Criar app** nova no Play Console, pacote: mz.buedemestres.cliente.v2.
+2. **Ficha da app:** título, descrição longa, screenshots (8 fotos 720x1280+), vídeo opcional.
+3. **Política de Privacidade:** URL pública — o site pps/web já tem páginas privacidade e 	ermos em pps/web/src/app/(public)/privacidade/page.tsx e 	ermos/page.tsx. Usar https://buedemestres.vercel.app/privacidade (ou domínio próprio após confirmação).
+4. **Data Safety:** marcar coleta de dados: localização (precisa de consentimento), câmera, notificações. Indicar que não vendemos dados para terceiros. Preencher as perguntas sobre criptografia, exclusão, etc.
+5. **Permissões:** declarar ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, CAMERA — já vno pp.json/google-services.json.
+6. **App signing by Google Play:** Como o app é novo, a Console obriga a usar "App signing by Google Play". O EAS já tem keystore configurada (umSQY6d5Xc). No upload do AAB, a Console vai comparar o certificado com o da conta do developer; se for a primeira vez, será pedida a "Upload signing certificate" (pode ser a do próprio EAS). Geralmente basta marcar "Use the same signing key for future updates".
+7. **Upload AAB:** Arrastar o ficheiro Ghy8oy6VElTB61IGb4JA2eLtsfWcdhzPkp9IgFkyR0Q.aab para o track Internal testing primeiro. Fazer upload e aguardar processamento (poucos minutos).
+8. **Internal testing:** adicionar emails de testadores (ex: contas internas fonso.pene, 
+achingweya), gerar links de teste, instalar e validar que o app abre, câmera/localização funcionam, login com Supabase JWT funciona.
+9. **Review and rollout:** após teste interno bem-sucedido, mudar track para Production e publicar. A revisão da Google pode levar de algumas horas a alguns dias.
+
+**Lembretes importantes:**
+- O google-services.json do cliente-v2 tem package_name: mz.buedemestres.cliente.v2 — coincide com o pacote da app.
+- Caso a Console peça "Enable app signing", usar a mesma keystore do EAS (umSQY6d5Xc) para consistência em futuras atualizações.
+- Depois de publicado, futuros builds de produção devem usar eas build -p android --profile production para gerar AAB alinhado com a Console.
+- O APK preview é para piloto interno (sideload) e nao substitui o processo da loja.
+
+*"Depois de publicado, o piloto continua via APK sideload para os primeiros utilizadores; a Play Store é a fase seguinte, conforme documento PILOTO_LANCAMENTO.md."*
+
