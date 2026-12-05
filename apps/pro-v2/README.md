@@ -22,8 +22,9 @@ O script já define `EXPO_NO_METRO_WORKSPACE_ROOT=1`, necessário para o Metro r
 
 - Bundle ID: `mz.buedemestres.pro.v2`
 - Scheme: `buedemestrespro2`
-- EAS: ainda sem `projectId` próprio. Criar um projeto EAS novo antes do primeiro build (`eas init`), para não misturar com a app v1.
-- O `google-services.json` da v1 não foi copiado; é preciso criar uma app Firebase/EAS própria para push Android.
+- EAS: projeto próprio `81688f2d-0124-43a8-b6d0-c36ae9ec7d6c` (owner `afonsinhobrown`).
+- `google-services.json` próprio: o projeto Firebase `buedemestres` já tem registada a app Android `mz.buedemestres.pro.v2` (app id `1:357221464697:android:999f60e10483669918b2a8`). O mesmo ficheiro também traz `mz.buedemestres.cliente.v2`, por partilharem o projeto Firebase.
+- Push Android: falta apenas garantir no EAS a credencial FCM V1 do projeto (`eas credentials`), não é preciso alterar o `google-services.json`.
 
 ## Variáveis
 
