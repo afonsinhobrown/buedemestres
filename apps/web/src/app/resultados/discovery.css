@@ -52,8 +52,75 @@ body:has(.dx-page) .bdm-push {
 }
 
 .dx-home-content #como-funciona,
-.dx-home-content #para-mestres {
+.dx-home-content #para-mestres,
+.dx-home-content #aplicacoes {
   scroll-margin-top: 92px;
+}
+
+.dx-apps {
+  padding-top: 34px;
+  padding-bottom: 8px;
+}
+
+.dx-apps-head {
+  max-width: 720px;
+}
+
+.dx-apps-head .h2 {
+  margin-top: 8px;
+}
+
+.dx-apps-head .mut {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.dx-apps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.dx-app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.dx-app-card h3 {
+  font: 800 20px/1.15 var(--display);
+  font-stretch: 108%;
+}
+
+.dx-app-card .mut {
+  font-size: 14px;
+}
+
+.dx-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dx-app-actions .btn {
+  flex: 1 1 180px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .dx-apps-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dx-page {

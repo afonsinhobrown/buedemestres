@@ -290,6 +290,9 @@ export default function DiscoveryView({
           <Link href="/#como-funciona" className="dx-nav-link">
             Como funciona
           </Link>
+          <Link href="/#aplicacoes" className="dx-nav-link">
+            Aplicações
+          </Link>
           <Link href="/#para-mestres" className="dx-nav-link">
             Para mestres
           </Link>

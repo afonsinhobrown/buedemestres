@@ -8,6 +8,11 @@ import './resultados/discovery.css'
 
 export const dynamic = 'force-dynamic'
 
+const ANDROID_CLIENTE =
+  'https://github.com/afonsinhobrown/buedemestres/releases/download/apps-latest/bue-de-mestres-cliente.apk'
+const ANDROID_PRO =
+  'https://github.com/afonsinhobrown/buedemestres/releases/download/apps-latest/bue-de-mestres-pro.apk'
+
 export const metadata: Metadata = {
   title: 'Bué de Mestres — Encontrar mestres perto de ti',
   description:
@@ -35,6 +40,53 @@ export default async function HomePage() {
             Descreves o que precisas, o mestre mais perto aceita e pagas só depois do
             serviço feito. Sem intermediários e sem surpresas.
           </p>
+        </section>
+
+        <section className="shell dx-apps" id="aplicacoes" aria-labelledby="apps-title">
+          <div className="dx-apps-head">
+            <p className="kicker">Aplicações</p>
+            <h2 id="apps-title" className="h2">
+              Leva o Bué de Mestres contigo
+            </h2>
+            <p className="mut">
+              No Android instala o APK. No iPhone ou no computador usa a versão web —
+              não precisas de instalar nada.
+            </p>
+          </div>
+
+          <div className="dx-apps-grid">
+            <article className="dx-app-card">
+              <p className="kicker">Cliente</p>
+              <h3>Pedir um mestre</h3>
+              <p className="mut">
+                Descreve o problema, acompanha a chegada e paga só depois do serviço.
+              </p>
+              <div className="dx-app-actions">
+                <a className="btn b1" href={ANDROID_CLIENTE} download>
+                  Baixar APK (Android)
+                </a>
+                <Link className="btn b2" href="/apps/cliente-v2">
+                  Abrir no navegador
+                </Link>
+              </div>
+            </article>
+
+            <article className="dx-app-card">
+              <p className="kicker">Mestre</p>
+              <h3>Receber trabalhos</h3>
+              <p className="mut">
+                Recebe pedidos perto de ti, combina o preço e gere os trabalhos.
+              </p>
+              <div className="dx-app-actions">
+                <a className="btn b1" href={ANDROID_PRO} download>
+                  Baixar APK (Android)
+                </a>
+                <Link className="btn b2" href="/apps/pro-v2">
+                  Abrir no navegador
+                </Link>
+              </div>
+            </article>
+          </div>
         </section>
 
         <section className="shell">
@@ -91,6 +143,7 @@ export default async function HomePage() {
               <Link href="/privacidade">Privacidade</Link>
               <Link href="/faq">FAQ</Link>
               <Link href="/ajuda">Ajuda</Link>
+              <Link href="#aplicacoes">Aplicações</Link>
             </span>
           </div>
         </footer>
