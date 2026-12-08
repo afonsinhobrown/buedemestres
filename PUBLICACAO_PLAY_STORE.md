@@ -17,11 +17,12 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
   - Ficheiros em `play-store-upload/graphics` e `play-store-upload/screenshots`.
 - **Ícones:** feitos a partir do logo oficial (`apps/brand/logo-escuro.jpeg`), com fundo preto. A Pro tem a etiqueta "PRO".
 - **AABs com o logo:**
-  - Cliente build 9 (EAS `c5d9dafe`) enviado para o **teste interno**.
-  - Pro build 10 (EAS `da05dec7`) ainda a compilar quando a sessão parou.
+  - Cliente build 9 (EAS `c5d9dafe`) **publicado no teste interno** (8 Dez).
+  - Pro build 10 (EAS `da05dec7`) **publicado no teste interno** (8 Dez).
+  - Ainda sem testadores nas duas apps: falta criar a lista em Teste interno → Testadores.
 
 **Próximos passos:**
-1. Enviar o AAB Pro para o teste interno.
+1. Adicionar testadores ao teste interno das duas apps.
 2. Teste fechado com 12 testadores durante 14 dias (obrigatório para contas pessoais).
 3. Pedir acesso à produção.
 4. Antes de submeter para revisão: confirmar com o Afonso.
