@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#12163A"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "supportsTablet": false,
@@ -22,12 +22,12 @@
         "NSCameraUsageDescription": "A câmara é necessária para verificar a tua identidade e fotografar trabalhos concluídos.",
         "NSPhotoLibraryUsageDescription": "Permite-nos escolher fotos da tua galeria para a verificação e para os teus trabalhos."
       },
-      "backgroundColor": "#12163A"
+      "backgroundColor": "#000000"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#12163A"
+        "backgroundColor": "#000000"
       },
       "package": "mz.buedemestres.pro.v2",
       "googleServicesFile": "./google-services.json",

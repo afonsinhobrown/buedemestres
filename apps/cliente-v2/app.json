@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#12163A"
+      "backgroundColor": "#000000"
     },
     "ios": {
       "supportsTablet": false,
@@ -20,12 +20,12 @@
         "NSCameraUsageDescription": "Permite-nos fotografar o teu problema para enviar ao mestre.",
         "NSPhotoLibraryUsageDescription": "Permite-nos escolher fotos do teu problema para enviar ao mestre."
       },
-      "backgroundColor": "#12163A"
+      "backgroundColor": "#000000"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#12163A"
+        "backgroundColor": "#000000"
       },
       "package": "mz.buedemestres.cliente.v2",
       "googleServicesFile": "./google-services.json",
