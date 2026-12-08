@@ -1,6 +1,30 @@
 # Publicação na Google Play — passos finais
 
-**Actualizado:** 4 Dez 2026
+**Actualizado:** 8 Dez 2026
+
+## Estado na Play Console (8 Dez 2026)
+
+Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro** (`mz.buedemestres.pro.v2`), conta de desenvolvedor Tecnoincubadora.
+
+- **Conteúdo do app:** "Tudo em dia" nas duas.
+  - Login de revisão, política de privacidade, anúncios: não, ID de publicidade: não.
+  - Público: 18+. Classificação IARC feita.
+  - Segurança dos dados: 10 tipos, sem partilha com terceiros, eliminação de conta por https://buedemestres.vercel.app/eliminar-conta.
+- **Configurações da loja:**
+  - Categoria: Casa e lar (Cliente), Empresa (Pro).
+  - Contacto: tecnoincubadora.info@tecnoincubadora.org e https://buedemestres.vercel.app.
+- **Ficha da loja:** textos, ícone, gráfico de destaque e capturas guardados em rascunho nas duas apps.
+  - Ficheiros em `play-store-upload/graphics` e `play-store-upload/screenshots`.
+- **Ícones:** feitos a partir do logo oficial (`apps/brand/logo-escuro.jpeg`), com fundo preto. A Pro tem a etiqueta "PRO".
+- **AABs com o logo:**
+  - Cliente build 9 (EAS `c5d9dafe`) enviado para o **teste interno**.
+  - Pro build 10 (EAS `da05dec7`) ainda a compilar quando a sessão parou.
+
+**Próximos passos:**
+1. Enviar o AAB Pro para o teste interno.
+2. Teste fechado com 12 testadores durante 14 dias (obrigatório para contas pessoais).
+3. Pedir acesso à produção.
+4. Antes de submeter para revisão: confirmar com o Afonso.
 
 ## Feito
 
