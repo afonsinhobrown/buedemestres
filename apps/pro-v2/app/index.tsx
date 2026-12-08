@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from 'react'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
+import { isRouteAvailable } from '../lib/storePolicy'
 import { loadSandboxSettings } from '../lib/sandbox'
 import { getDeviceId } from '../lib/deviceId'
 import { obterLocalizacaoPresenca } from '../lib/presenceLocation'
@@ -887,7 +888,7 @@ export default function ProHomeScreen() {
             { icon: '🏢', label: 'Empresa', href: '/empresa' },
             { icon: '🎧', label: 'Apoio', href: '/suporte' },
             { icon: '🪪', label: 'Dados de pagamento', href: '/dados-pagamento' },
-          ].map((action) => (
+          ].filter((a) => isRouteAvailable(a.href)).map((action) => (
             <TouchableOpacity
               key={action.href}
               style={styles.actionCard}

@@ -79,7 +79,20 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
-            <h2 className="mb-2 text-lg font-bold text-gray-900">7. Cookies e notificações</h2>
+            <h2 className="mb-2 text-lg font-bold text-gray-900">7. Eliminação de conta</h2>
+            <p>
+              Podes eliminar a tua conta a qualquer momento na app (Perfil → Eliminar conta) ou no site.
+              Os dados pessoais são apagados e o histórico financeiro é guardado de forma anonimizada,
+              como a lei exige. Vê os detalhes em{' '}
+              <Link href="/eliminar-conta" className="font-semibold text-blue-600 hover:underline">
+                Eliminar a tua conta
+              </Link>
+              .
+            </p>
+          </section>
+
+          <section>
+            <h2 className="mb-2 text-lg font-bold text-gray-900">8. Cookies e notificações</h2>
             <p>
               Usamos cookies essenciais para manter a sessão e preferências. Com o teu consentimento,
               podemos usar notificações push para alertar sobre pedidos e mensagens. Podes desactivar
@@ -88,7 +101,7 @@ export default function PrivacidadePage() {
           </section>
 
           <section>
-            <h2 className="mb-2 text-lg font-bold text-gray-900">8. Alterações</h2>
+            <h2 className="mb-2 text-lg font-bold text-gray-900">9. Alterações</h2>
             <p>
               Podemos actualizar esta política para reflectir mudanças na plataforma ou na lei. As
               alterações relevantes serão comunicadas na aplicação.

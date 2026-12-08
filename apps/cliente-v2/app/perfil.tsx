@@ -6,10 +6,13 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Linking,
 } from 'react-native'
 import { router } from 'expo-router'
 import { Alert } from '@/lib/alertCompat'
+import { useState } from 'react'
 import { useAuthStore } from '@/lib/useAuthStore'
+import { apiFetch } from '@/lib/api'
 import { Avatar, BrandMark, Button } from '@/components/v2'
 import { colors, radius, shadows } from '@/lib/theme'
 
@@ -20,7 +23,7 @@ const MENU = [
   { icon: '🎧', label: 'Suporte', href: '/suporte' },
   { icon: '💬', label: 'Assistente virtual', href: '/ajuda-bot' },
   { icon: '📄', label: 'Termos e condições', href: '/termos' },
-  { icon: '🔒', label: 'Privacidade', href: '/privacidade' },
+  { icon: '🔒', label: 'Privacidade', href: 'https://buedemestres.vercel.app/privacidade' },
 ]
 
 export default function PerfilScreen() {
@@ -33,6 +36,37 @@ export default function PerfilScreen() {
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Sair', style: 'destructive', onPress: () => signOut() },
     ])
+  }
+
+  const [deleting, setDeleting] = useState(false)
+
+  const deleteAccount = async () => {
+    setDeleting(true)
+    try {
+      const res = await apiFetch('/api/account/delete', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.ok) {
+        Alert.alert('Não foi possível eliminar', data?.error || 'Tenta novamente mais tarde.')
+        return
+      }
+      Alert.alert('Conta eliminada', 'A tua conta foi eliminada. Obrigado por teres usado a Bué de Mestres.')
+      await signOut().catch(() => {})
+    } catch {
+      Alert.alert('Sem ligação', 'Verifica a internet e tenta novamente.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Eliminar conta',
+      'Os teus dados pessoais e o acesso à conta são apagados de forma permanente. O histórico de pagamentos fica guardado de forma anónima, como a lei exige. Esta acção não pode ser desfeita.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Eliminar', style: 'destructive', onPress: () => void deleteAccount() },
+      ]
+    )
   }
 
   return (
@@ -59,7 +93,11 @@ export default function PerfilScreen() {
             <TouchableOpacity
               key={item.href}
               style={styles.menuRow}
-              onPress={() => router.push(item.href as any)}
+              onPress={() =>
+                item.href.startsWith('http')
+                  ? Linking.openURL(item.href)
+                  : router.push(item.href as any)
+              }
               activeOpacity={0.8}
               accessibilityRole="button"
             >
@@ -78,6 +116,14 @@ export default function PerfilScreen() {
           onPress={handleSignOut}
           style={{ marginTop: 18 }}
         />
+        <TouchableOpacity
+          onPress={handleDeleteAccount}
+          disabled={deleting}
+          style={styles.deleteBtn}
+          accessibilityRole="button"
+        >
+          <Text style={styles.deleteText}>{deleting ? 'A eliminar…' : 'Eliminar conta'}</Text>
+        </TouchableOpacity>
         <Text style={styles.version}>Bué de Mestres · versão 2.0</Text>
       </ScrollView>
     </SafeAreaView>
@@ -134,6 +180,8 @@ const styles = StyleSheet.create({
   },
   menuLabel: { flex: 1, fontSize: 13, fontWeight: '800', color: colors.ink },
   menuArrow: { fontSize: 15, color: colors.muted, fontWeight: '800' },
+  deleteBtn: { marginTop: 10, paddingVertical: 12, alignItems: 'center' },
+  deleteText: { fontSize: 13, fontWeight: '800', color: colors.red },
   version: {
     marginTop: 18,
     textAlign: 'center',

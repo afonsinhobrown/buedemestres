@@ -24,6 +24,13 @@ type ActorResult =
 
 const tokenCache = new Map<string, { actor: ApiActor; expiresAt: number }>()
 
+/** Esquece os tokens em cache de um utilizador (ex.: depois de eliminar a conta). */
+export function forgetApiActor(userId: string): void {
+  for (const [token, entry] of tokenCache) {
+    if (entry.actor.userId === userId) tokenCache.delete(token)
+  }
+}
+
 export function isStaffRole(role: string): boolean {
   return ['support', 'moderator', 'finance', 'admin', 'superadmin'].includes(role)
 }

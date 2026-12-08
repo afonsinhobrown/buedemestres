@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Share } from 'react-native'
-import { router } from 'expo-router'
+import { Redirect, router } from 'expo-router'
+import { DIGITAL_PURCHASES_ENABLED } from '../lib/storePolicy'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
 
-export default function AfiliadosScreen() {
+export default function AfiliadosScreenRoute() {
+  // Funcionalidade digital: só na versão web (ver lib/storePolicy.ts)
+  if (!DIGITAL_PURCHASES_ENABLED) return <Redirect href="/" />
+  return <AfiliadosScreen />
+}
+
+function AfiliadosScreen() {
   const provider = useAuthStore((s) => s.providerProfile)
   const providerId = provider?.profile_id as string | undefined
   const [loading, setLoading] = useState(true)

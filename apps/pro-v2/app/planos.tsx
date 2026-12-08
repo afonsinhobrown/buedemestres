@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { Alert } from '../lib/alertCompat'
-import { router } from 'expo-router'
+import { Redirect, router } from 'expo-router'
+import { DIGITAL_PURCHASES_ENABLED } from '../lib/storePolicy'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
 import { loadPlatformRates } from '../lib/rates'
@@ -19,7 +20,13 @@ type Plan = {
   audience: string
 }
 
-export default function PlanosScreen() {
+export default function PlanosScreenRoute() {
+  // Funcionalidade digital: só na versão web (ver lib/storePolicy.ts)
+  if (!DIGITAL_PURCHASES_ENABLED) return <Redirect href="/" />
+  return <PlanosScreen />
+}
+
+function PlanosScreen() {
   const provider = useAuthStore((s) => s.providerProfile)
   const providerId = provider?.profile_id as string | undefined
   const [loading, setLoading] = useState(true)

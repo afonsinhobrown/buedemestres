@@ -113,7 +113,7 @@ export default function CarregarScreen() {
           <Text style={styles.backBtnText}>← Voltar</Text>
         </TouchableOpacity>
         <Text style={styles.title}>Carregar Saldo</Text>
-        <Text style={styles.sub}>O saldo paga a comissão dos serviços concluídos e os planos de pedidos.</Text>
+        <Text style={styles.sub}>O saldo paga a comissão da plataforma sobre os serviços concluídos.</Text>
       </View>
 
       <View style={styles.card}>

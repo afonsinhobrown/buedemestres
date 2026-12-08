@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Bué de Mestres Pro v2",
+    "name": "Bué de Mestres Pro",
     "slug": "bue-de-mestres-pro-v2",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -39,9 +39,14 @@
         "FOREGROUND_SERVICE_LOCATION",
         "CAMERA",
         "VIBRATE",
-        "POST_NOTIFICATIONS",
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "com.google.android.gms.permission.ACTIVITY_RECOGNITION"
       ]
     },
     "plugins": [
@@ -56,8 +61,9 @@
         "expo-build-properties",
         {
           "android": {
-            "targetSdkVersion": 35,
-            "compileSdkVersion": 35
+            "targetSdkVersion": 36,
+            "compileSdkVersion": 36,
+            "buildToolsVersion": "36.0.0"
           }
         }
       ],
@@ -67,7 +73,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#2444C8"
         }
-      ]
+      ],
+      "./plugins/withLegacyBackHandling"
     ],
     "scheme": "buedemestrespro2",
     "extra": {
