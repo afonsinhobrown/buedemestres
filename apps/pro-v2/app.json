@@ -16,8 +16,6 @@
       "supportsTablet": false,
       "bundleIdentifier": "mz.buedemestres.pro.v2",
       "infoPlist": {
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Precisamos da tua localização em segundo plano para enviar pedidos próximos enquanto estás Online.",
-        "NSLocationAlwaysUsageDescription": "A localização em segundo plano é necessária para receber pedidos enquanto a app está fechada.",
         "NSLocationWhenInUseUsageDescription": "Precisamos da tua localização para mostrar a tua posição aos clientes e calcular a distância.",
         "NSCameraUsageDescription": "A câmara é necessária para verificar a tua identidade e fotografar trabalhos concluídos.",
         "NSPhotoLibraryUsageDescription": "Permite-nos escolher fotos da tua galeria para a verificação e para os teus trabalhos."
@@ -34,9 +32,6 @@
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION",
         "CAMERA",
         "VIBRATE",
         "POST_NOTIFICATIONS"
@@ -46,7 +41,10 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "com.google.android.gms.permission.ACTIVITY_RECOGNITION"
+        "com.google.android.gms.permission.ACTIVITY_RECOGNITION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION"
       ]
     },
     "plugins": [
@@ -54,7 +52,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "A localização em segundo plano é necessária para receber pedidos próximos."
+          "locationWhenInUsePermission": "Precisamos da tua localização para mostrar a tua posição aos clientes e calcular a distância.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [
