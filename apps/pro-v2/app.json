@@ -74,7 +74,8 @@
           "color": "#2444C8"
         }
       ],
-      "./plugins/withLegacyBackHandling"
+      "./plugins/withLegacyBackHandling",
+      "./plugins/withoutLocationService"
     ],
     "scheme": "buedemestrespro2",
     "extra": {
