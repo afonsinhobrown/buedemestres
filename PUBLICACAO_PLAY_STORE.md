@@ -1,8 +1,8 @@
 # Publicação na Google Play — passos finais
 
-**Actualizado:** 8 Dez 2026
+**Actualizado:** 9 Dez 2026
 
-## Estado na Play Console (8 Dez 2026)
+## Estado na Play Console (9 Dez 2026)
 
 Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro** (`mz.buedemestres.pro.v2`), conta de desenvolvedor Tecnoincubadora.
 
@@ -10,22 +10,22 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
   - Login de revisão, política de privacidade, anúncios: não, ID de publicidade: não.
   - Público: 18+. Classificação IARC feita.
   - Segurança dos dados: 10 tipos, sem partilha com terceiros, eliminação de conta por https://buedemestres.vercel.app/eliminar-conta.
-- **Configurações da loja:**
-  - Categoria: Casa e lar (Cliente), Empresa (Pro).
-  - Contacto: tecnoincubadora.info@tecnoincubadora.org e https://buedemestres.vercel.app.
-- **Ficha da loja:** textos, ícone, gráfico de destaque e capturas guardados em rascunho nas duas apps.
+- **Configurações da loja:** categoria Casa e lar (Cliente), Empresa (Pro); contacto tecnoincubadora.info@tecnoincubadora.org e https://buedemestres.vercel.app.
+- **Ficha da loja:** completa nas duas. Ícone e gráfico de destaque rotulados como gerados por IA (o logo foi feito com IA); capturas não.
   - Ficheiros em `play-store-upload/graphics` e `play-store-upload/screenshots`.
-- **Ícones:** feitos a partir do logo oficial (`apps/brand/logo-escuro.jpeg`), com fundo preto. A Pro tem a etiqueta "PRO".
-- **AABs com o logo:**
-  - Cliente build 9 (EAS `c5d9dafe`) **publicado no teste interno** (8 Dez).
-  - Pro build 10 (EAS `da05dec7`) **publicado no teste interno** (8 Dez).
-  - Ainda sem testadores nas duas apps: falta criar a lista em Teste interno → Testadores.
+- **Testadores:** lista de e-mails "Testadores" (44), partilhada pelas duas apps. Feedback: tecnoincubadora.info@tecnoincubadora.org.
+- **Teste interno:** Cliente build 9; Pro build 12.
+- **Teste fechado (Alpha), todos os países, lista "Testadores":**
+  - Cliente build 9 — **enviada para revisão da Google a 9 Dez**.
+  - Pro build 12 — **enviada para revisão da Google a 9 Dez**.
+
+**Pro sem localização em segundo plano:** as versões 10 e 11 pediam `ACCESS_BACKGROUND_LOCATION` / serviço de localização em primeiro plano, o que obriga a uma declaração com vídeo. O código que usava isso nunca era chamado, por isso foi retirado: permissões bloqueadas em `app.json` e o `LocationTaskService` do expo-location removido pelo plugin `apps/pro-v2/plugins/withoutLocationService.js`. Se no futuro a Pro precisar de localização com a app fechada, será preciso repor isto e fazer a declaração na Play Console.
 
 **Próximos passos:**
-1. Adicionar testadores ao teste interno das duas apps.
-2. Teste fechado com 12 testadores durante 14 dias (obrigatório para contas pessoais).
-3. Pedir acesso à produção.
-4. Antes de submeter para revisão: confirmar com o Afonso.
+1. Esperar pela aprovação da Google (até 7 dias).
+2. Os testadores aceitam o convite (link de opt-in do teste fechado) e instalam. Mínimo 12 testadores activos durante 14 dias seguidos, em cada app.
+3. Depois dos 14 dias: pedir acesso à produção no Painel de cada app.
+4. Antes de submeter qualquer coisa para revisão: confirmar com o Afonso.
 
 ## Feito
 
