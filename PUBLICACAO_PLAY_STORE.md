@@ -19,6 +19,11 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
   - Cliente build 9 — **aprovado e activo** (10 Dez).
   - Pro build 12 — aprovado e activo (10 Dez). **Pro build 13 enviado para revisão a 10 Dez.**
 - **Pro build 13 (commit `8f027ee`):** cadastro do mestre obrigatório para aceitar pedidos (dados pessoais, serviços que presta, documentos BI + selfie); escolha de serviços; "Carregar saldo" nas apps nativas abre https://buedemestres.vercel.app/pro/carteira/carregar. Migração `0295` aplicada no Supabase de produção pelo SQL Editor (a BD de `.env.local` é uma cópia antiga no Neon).
+- **Builds novos (10 Dez, prontos, ainda não enviados para a Play Console):**
+  - Cliente build 10: visual v2 em todos os ecrãs + pesquisa por serviços. AAB: https://expo.dev/artifacts/eas/xF5U1aBKphNiyLl89r5C0kkLFI3ocUbv0RYUErRsVR4.aab
+  - Pro build 14: aviso "Grátis até 28 de Fevereiro de 2027" (comissão 0 e sem saldo mínimo já activos no servidor). AAB: https://expo.dev/artifacts/eas/6-Xa89ptb9UbXIQo2XitaOJOyiw1FonLJJ-BW7UyMUk.aab
+- **Testadores a 10 Dez (Play Console):** Cliente 7, Pro 5.
+- A base de dados de `.env.local` é o Supabase de produção (`mhipgiiwcsuhtsnbpttv`), não uma cópia no Neon.
   - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
     - Cliente: https://play.google.com/apps/testing/mz.buedemestres.cliente.v2
     - Pro: https://play.google.com/apps/testing/mz.buedemestres.pro.v2
