@@ -9,6 +9,7 @@ import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
 import { isRouteAvailable } from '../lib/storePolicy'
 import { loadSandboxSettings } from '../lib/sandbox'
+import { loadPlatformRates, ultimoDiaGratis } from '../lib/rates'
 import { getDeviceId } from '../lib/deviceId'
 import { obterLocalizacaoPresenca } from '../lib/presenceLocation'
 import {
@@ -40,6 +41,7 @@ const formatJobTitle = (title?: string, catId?: number) => {
 export default function ProHomeScreen() {
   const [isOnline, setIsOnline] = useState(false)
   const [cadastroIncompleto, setCadastroIncompleto] = useState(false)
+  const [gratisAte, setGratisAte] = useState<string | null>(null)
 
   // Mostra o aviso de cadastro sempre que o ecrã volta a ficar visível.
   useFocusEffect(
@@ -186,6 +188,13 @@ export default function ProHomeScreen() {
     }
     carregarPerfilMestre()
   }, [user, storeProvider])
+
+  // Período grátis: os mestres não pagam comissão nem precisam de saldo.
+  useEffect(() => {
+    loadPlatformRates()
+      .then((r) => setGratisAte(r.masterFeesWaived ? ultimoDiaGratis(r.masterFeesFreeUntil) : null))
+      .catch(() => setGratisAte(null))
+  }, [])
 
   useEffect(() => {
     const proId = providerProfile?.profile_id
@@ -431,11 +440,15 @@ export default function ProHomeScreen() {
       if (podeAceitar === false) {
         Alert.alert(
           'Não podes aceitar pedidos',
-          'Carrega a tua carteira (saldo mínimo) ou aguarda alguns minutos se estiveres em cooldown.',
-          [
-            { text: 'Depois', style: 'cancel' },
-            { text: 'Carregar saldo', onPress: () => router.push('/carregar') },
-          ]
+          gratisAte
+            ? 'Aguarda alguns minutos: estás em pausa por faltas recentes em negociações.'
+            : 'Carrega a tua carteira (saldo mínimo) ou aguarda alguns minutos se estiveres em cooldown.',
+          gratisAte
+            ? [{ text: 'OK' }]
+            : [
+                { text: 'Depois', style: 'cancel' },
+                { text: 'Carregar saldo', onPress: () => router.push('/carregar') },
+              ]
         )
         return
       }
@@ -735,6 +748,16 @@ export default function ProHomeScreen() {
           </View>
         </View>
 
+        {gratisAte ? (
+          <View style={styles.gratisCard}>
+            <Text style={styles.gratisTitle}>🎉 Grátis até {gratisAte}</Text>
+            <Text style={styles.gratisText}>
+              Não cobramos comissão nem precisas de saldo para receber e aceitar pedidos. Recebes o
+              valor inteiro de cada serviço.
+            </Text>
+          </View>
+        ) : null}
+
         {cadastroIncompleto && (
           <TouchableOpacity
             style={styles.cadastroCard}
@@ -985,6 +1008,14 @@ export default function ProHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  gratisCard: {
+    padding: 16,
+    marginBottom: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.greenSoft,
+  },
+  gratisTitle: { color: colors.green, fontWeight: '900', fontSize: 15 },
+  gratisText: { color: colors.ink, fontSize: 13, lineHeight: 18, marginTop: 4 },
   cadastroCard: {
     backgroundColor: '#FFF4D6',
     borderColor: colors.yellow,

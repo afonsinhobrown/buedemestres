@@ -596,6 +596,14 @@ Depois (`migrations/0200_on_demand.sql:251-266`; `apps/web/src/app/api/payments/
 
 ## 13. Taxas, comissões e fidelidade
 
+### 13.0 Período grátis para mestres (até 28 Fev 2027)
+
+- De 10 Dez 2026 até **28 Fev 2027 inclusive** (hora de Maputo), os mestres não pagam nenhuma taxa: comissão 0% em serviços, aditamentos e cobranças à parte, nada é debitado do saldo de operação e não se cria dívida.
+- Saldo zero, saldo mínimo e dívida antiga não bloqueiam pedidos; não é preciso plano pago para cobrar acima do orçamento.
+- Multas por mau comportamento continuam (não são taxas de uso).
+- Controlado por `app_settings.master_fees_free_until = 2027-03-01T00:00:00+02:00` e `master_fees_waived()` (`migrations/0296_mestres_gratis_ate_fev_2027.sql`). A 1 Mar 2027 voltam sozinhas as regras abaixo. Para prolongar ou terminar antes, basta mudar essa data.
+- A comissão é decidida no momento da libertação: um serviço pago em Fevereiro e libertado a 1 de Março já paga comissão.
+
 ### 13.1 Comissão normal
 
 - **20%** do valor do contrato.

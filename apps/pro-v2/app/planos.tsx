@@ -5,7 +5,7 @@ import { Redirect, router } from 'expo-router'
 import { DIGITAL_PURCHASES_ENABLED } from '../lib/storePolicy'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
-import { loadPlatformRates } from '../lib/rates'
+import { loadPlatformRates, ultimoDiaGratis } from '../lib/rates'
 
 type Plan = {
   id: number
@@ -141,10 +141,20 @@ function PlanosScreen() {
           {rates && (
             <View style={styles.ratesCard}>
               <Text style={styles.ratesTitle}>TAXAS E FUNCIONAMENTO</Text>
-              <Text style={styles.ratesLine}>• Comissão da plataforma: {Math.round(Number(rates.commissionRate) * 100)}% do valor pago, descontada do saldo</Text>
-              <Text style={styles.ratesLine}>• Trial: {rates.trialDays} dias e {rates.trialServices} serviços com {Math.round(Number(rates.trialCommissionRate) * 100)}% de comissão</Text>
-              <Text style={styles.ratesLine}>• 11.º serviço do cliente recorrente: {rates.loyaltyDiscountPct}% de desconto</Text>
-              <Text style={styles.ratesLine}>• Para operar é obrigatório ter saldo carregado</Text>
+              {rates.masterFeesWaived ? (
+                <>
+                  <Text style={styles.ratesLine}>• 🎉 Grátis até {ultimoDiaGratis(rates.masterFeesFreeUntil)}: sem comissão da plataforma</Text>
+                  <Text style={styles.ratesLine}>• Não precisas de saldo carregado para receber e aceitar pedidos</Text>
+                  <Text style={styles.ratesLine}>• 11.º serviço do cliente recorrente: {rates.loyaltyDiscountPct}% de desconto</Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.ratesLine}>• Comissão da plataforma: {Math.round(Number(rates.commissionRate) * 100)}% do valor pago, descontada do saldo</Text>
+                  <Text style={styles.ratesLine}>• Trial: {rates.trialDays} dias e {rates.trialServices} serviços com {Math.round(Number(rates.trialCommissionRate) * 100)}% de comissão</Text>
+                  <Text style={styles.ratesLine}>• 11.º serviço do cliente recorrente: {rates.loyaltyDiscountPct}% de desconto</Text>
+                  <Text style={styles.ratesLine}>• Para operar é obrigatório ter saldo carregado</Text>
+                </>
+              )}
               <TouchableOpacity onPress={() => router.push('/termos')}>
                 <Text style={styles.ratesLink}>Ler termos completos →</Text>
               </TouchableOpacity>
@@ -198,10 +208,12 @@ function PlanosScreen() {
             )
           })}
 
-          <Text style={styles.footnote}>
-            A prioridade só funciona com saldo positivo. Em cada serviço, {Math.round(Number(rates?.commissionRate ?? 0.2) * 100)}% são
-            descontados do saldo; se não chegar, o restante é retido no pagamento do cliente.
-          </Text>
+          {rates?.masterFeesWaived ? null : (
+            <Text style={styles.footnote}>
+              A prioridade só funciona com saldo positivo. Em cada serviço, {Math.round(Number(rates?.commissionRate ?? 0.2) * 100)}% são
+              descontados do saldo; se não chegar, o restante é retido no pagamento do cliente.
+            </Text>
+          )}
 
           <TouchableOpacity style={styles.affiliateLink} onPress={() => router.push('/afiliados')}>
             <Text style={styles.affiliateLinkText}>🤝 Traz 10 mestres e ganha desconto →</Text>

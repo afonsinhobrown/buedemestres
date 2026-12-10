@@ -103,7 +103,8 @@ export async function POST(req: Request) {
     const clientCount = Number(clientCompleted[0]?.count || 0);
 
     const trialEligible = trialActive && providerCount < rates.trialServices;
-    const commissionRate = resolveCommissionRate(rates, trialEligible);
+    // Período grátis (até 28 Fev 2027): sem comissão para o mestre.
+    const commissionRate = rates.masterFeesWaived ? 0 : resolveCommissionRate(rates, trialEligible);
 
     const nextClientService = clientCount + 1;
     const clientDiscount =

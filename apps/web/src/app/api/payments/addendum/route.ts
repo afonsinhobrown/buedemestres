@@ -1,3 +1,4 @@
+import { getPlatformRates } from '@/lib/rates';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { notify } from '@/lib/pusher';
@@ -42,7 +43,8 @@ export async function POST(req: Request) {
     const job = rows[0];
     if (!job) return NextResponse.json({ ok: false, error: 'trabalho não encontrado' }, { status: 404 });
 
-    const rate = Number(job.commission_rate ?? 0.2);
+    // Período grátis (até 28 Fev 2027): aditamentos também sem comissão.
+    const rate = (await getPlatformRates()).masterFeesWaived ? 0 : Number(job.commission_rate ?? 0.2);
     const sandbox = await getSandboxSettings();
     if (sandbox.active && (amount < sandbox.min || amount > sandbox.max)) {
       return NextResponse.json(

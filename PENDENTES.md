@@ -6,6 +6,13 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 10 Dez 2026 — mestres grátis até 28 Fev 2027
+
+- Feito: migration 0296 aplicada na base de dados. Comissão 0%, sem saldo mínimo, sem dívida e sem plano pago obrigatório até 28 Fev 2027 23:59 (Maputo). A 1 Mar 2027 volta tudo sozinho (20% / 10% trial). Data em `app_settings.master_fees_free_until`.
+- App Pro: aviso "Grátis até 28 de Fevereiro de 2027" no início e nos planos. Já no site; nas lojas só com novo build da Pro.
+- Atenção: a migration 0295 (cadastro obrigatório) está na base de dados mas não ficou registada em `_migrations`; `npm run db:migrate:new` vai tentar aplicá-la outra vez. Registar à mão ou confirmar que é idempotente.
+- Não testado: um serviço real de ponta a ponta durante o período grátis (pagamento → libertação sem débito no saldo).
+
 ## Actualização 10 Dez 2026 — visual v2 em todos os ecrãs da app Cliente
 
 - Feito: os 18 ecrãs secundários (pesquisar, categorias, pedido novo, a procurar, proposta de preço, mestre a caminho, confirmar, disputa, avaliar, suporte, chat, suporte-chat, ajuda-bot, reportar mestre, scan QR, termos, auth callback) passaram ao visual renovado (ScreenHeader, cartões brancos, cores do tema). A lógica não mudou.
