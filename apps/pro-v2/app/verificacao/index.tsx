@@ -5,20 +5,20 @@ export default function VerificacaoIndexScreen() {
   const router = useRouter();
 
   const steps = [
-    { title: 'Conta criada', done: true },
-    { title: 'Informações Pessoais', done: true },
-    { title: 'Fotografia do Documento', done: false, active: true },
-    { title: 'Prova de Vida (Selfie)', done: false },
-    { title: 'Verificação OCR', done: false },
-    { title: 'Aprovação da Equipa', done: false },
+    { title: 'Fotografia do BI (frente e verso)', done: false, active: true },
+    { title: 'Selfie', done: false },
+    { title: 'Confirmar os dados do documento', done: false },
   ];
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Verificação de Identidade</Text>
+      <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/cadastro'))}>
+        <Text style={styles.back}>← Voltar</Text>
+      </TouchableOpacity>
+      <Text style={styles.step}>PASSO 3 DE 3</Text>
+      <Text style={styles.title}>Documentos</Text>
       <Text style={styles.subtitle}>
-        Isto é opcional até 31/12/2026. Podes enviar os documentos quando quiseres; até lá,
-        continuas a receber pedidos sem eles.
+        Os documentos são obrigatórios para aceitar pedidos. Tem o teu BI à mão e procura um lugar com boa luz.
       </Text>
 
       <ScrollView style={styles.scrollView}>
@@ -55,7 +55,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
     padding: 24,
+    paddingTop: 56,
   },
+  back: { color: '#2444C8', fontWeight: '800', fontSize: 14, marginBottom: 12 },
+  step: { color: '#2444C8', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   title: {
     fontSize: 24,
     fontWeight: 'bold',

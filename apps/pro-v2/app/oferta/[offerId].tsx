@@ -3,6 +3,7 @@ import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { isRegistrationError, promptCompleteRegistration } from '../../lib/registration'
 
 const OFERTA_EXPIRA_SEG = 60
 
@@ -48,6 +49,11 @@ export default function OfertaPedidoScreen() {
       })
     } catch (err: any) {
       setRespondido(false)
+      if (isRegistrationError(err)) {
+        router.back()
+        promptCompleteRegistration()
+        return
+      }
       const msg = String(err?.message || err || '')
       const amigavel =
         msg.includes('offer_unavailable') ? 'Esta oferta já expirou ou foi atribuída.' :

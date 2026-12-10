@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Linking, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Linking, ScrollView, Platform } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
@@ -9,7 +9,61 @@ import { apiFetch } from '@/lib/api'
 import { PaySuiteModal } from '../components/PaySuiteModal'
 import { loadSandboxSettings, type SandboxSettings } from '../lib/sandbox'
 
+const SITE_CARREGAR_URL = 'https://buedemestres.vercel.app/pro/carteira/carregar'
+
+/**
+ * Nas apps Android/iOS o carregamento do saldo é feito no site
+ * (pagamento pela PaySuite fora da app). Na versão web mantém-se o ecrã completo.
+ */
 export default function CarregarScreen() {
+  if (Platform.OS === 'web') return <CarregarNaApp />
+  return <CarregarNoSite />
+}
+
+function CarregarNoSite() {
+  const abrir = async () => {
+    try {
+      await Linking.openURL(SITE_CARREGAR_URL)
+    } catch {
+      Alert.alert('Não foi possível abrir', 'Abre no navegador: ' + SITE_CARREGAR_URL)
+    }
+  }
+  return (
+    <ScrollView style={siteStyles.container} contentContainerStyle={siteStyles.content}>
+      <TouchableOpacity onPress={() => (router.canGoBack() ? router.back() : router.replace('/carteira'))}>
+        <Text style={siteStyles.back}>← Voltar</Text>
+      </TouchableOpacity>
+      <Text style={siteStyles.title}>Carregar saldo</Text>
+      <Text style={siteStyles.text}>
+        O saldo paga a comissão da plataforma sobre os serviços que concluis. O carregamento é feito no
+        site da Bué de Mestres, com M-Pesa, e-Mola ou cartão.
+      </Text>
+      <Text style={siteStyles.text}>
+        Entra no site com o mesmo e-mail ou telemóvel e a mesma palavra-passe que usas nesta app.
+      </Text>
+      <TouchableOpacity style={siteStyles.btn} onPress={abrir}>
+        <Text style={siteStyles.btnText}>Abrir o site para carregar</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={siteStyles.btnGhost} onPress={() => router.replace('/carteira')}>
+        <Text style={siteStyles.btnGhostText}>Já carreguei · ver o saldo</Text>
+      </TouchableOpacity>
+    </ScrollView>
+  )
+}
+
+const siteStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F3F5F9' },
+  content: { padding: 20, paddingTop: 56, paddingBottom: 40 },
+  back: { color: '#2444C8', fontWeight: '800', fontSize: 14, marginBottom: 12 },
+  title: { color: '#0B1220', fontSize: 26, fontWeight: '900', marginBottom: 10 },
+  text: { color: '#5B6472', fontSize: 14, lineHeight: 21, marginBottom: 10 },
+  btn: { marginTop: 14, backgroundColor: '#FFC61A', borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
+  btnText: { color: '#12163A', fontWeight: '900', fontSize: 15 },
+  btnGhost: { marginTop: 10, paddingVertical: 14, alignItems: 'center' },
+  btnGhostText: { color: '#2444C8', fontWeight: '800', fontSize: 14 },
+})
+
+function CarregarNaApp() {
   const provider = useAuthStore((s) => s.providerProfile)
   const providerId = provider?.profile_id as string | undefined
   const [sandbox, setSandbox] = useState<SandboxSettings>({ active: false, min: 11, max: 11 })

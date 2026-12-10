@@ -137,7 +137,7 @@ export default function ProEntrarScreen() {
             setIsLogin(true)
             return
           }
-          router.replace('/')
+          router.replace('/cadastro')
           return
         }
         if (!data.session) {
@@ -150,7 +150,7 @@ export default function ProEntrarScreen() {
           setIsLogin(true)
           return
         }
-        router.replace('/')
+        router.replace('/cadastro')
       }
     } catch (error: any) {
       console.warn('[login] falha:', {

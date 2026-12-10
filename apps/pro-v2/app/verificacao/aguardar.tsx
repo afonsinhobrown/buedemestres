@@ -26,15 +26,15 @@ export default function AguardarRevisaoScreen() {
       
       <Text style={styles.subtitle}>
         A nossa equipa está a analisar a tua submissão. Este processo costuma demorar até 24 horas úteis.
-        Enquanto isso, podes continuar a receber pedidos normalmente — os documentos não bloqueiam
-        o teu trabalho durante o piloto.
+        Com os documentos enviados, o teu cadastro fica completo e já podes aceitar pedidos.
+        Se a equipa encontrar algum problema, avisamos-te para enviares de novo.
       </Text>
 
-      <TouchableOpacity 
-        onPress={() => router.replace('/')}
+      <TouchableOpacity
+        onPress={() => router.replace('/cadastro')}
         style={styles.btnHome}
       >
-        <Text style={styles.btnHomeText}>Voltar ao Início</Text>
+        <Text style={styles.btnHomeText}>Ver o meu cadastro</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={sair} style={styles.btnSair}>

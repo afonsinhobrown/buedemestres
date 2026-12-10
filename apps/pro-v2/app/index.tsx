@@ -3,14 +3,20 @@ import { Avatar, BrandMark, Button, IconButton, SectionHeader, Stat } from '@/co
 import { SafeAreaView } from 'react-native'
 import { View, Text, StyleSheet, Switch, TouchableOpacity, Platform, Modal, TextInput, ActivityIndicator, Image, ScrollView, StatusBar } from 'react-native'
 import { Alert } from '../lib/alertCompat'
-import { useState, useEffect, useRef } from 'react'
-import { router } from 'expo-router'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { router, useFocusEffect } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
 import { isRouteAvailable } from '../lib/storePolicy'
 import { loadSandboxSettings } from '../lib/sandbox'
 import { getDeviceId } from '../lib/deviceId'
 import { obterLocalizacaoPresenca } from '../lib/presenceLocation'
+import {
+  ensureRegistrationComplete,
+  fetchRegistrationStatus,
+  isRegistrationError,
+  promptCompleteRegistration,
+} from '../lib/registration'
 
 const formatJobTitle = (title?: string, catId?: number) => {
   if (!title || title.includes('undefined')) {
@@ -33,6 +39,20 @@ const formatJobTitle = (title?: string, catId?: number) => {
 
 export default function ProHomeScreen() {
   const [isOnline, setIsOnline] = useState(false)
+  const [cadastroIncompleto, setCadastroIncompleto] = useState(false)
+
+  // Mostra o aviso de cadastro sempre que o ecrã volta a ficar visível.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true
+      fetchRegistrationStatus().then((s) => {
+        if (active && s) setCadastroIncompleto(!s.complete)
+      })
+      return () => {
+        active = false
+      }
+    }, [])
+  )
   const [newRequest, setNewRequest] = useState<any>(null)
   const [trabalhosHoje, setTrabalhosHoje] = useState(0)
   const [pendingJobs, setPendingJobs] = useState<any[]>([])
@@ -402,6 +422,9 @@ export default function ProHomeScreen() {
       : 'Serviço'
     const activeProId = providerProfile?.profile_id || user?.id
 
+    // Cadastro obrigatório (dados, serviços e documentos) antes de aceitar.
+    if (!(await ensureRegistrationComplete())) return
+
     // Anti-abuso: cooldown por faltas repetidas em negociações
     if (activeProId) {
       const { data: podeAceitar } = await supabase.rpc('provider_can_accept', { p_provider: activeProId })
@@ -470,6 +493,10 @@ export default function ProHomeScreen() {
       }
 
       const offerMsg = String(offerErr?.message || '')
+      if (isRegistrationError(offerErr)) {
+        promptCompleteRegistration()
+        return
+      }
       if (offerMsg.includes('request_taken') || offerMsg.includes('offer_unavailable')) {
         recusadosRef.current.add(requestId)
         setNewRequest(null)
@@ -501,6 +528,10 @@ export default function ProHomeScreen() {
       .eq('status', 'open')
       .select('id')
 
+    if (isRegistrationError(reqErr)) {
+      promptCompleteRegistration()
+      return
+    }
     if (reqErr || !acceptedRequest || acceptedRequest.length === 0) {
       recusadosRef.current.add(requestId)
       setNewRequest(null)
@@ -703,6 +734,22 @@ export default function ProHomeScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {cadastroIncompleto && (
+          <TouchableOpacity
+            style={styles.cadastroCard}
+            onPress={() => router.push('/cadastro')}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <Text style={styles.cadastroTitle}>Completa o teu cadastro</Text>
+            <Text style={styles.cadastroText}>
+              Podes ver os pedidos, mas só podes aceitá-los depois de enviares os teus dados, os
+              serviços que prestas e os documentos.
+            </Text>
+            <Text style={styles.cadastroLink}>Completar agora ›</Text>
+          </TouchableOpacity>
+        )}
 
         <View style={styles.onlineCard}>
           <View style={styles.onlineTop}>
@@ -938,6 +985,17 @@ export default function ProHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  cadastroCard: {
+    backgroundColor: '#FFF4D6',
+    borderColor: colors.yellow,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: 14,
+    marginBottom: 14,
+  },
+  cadastroTitle: { color: colors.navy, fontWeight: '900', fontSize: 15 },
+  cadastroText: { color: colors.ink, fontSize: 13, lineHeight: 18, marginTop: 4 },
+  cadastroLink: { color: colors.blue, fontWeight: '900', fontSize: 13, marginTop: 8 },
   safeArea: { flex: 1, backgroundColor: colors.paper },
   scroll: { flex: 1 },
   content: { padding: 18, paddingBottom: 26 },
