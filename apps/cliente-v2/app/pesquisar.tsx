@@ -1,14 +1,15 @@
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
-import { useAuthStore } from '@/lib/useAuthStore'
+import { Button, ScreenHeader, SectionHeader } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
 import { useEffect, useMemo, useState } from 'react'
 
 const maisProcurados = [
-  { id: 'eletricista', nome: 'Eletricista', icone: '⚡', bg: '#2444C8', text: '#FFFFFF', border: '#12163A' },
-  { id: 'canalizador', nome: 'Canalizador', icone: '🔧', bg: '#FFC61A', text: '#12163A', border: '#12163A' },
-  { id: 'pintor', nome: 'Pintor', icone: '🎨', bg: '#FFFFFF', text: '#12163A', border: '#2444C8', innerBorder: true },
-  { id: 'carpinteiro', nome: 'Carpinteiro', icone: '🪚', bg: '#BF3A21', text: '#FFFFFF', border: '#12163A' },
+  { id: 'eletricista', nome: 'Electricista', icone: '⚡' },
+  { id: 'canalizador', nome: 'Canalizador', icone: '🚿' },
+  { id: 'pintor', nome: 'Pintor', icone: '🎨' },
+  { id: 'carpinteiro', nome: 'Carpinteiro', icone: '🪚' },
 ]
 
 // Categorias do pedido imediato, com palavras que o cliente costuma escrever.
@@ -70,7 +71,6 @@ export default function PesquisarScreen() {
   const [query, setQuery] = useState('')
   const [servicos, setServicos] = useState<ServicoCatalogo[]>([])
   const [aCarregar, setACarregar] = useState(true)
-  const { user, signOut } = useAuthStore()
 
   useEffect(() => {
     let vivo = true
@@ -111,67 +111,58 @@ export default function PesquisarScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#EDF0F2" />
-      <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.inner}>
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-              <Text style={styles.backArrow}>←</Text>
-            </TouchableOpacity>
-            <Text style={styles.title}>Pesquisar</Text>
-            {user ? (
-              <TouchableOpacity onPress={signOut} style={styles.logoutBtn}>
-                <Text style={styles.logoutText}>Sair</Text>
+          <ScreenHeader title="Pesquisar" subtitle="Encontra o serviço de que precisas" />
+
+          <View style={styles.searchBar}>
+            <Text style={styles.searchIcon}>⌕</Text>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Ex: instalar tomada, torneira, pneu..."
+              placeholderTextColor={colors.muted}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              autoFocus
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => setQuery('')} accessibilityLabel="Limpar pesquisa" style={styles.clearBtn}>
+                <Text style={styles.clearText}>✕</Text>
               </TouchableOpacity>
-            ) : (
-              <View style={{ width: 40 }} />
             )}
           </View>
 
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Ex: instalar tomada, torneira, pneu..."
-            placeholderTextColor="#5B6472"
-            value={query}
-            onChangeText={setQuery}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            autoFocus
-          />
-
           {!pesquisando && (
             <>
-              <Text style={styles.sectionTitle}>Mais procurados</Text>
+              <SectionHeader title="Mais procurados" actionLabel="Ver tudo" onAction={() => router.push('/categorias')} />
               <View style={styles.categoriesGrid}>
-                {maisProcurados.map((cat, index) => {
-                  const rotation = index % 2 === 0 ? '-1deg' : '1deg'
-                  return (
-                    <TouchableOpacity
-                      key={cat.id}
-                      style={[
-                        styles.categoryCard,
-                        { backgroundColor: cat.bg, borderColor: cat.border, transform: [{ rotate: rotation }] }
-                      ]}
-                      onPress={() => router.push(`/pedido/novo?categoria=${cat.id}`)}
-                      activeOpacity={0.8}
-                    >
-                      {cat.innerBorder && <View style={[styles.innerMoldura, { borderColor: cat.border }]} />}
-                      <Text style={[styles.categoryIcon, { color: cat.text }]}>{cat.icone}</Text>
-                      <Text style={[styles.categoryName, { color: cat.text }]}>{cat.nome}</Text>
-                    </TouchableOpacity>
-                  )
-                })}
+                {maisProcurados.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={styles.categoryCard}
+                    onPress={() => router.push(`/pedido/novo?categoria=${cat.id}`)}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Pedir ${cat.nome}`}
+                  >
+                    <View style={styles.iconBox}>
+                      <Text style={styles.iconEmoji}>{cat.icone}</Text>
+                    </View>
+                    <Text style={styles.categoryName}>{cat.nome}</Text>
+                    <Text style={styles.arrow}>→</Text>
+                  </TouchableOpacity>
+                ))}
               </View>
-              <TouchableOpacity onPress={() => router.push('/categorias')} style={styles.linkBtn}>
-                <Text style={styles.linkText}>Ver todas as categorias →</Text>
-              </TouchableOpacity>
             </>
           )}
 
           {categoriasEncontradas.length > 0 && (
             <>
-              <Text style={styles.sectionTitle}>Categorias</Text>
+              <Text style={styles.groupTitle}>Categorias</Text>
               {categoriasEncontradas.map((c) => (
                 <TouchableOpacity
                   key={c.slug}
@@ -179,9 +170,11 @@ export default function PesquisarScreen() {
                   onPress={() => router.push(`/pedido/novo?categoria=${c.slug}`)}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.resultEmoji}>{c.emoji}</Text>
+                  <View style={styles.iconBox}>
+                    <Text style={styles.iconEmoji}>{c.emoji}</Text>
+                  </View>
                   <Text style={[styles.resultName, { flex: 1 }]}>{c.nome}</Text>
-                  <Text style={styles.resultArrow}>→</Text>
+                  <Text style={styles.arrow}>→</Text>
                 </TouchableOpacity>
               ))}
             </>
@@ -189,7 +182,7 @@ export default function PesquisarScreen() {
 
           {servicosEncontrados.length > 0 && (
             <>
-              <Text style={[styles.sectionTitle, categoriasEncontradas.length > 0 && { marginTop: 16 }]}>Serviços</Text>
+              <Text style={[styles.groupTitle, categoriasEncontradas.length > 0 && { marginTop: 14 }]}>Serviços</Text>
               {servicosEncontrados.map((s) => (
                 <TouchableOpacity
                   key={s.id}
@@ -197,29 +190,33 @@ export default function PesquisarScreen() {
                   onPress={() => router.push(`/pedido/novo?servico=${s.id}`)}
                   activeOpacity={0.8}
                 >
+                  <View style={styles.iconBox}>
+                    <Text style={styles.iconEmoji}>🛠️</Text>
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.resultName}>{s.name}</Text>
                     <Text style={styles.resultMeta}>{nomeRaiz[s.category_id] || 'Serviço'} · {formatarPreco(s)}</Text>
                   </View>
-                  <Text style={styles.resultArrow}>→</Text>
+                  <Text style={styles.arrow}>→</Text>
                 </TouchableOpacity>
               ))}
             </>
           )}
 
           {pesquisando && aCarregar && categoriasEncontradas.length === 0 && (
-            <ActivityIndicator color="#2444C8" style={{ marginTop: 24 }} />
+            <ActivityIndicator color={colors.blue} style={{ marginTop: 24 }} />
           )}
 
           {semResultados && (
             <View style={styles.emptyBox}>
+              <View style={styles.emptyIcon}>
+                <Text style={{ fontSize: 24 }}>🔎</Text>
+              </View>
               <Text style={styles.emptyTitle}>Nada encontrado para “{query.trim()}”</Text>
               <Text style={styles.emptyText}>
                 Tenta outra palavra (ex: torneira, tomada, pneu) ou escolhe a categoria e descreve o problema.
               </Text>
-              <TouchableOpacity onPress={() => router.push('/categorias')} style={styles.emptyBtn} activeOpacity={0.8}>
-                <Text style={styles.emptyBtnText}>Ver categorias</Text>
-              </TouchableOpacity>
+              <Button label="Ver categorias" onPress={() => router.push('/categorias')} style={{ alignSelf: 'stretch' }} />
             </View>
           )}
         </View>
@@ -229,183 +226,117 @@ export default function PesquisarScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#EDF0F2', // Cal
-  },
-  container: {
-    flex: 1,
-  },
-  content: {
-    padding: 24,
-    paddingTop: 16,
-    paddingBottom: 40,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { padding: 18, paddingBottom: 32 },
   // Em tablet a coluna não estica a largura toda
-  inner: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-  },
-  header: {
+  inner: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  searchBar: {
+    height: 54,
+    paddingHorizontal: 14,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    gap: 9,
+    marginBottom: 20,
+    ...shadows.card,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
+  searchIcon: { fontSize: 20, color: colors.muted },
+  searchInput: {
+    flex: 1,
+    height: '100%',
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.ink,
+    outlineStyle: 'none',
+  } as any,
+  clearBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.paper,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  backArrow: {
-    fontSize: 28,
-    color: '#12163A',
-  },
-  title: {
-    fontSize: 21,
+  clearText: { fontSize: 12, fontWeight: '900', color: colors.muted },
+  groupTitle: {
+    fontSize: 11,
     fontWeight: '900',
-    color: '#12163A', // Tinta
-    letterSpacing: -1,
-  },
-  logoutBtn: {
-    backgroundColor: '#BF3A21',
-    borderRadius: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderWidth: 2,
-    borderColor: '#12163A',
-  },
-  logoutText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  searchInput: {
-    height: 60,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    fontSize: 17,
-    color: '#12163A',
-    borderWidth: 2,
-    borderColor: '#2444C8',
-    marginBottom: 32,
-    shadowColor: '#12163A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 0,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#12163A',
-    marginBottom: 12,
+    color: colors.muted,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: 8,
   },
   categoriesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    gap: 10,
   },
   categoryCard: {
-    width: '48%',
-    borderRadius: 4,
-    padding: 16,
+    width: '48.5%',
+    minHeight: 74,
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+  },
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.soft,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    marginBottom: 16,
-    minHeight: 100,
   },
-  innerMoldura: {
-    ...StyleSheet.absoluteFillObject,
-    margin: 4,
-    borderWidth: 2,
-    borderRadius: 2,
-  },
-  categoryIcon: {
-    fontSize: 28,
-    marginBottom: 8,
-  },
-  categoryName: {
-    fontSize: 15,
-    fontWeight: '800',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  linkBtn: {
-    alignSelf: 'center',
-    paddingVertical: 8,
-  },
-  linkText: {
-    color: '#2444C8',
-    fontWeight: '800',
-    fontSize: 15,
-  },
+  iconEmoji: { fontSize: 19 },
+  categoryName: { flex: 1, fontSize: 12, fontWeight: '900', color: colors.ink },
+  arrow: { fontSize: 15, color: colors.muted, fontWeight: '800', marginLeft: 6 },
   resultRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#12163A',
-    borderRadius: 4,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 10,
+    gap: 11,
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: 9,
   },
-  resultEmoji: {
-    fontSize: 22,
-    marginRight: 12,
-  },
-  resultName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#12163A',
-  },
-  resultMeta: {
-    fontSize: 13,
-    color: '#5B6472',
-    marginTop: 2,
-    fontWeight: '600',
-  },
-  resultArrow: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#12163A',
-    marginLeft: 12,
-  },
+  resultName: { fontSize: 13, fontWeight: '900', color: colors.ink },
+  resultMeta: { fontSize: 11, color: colors.muted, marginTop: 3, fontWeight: '600' },
   emptyBox: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#12163A',
-    borderRadius: 4,
-    padding: 16,
+    alignItems: 'center',
+    padding: 24,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#12163A',
-    marginBottom: 6,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: '#5B6472',
-    lineHeight: 20,
+  emptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
-  emptyBtn: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#2444C8',
-    borderWidth: 2,
-    borderColor: '#12163A',
-    borderRadius: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  emptyBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '800',
-    fontSize: 14,
+  emptyTitle: { fontSize: 15, fontWeight: '900', color: colors.ink, textAlign: 'center' },
+  emptyText: {
+    marginTop: 5,
+    marginBottom: 16,
+    maxWidth: 300,
+    textAlign: 'center',
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
   },
 })

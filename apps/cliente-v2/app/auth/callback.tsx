@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { View, Text, ActivityIndicator, StyleSheet, SafeAreaView, StatusBar, TouchableOpacity } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
+import { colors, radius } from '@/lib/theme'
 
 export default function AuthCallbackScreen() {
   const { code, sb_flow_id } = useLocalSearchParams<{ code?: string; sb_flow_id?: string }>()
@@ -26,7 +27,7 @@ export default function AuthCallbackScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#EDF0F2" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
       <View style={styles.container}>
         {erro ? (
           <>
@@ -38,7 +39,7 @@ export default function AuthCallbackScreen() {
           </>
         ) : (
           <>
-            <ActivityIndicator size="large" color="#2444C8" />
+            <ActivityIndicator size="large" color={colors.blue} />
             <Text style={styles.texto}>A confirmar o seu email…</Text>
           </>
         )}
@@ -48,11 +49,18 @@ export default function AuthCallbackScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#EDF0F2' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  texto: { marginTop: 16, color: '#12163A', fontSize: 16, fontWeight: '600' },
-  erroTitulo: { color: '#12163A', fontSize: 20, fontWeight: '900', marginBottom: 8 },
-  erroTexto: { color: '#5B6472', fontSize: 14, textAlign: 'center' },
-  btn: { backgroundColor: '#2444C8', borderRadius: 4, paddingVertical: 14, paddingHorizontal: 32, marginTop: 24 },
-  btnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15, letterSpacing: 1 },
+  texto: { marginTop: 16, color: colors.ink, fontSize: 15, fontWeight: '700' },
+  erroTitulo: { color: colors.ink, fontSize: 20, fontWeight: '900', marginBottom: 8 },
+  erroTexto: { color: colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
+  btn: {
+    minHeight: 48,
+    justifyContent: 'center',
+    backgroundColor: colors.yellow,
+    borderRadius: radius.md,
+    paddingHorizontal: 32,
+    marginTop: 24,
+  },
+  btnText: { color: colors.navy, fontWeight: '900', fontSize: 14 },
 })

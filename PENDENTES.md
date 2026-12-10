@@ -6,6 +6,12 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 10 Dez 2026 — visual v2 em todos os ecrãs da app Cliente
+
+- Feito: os 18 ecrãs secundários (pesquisar, categorias, pedido novo, a procurar, proposta de preço, mestre a caminho, confirmar, disputa, avaliar, suporte, chat, suporte-chat, ajuda-bot, reportar mestre, scan QR, termos, auth callback) passaram ao visual renovado (ScreenHeader, cartões brancos, cores do tema). A lógica não mudou.
+- Já no site (buedemestres.vercel.app/apps/cliente-v2). Na Play Store só chega com novo build do Cliente (o build 9 em teste fechado ainda tem o visual antigo).
+- Não testado com sessão iniciada: estados com dados reais (proposta de preço com orçamento, modais de contra-proposta/pagamento, mestre a caminho com mapa e ETA, a procurar com mestre aceite) e abrir serviço via /pedido/novo?servico=id. Vistos só no browser sem login.
+
 ## Actualização 10 Dez 2026 — pesquisa na app Cliente
 
 - O ecrã **Pesquisar** da cliente-v2 passou a procurar categorias e serviços do catálogo (commit `dc00441`). Não se pesquisa mestres por nome (decisão do Afonso).

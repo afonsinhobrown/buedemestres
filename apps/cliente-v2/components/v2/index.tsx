@@ -1,5 +1,6 @@
 import {
   Image,
+  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -8,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { router, usePathname } from 'expo-router'
+import type { ReactNode } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, initials, radius, shadows, spacing } from '@/lib/theme'
 
@@ -183,6 +185,63 @@ export function SectionHeader({
   )
 }
 
+// Cabeçalho dos ecrãs secundários: voltar, título e (opcional) acção à direita.
+export function ScreenHeader({
+  title,
+  subtitle,
+  onBack,
+  right,
+}: {
+  title: string
+  subtitle?: string
+  onBack?: () => void
+  right?: ReactNode
+}) {
+  const voltar = onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))
+  return (
+    <View style={styles.screenHeader}>
+      <IconButton icon="←" label="Voltar" onPress={voltar} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.screenTitle} numberOfLines={1}>{title}</Text>
+        {subtitle ? <Text style={styles.screenSubtitle} numberOfLines={2}>{subtitle}</Text> : null}
+      </View>
+      {right ?? null}
+    </View>
+  )
+}
+
+// Ecrã de resultado (sucesso, disputa registada, etc.): cartão central com ícone.
+export function StatusScreen({
+  icon,
+  tone = 'green',
+  title,
+  text,
+  children,
+}: {
+  icon: string
+  tone?: 'green' | 'blue' | 'yellow' | 'red'
+  title: string
+  text?: string
+  children?: ReactNode
+}) {
+  const bg =
+    tone === 'green' ? colors.greenSoft : tone === 'blue' ? colors.soft : tone === 'yellow' ? '#FFF4CC' : colors.redSoft
+  return (
+    <SafeAreaView style={styles.statusSafe}>
+      <View style={styles.statusWrap}>
+        <View style={styles.statusCard}>
+          <View style={[styles.statusIcon, { backgroundColor: bg }]}>
+            <Text style={{ fontSize: 30 }}>{icon}</Text>
+          </View>
+          <Text style={styles.statusTitle}>{title}</Text>
+          {text ? <Text style={styles.statusText}>{text}</Text> : null}
+          <View style={styles.statusActions}>{children}</View>
+        </View>
+      </View>
+    </SafeAreaView>
+  )
+}
+
 export function Stat({
   label,
   value,
@@ -347,6 +406,38 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 17, fontWeight: '900', color: colors.ink },
   sectionAction: { fontSize: 12, fontWeight: '800', color: colors.blue },
+  statusSafe: { flex: 1, backgroundColor: colors.paper },
+  statusWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18 },
+  statusCard: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    padding: 24,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  statusIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  statusTitle: { fontSize: 20, fontWeight: '900', color: colors.ink, textAlign: 'center', marginBottom: 6 },
+  statusText: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19 },
+  statusActions: { alignSelf: 'stretch', marginTop: 18, gap: 10 },
+  screenHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 18,
+  },
+  screenTitle: { fontSize: 20, fontWeight: '900', color: colors.ink, letterSpacing: -0.4 },
+  screenSubtitle: { fontSize: 11, fontWeight: '600', color: colors.muted, marginTop: 2 },
   stat: {
     flex: 1,
     minWidth: 0,

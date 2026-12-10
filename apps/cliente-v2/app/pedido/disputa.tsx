@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState } from 'react'
 
 import { apiFetch } from '@/lib/api'
+import { Button, ScreenHeader, StatusScreen } from '@/components/v2'
+import { colors, radius } from '@/lib/theme'
 
 const MOTIVOS = [
   'O trabalho não ficou como combinado',
@@ -54,32 +56,30 @@ export default function DisputaScreen() {
 
   if (ticket) {
     return (
-      <View style={styles.successContainer}>
-        <Text style={styles.successIcon}>🛡️</Text>
-        <Text style={styles.successTitle}>Disputa registada</Text>
-        <Text style={styles.successDesc}>
-          O pagamento ficou retido enquanto a equipa de apoio analisa o caso. Vais receber novidades pelo sistema.
-        </Text>
+      <StatusScreen
+        icon="🛡️"
+        tone="blue"
+        title="Disputa registada"
+        text="O pagamento ficou retido enquanto a equipa de apoio analisa o caso. Vais receber novidades pelo sistema."
+      >
         <View style={styles.ticketBox}>
           <Text style={styles.ticketLabel}>REFERÊNCIA DO TICKET</Text>
           <Text style={styles.ticketValue}>#{ticket}</Text>
         </View>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/pedidos')}>
-          <Text style={styles.btnText}>Ver Meus Pedidos</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnSkip} onPress={() => router.replace('/')}>
-          <Text style={styles.btnSkipText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-      </View>
+        <Button label="Ver os meus pedidos" onPress={() => router.replace('/pedidos')} />
+        <Button label="Voltar ao início" variant="ghost" onPress={() => router.replace('/')} />
+      </StatusScreen>
     )
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Tive um problema</Text>
-        <Text style={styles.headerSub}>
-          O valor continua retido até a situação ser resolvida pela equipa de apoio.
+    <SafeAreaView style={styles.safeArea}>
+    <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenHeader title="Tive um problema" />
+      <View style={styles.notice}>
+        <Text style={styles.noticeText}>
+          🔒 O valor continua retido até a situação ser resolvida pela equipa de apoio.
         </Text>
       </View>
 
@@ -104,7 +104,7 @@ export default function DisputaScreen() {
         multiline
         numberOfLines={5}
         placeholder="Explica o que correu mal para a equipa poder mediar..."
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={colors.muted}
         value={detalhes}
         onChangeText={setDetalhes}
         maxLength={1000}
@@ -114,51 +114,80 @@ export default function DisputaScreen() {
         style={[styles.btnDanger, isSubmitting && { opacity: 0.6 }]}
         onPress={handleSubmeter}
         disabled={isSubmitting}
+        activeOpacity={0.85}
       >
-        {isSubmitting ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.btnDangerText}>Abrir Disputa e Reter Pagamento</Text>
-        )}
+        <Text style={styles.btnDangerText}>
+          {isSubmitting ? 'A abrir disputa…' : 'Abrir disputa e reter pagamento'}
+        </Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.btnSkip} onPress={() => router.back()}>
         <Text style={styles.btnSkipText}>Cancelar</Text>
       </TouchableOpacity>
     </ScrollView>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAPEL },
-  content: { paddingBottom: 40 },
-  header: { backgroundColor: TINTA, paddingTop: 56, paddingBottom: 24, paddingHorizontal: 20, marginBottom: 20 },
-  headerTitle: { color: PAPEL, fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginBottom: 6 },
-  headerSub: { color: AMARELO, fontSize: 13, fontWeight: '600', lineHeight: 18 },
-  label: { fontSize: 14, fontWeight: '800', color: TINTA, marginHorizontal: 20, marginBottom: 10 },
-  motivoItem: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, backgroundColor: '#fff', padding: 12, borderRadius: 8, marginBottom: 8, borderWidth: 1.5, borderColor: '#E5E7EB' },
-  motivoItemActive: { backgroundColor: '#FEF2F2', borderColor: '#EF4444' },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#9CA3AF', justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  radioActive: { borderColor: '#EF4444' },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#EF4444' },
-  motivoText: { fontSize: 13, color: '#374151', fontWeight: '700', flex: 1 },
-  motivoTextActive: { color: '#991B1B', fontWeight: '900' },
-  textarea: { marginHorizontal: 20, backgroundColor: '#fff', borderRadius: 8, borderWidth: 1.5, borderColor: '#D1D5DB', padding: 12, fontSize: 14, color: TINTA, minHeight: 120, textAlignVertical: 'top' },
-  btnDanger: { marginHorizontal: 20, marginTop: 22, backgroundColor: '#DC2626', borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: '#991B1B' },
-  btnDangerText: { color: '#fff', fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.5 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { padding: 18, paddingBottom: 32 },
+  notice: { padding: 14, borderRadius: radius.lg, backgroundColor: colors.soft, marginBottom: 16 },
+  noticeText: { color: colors.blue, fontSize: 12, fontWeight: '700', lineHeight: 17 },
+  label: { fontSize: 13, fontWeight: '900', color: colors.ink, marginBottom: 8 },
+  motivoItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: radius.md,
+    marginBottom: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  motivoItemActive: { backgroundColor: colors.redSoft, borderColor: colors.red },
+  radio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.line,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  radioActive: { borderColor: colors.red },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.red },
+  motivoText: { fontSize: 13, color: colors.ink, fontWeight: '700', flex: 1 },
+  motivoTextActive: { color: colors.red, fontWeight: '900' },
+  textarea: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 12,
+    fontSize: 14,
+    color: colors.ink,
+    minHeight: 120,
+    textAlignVertical: 'top',
+  },
+  btnDanger: {
+    marginTop: 20,
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.red,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnDangerText: { color: colors.white, fontWeight: '900', fontSize: 14 },
   btnSkip: { paddingVertical: 14, alignItems: 'center' },
-  btnSkipText: { color: '#6B7280', fontWeight: '700', fontSize: 14 },
-  successContainer: { flex: 1, backgroundColor: '#0F2D1A', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  successIcon: { fontSize: 64, marginBottom: 16 },
-  successTitle: { fontSize: 26, fontWeight: '900', color: PAPEL, textAlign: 'center', marginBottom: 12 },
-  successDesc: { fontSize: 14, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 22, marginBottom: 24 },
-  ticketBox: { backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 10, padding: 18, alignItems: 'center', marginBottom: 28, width: '100%', borderWidth: 1, borderColor: '#F2C94C' },
-  ticketLabel: { color: '#F2C94C', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
-  ticketValue: { color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 },
-  btnPrimary: { width: '100%', backgroundColor: AMARELO, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: '#fff', marginBottom: 14 },
-  btnText: { color: TINTA, fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 1 },
+  btnSkipText: { color: colors.muted, fontWeight: '700', fontSize: 13 },
+  ticketBox: {
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.paper,
+  },
+  ticketLabel: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  ticketValue: { color: colors.ink, fontSize: 26, fontWeight: '900', marginTop: 4 },
 })

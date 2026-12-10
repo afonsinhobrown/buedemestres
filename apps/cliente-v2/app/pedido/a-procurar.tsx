@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Image, ScrollView, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, Animated, ScrollView, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/lib/useAuthStore'
 import { mostrarAlerta } from '@/lib/alerts'
+import { Avatar, Button, ScreenHeader, StatusScreen } from '@/components/v2'
+import { colors, formatMoney, radius, shadows } from '@/lib/theme'
 
 const RONDAS = [
   { ronda: 1, raioKm: 5, label: 'A procurar a 5 km...' },
@@ -405,310 +407,265 @@ export default function AProcurarMestreScreen() {
 
   if (aceite) {
     return (
-      <ScrollView contentContainerStyle={[styles.container, { backgroundColor: '#0F2D1A', flexGrow: 1 }]}>
-        <Text style={{ fontSize: 60, marginBottom: 16 }}>🎉</Text>
-        <Text style={{ fontSize: 28, fontWeight: '900', color: '#F5F0E8', textAlign: 'center', marginBottom: 10 }}>
-          Mestre Encontrado!
-        </Text>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: '#F2C94C', textAlign: 'center', marginBottom: 8 }}>
-          {mestreDados.nome}
-        </Text>
-        <Text style={{ fontSize: 14, color: '#E2E8F0', textAlign: 'center', marginBottom: 24, paddingHorizontal: 16, lineHeight: 22 }}>
-          ⭐ {mestreDados.nota} · O profissional aceitou atender o seu pedido e está a analisar o problema para propor o valor no sistema.
-        </Text>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.inner}>
+            <View style={styles.heroCard}>
+              <View style={[styles.heroIcon, { backgroundColor: colors.greenSoft }]}>
+                <Text style={{ fontSize: 30 }}>🎉</Text>
+              </View>
+              <Text style={styles.heroTitle}>Mestre encontrado!</Text>
+              <Text style={styles.heroName}>{mestreDados.nome}</Text>
+              <Text style={styles.heroText}>
+                ⭐ {mestreDados.nota} · O mestre aceitou o teu pedido e está a analisar o problema para propor o valor.
+              </Text>
+            </View>
 
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: 16, marginBottom: 28, width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' }}>
-          <Text style={{ color: '#4ADE80', fontWeight: 'bold', fontSize: 13, marginBottom: 4 }}>
-            🔒 Regra de Segurança Bué de Mestres
-          </Text>
-          <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, lineHeight: 18 }}>
-            O mestre só inicia a deslocação após o acordo do preço e confirmação do pagamento retido (Escrow).
-          </Text>
-        </View>
+            <View style={styles.infoBox}>
+              <Text style={styles.infoTitle}>🔒 Regra de segurança Bué de Mestres</Text>
+              <Text style={styles.infoText}>
+                O mestre só inicia a deslocação após o acordo do preço e a confirmação do pagamento retido (escrow).
+              </Text>
+            </View>
 
-        {totalInfo && (
-          <View style={{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: 14, marginBottom: 20, width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' }}>
-            <Text style={{ color: '#F2C94C', fontWeight: '900', fontSize: 11, letterSpacing: 1, marginBottom: 8 }}>TOTAL DO PEDIDO</Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>Serviço · {totalInfo.fault_label}</Text>
-              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>Deslocação</Text>
-              <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')}</Text>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)', paddingTop: 8 }}>
-              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '900' }}>Total</Text>
-              <Text style={{ color: '#4ADE80', fontSize: 15, fontWeight: '900' }}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
-            </View>
+            {totalInfo && (
+              <View style={styles.card}>
+                <Text style={styles.cardEyebrow}>TOTAL DO PEDIDO</Text>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Serviço · {totalInfo.fault_label}</Text>
+                  <Text style={styles.totalValue}>{formatMoney(totalInfo.service_amount)}</Text>
+                </View>
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Deslocação</Text>
+                  <Text style={styles.totalValue}>{formatMoney(totalInfo.travel_amount)}</Text>
+                </View>
+                <View style={[styles.totalRow, styles.totalRowFinal]}>
+                  <Text style={styles.totalFinalLabel}>Total</Text>
+                  <Text style={styles.totalFinalValue}>{formatMoney(totalInfo.total_amount)}</Text>
+                </View>
+              </View>
+            )}
+
+            {temProposta ? (
+              <Button
+                label="Ver orçamento e negociar"
+                onPress={() => router.replace({
+                  pathname: '/pedido/proposta-preco',
+                  params: {
+                    jobId: requestId || '',
+                    mestreNome: mestreDados.nome,
+                    categoriaEmoji: '🔧'
+                  }
+                })}
+              />
+            ) : (
+              <View style={styles.waiting}>
+                <ActivityIndicator color={colors.blue} />
+                <Text style={styles.waitingText}>Mestre aceitou! A aguardar o orçamento...</Text>
+              </View>
+            )}
           </View>
-        )}
-
-        {temProposta ? (
-          <TouchableOpacity 
-            style={[styles.btnPrimary, { backgroundColor: '#F2C94C', borderColor: '#F2C94C', width: '100%' }]} 
-            onPress={() => router.replace({
-              pathname: '/pedido/proposta-preco',
-              params: {
-                jobId: requestId || '',
-                mestreNome: mestreDados.nome,
-                categoriaEmoji: '🔧'
-              }
-            })}
-          >
-            <Text style={[styles.btnText, { color: '#1A1A2E' }]}>VER ORÇAMENTO & NEGOCIAR →</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: '100%', alignItems: 'center' }}>
-            <ActivityIndicator color="#F2C94C" />
-            <Text style={{ color: '#E2E8F0', fontSize: 13, fontWeight: '700', marginTop: 10, textAlign: 'center' }}>
-              Mestre aceitou! A aguardar o orçamento...
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
     )
   }
 
   if (erro) {
     return (
-      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]}>
-        <Text style={styles.esgotadoIcon}>⚠️</Text>
-        <Text style={styles.esgotadoTitle}>Não foi possível criar o pedido</Text>
-        <Text style={styles.esgotadoDesc}>{erro}</Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/')}>
-          <Text style={styles.btnText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnOutline} onPress={() => router.replace('/pedidos')}>
-          <Text style={styles.btnOutlineText}>Ver e cancelar os meus pedidos</Text>
-        </TouchableOpacity>
-      </ScrollView>
+      <StatusScreen icon="⚠️" tone="red" title="Não foi possível criar o pedido" text={erro}>
+        <Button label="Voltar ao início" onPress={() => router.replace('/')} />
+        <Button label="Ver e cancelar os meus pedidos" variant="ghost" onPress={() => router.replace('/pedidos')} />
+      </StatusScreen>
     )
   }
 
   if (expirado) {
     return (
-      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]}>
-        <Text style={styles.esgotadoIcon}>⌛</Text>
-        <Text style={styles.esgotadoTitle}>Negociação expirada</Text>
-        <Text style={styles.esgotadoDesc}>
-          O prazo para responder ao orçamento terminou e o pedido foi reaberto para outros mestres.
-        </Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/')}>
-          <Text style={styles.btnText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnOutline} onPress={handleCancelarPedido}>
-          <Text style={styles.btnOutlineText}>Cancelar pedido</Text>
-        </TouchableOpacity>
-      </ScrollView>
+      <StatusScreen
+        icon="⌛"
+        tone="yellow"
+        title="Negociação expirada"
+        text="O prazo para responder ao orçamento terminou e o pedido foi reaberto para outros mestres."
+      >
+        <Button label="Voltar ao início" onPress={() => router.replace('/')} />
+        <Button label="Cancelar pedido" variant="ghost" onPress={handleCancelarPedido} />
+      </StatusScreen>
     )
   }
 
   if (esgotado) {
     return (
-      <ScrollView contentContainerStyle={[styles.container, { flexGrow: 1 }]}>
-        <Text style={styles.esgotadoIcon}>😔</Text>
-        <Text style={styles.esgotadoTitle}>Nenhum mestre disponível</Text>
-        <Text style={styles.esgotadoDesc}>
-          Não encontrámos nenhum {params.categoriaNome} disponível na tua zona neste momento.
-        </Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/')}>
-          <Text style={styles.btnText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnOutline} onPress={handleCancelarPedido}>
-          <Text style={styles.btnOutlineText}>Cancelar pedido</Text>
-        </TouchableOpacity>
-      </ScrollView>
+      <StatusScreen
+        icon="😔"
+        tone="yellow"
+        title="Nenhum mestre disponível"
+        text={`Não encontrámos nenhum ${params.categoriaNome} disponível na tua zona neste momento.`}
+      >
+        <Button label="Voltar ao início" onPress={() => router.replace('/')} />
+        <Button label="Cancelar pedido" variant="ghost" onPress={handleCancelarPedido} />
+      </StatusScreen>
     )
   }
 
   return (
-    <ScrollView style={styles.mainScroll} contentContainerStyle={styles.scrollContent}>
-      {/* Barra de Topo com Foto e Nome do Usuário */}
-      <View style={styles.topProfileBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-          <Text style={styles.backButtonText}>←</Text>
-        </TouchableOpacity>
-        <View style={styles.userProfileBadge}>
-          <Image
-            source={{ uri: profile?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}
-            style={styles.userAvatar}
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.inner}>
+          <ScreenHeader
+            title="A procurar mestre"
+            subtitle={params.categoriaNome}
+            right={<Avatar uri={profile?.avatar_url} name={profile?.full_name} size={42} />}
           />
-          <View>
-            <Text style={styles.userName} numberOfLines={1}>{profile?.full_name || 'Cliente 1'}</Text>
-            <Text style={styles.userRole}>👤 Cliente</Text>
+
+          <View style={styles.radarCard}>
+            {/* Animação de radar */}
+            <View style={styles.radarContainer}>
+              <Animated.View style={[styles.radarOuter, { transform: [{ scale: pulseAnim }] }]} />
+              <Animated.View style={[styles.radarMid, { transform: [{ scale: pulseAnim }], opacity: 0.6 }]} />
+              <View style={styles.radarCenter}>
+                <Text style={styles.radarEmoji}>📍</Text>
+              </View>
+            </View>
+
+            {params.referencia ? (
+              <View style={styles.addressPill}>
+                <Text style={styles.addressText} numberOfLines={2}>
+                  🛣️ {params.referencia}
+                </Text>
+              </View>
+            ) : null}
+
+            {onlineCount !== null && (
+              <View style={[styles.onlinePill, { backgroundColor: onlineCount > 0 ? colors.greenSoft : '#FFF4CC' }]}>
+                <Text style={[styles.onlineText, { color: onlineCount > 0 ? colors.green : '#8A5A00' }]}>
+                  {onlineCount > 0 ? `🟢 ${onlineCount} mestre(s) online nesta especialidade` : '⏳ A aguardar resposta dos mestres...'}
+                </Text>
+              </View>
+            )}
           </View>
-        </View>
-      </View>
 
-      {/* Animação de radar */}
-      <View style={styles.radarContainer}>
-        <Animated.View style={[styles.radarOuter, { transform: [{ scale: pulseAnim }] }]} />
-        <Animated.View style={[styles.radarMid, { transform: [{ scale: pulseAnim }], opacity: 0.6 }]} />
-        <View style={styles.radarCenter}>
-          <Text style={styles.radarEmoji}>📍</Text>
-        </View>
-      </View>
+          {totalInfo && (
+            <View style={styles.card}>
+              <Text style={styles.cardEyebrow}>VALOR PREVISTO · SERVIÇO + DESLOCAÇÃO</Text>
+              <Text style={styles.totalLabel}>
+                {totalInfo.fault_label}: {formatMoney(totalInfo.service_amount)} + deslocação {formatMoney(totalInfo.travel_amount)} ={' '}
+                <Text style={{ color: colors.green, fontWeight: '900' }}>{formatMoney(totalInfo.total_amount)}</Text>
+              </Text>
+            </View>
+          )}
 
-      <Text style={styles.titulo}>A procurar mestre</Text>
-      <Text style={styles.subtitulo}>{params.categoriaNome}</Text>
-
-      {params.referencia ? (
-        <View style={styles.addressPill}>
-          <Text style={styles.addressText} numberOfLines={2}>
-            🛣️ {params.referencia}
-          </Text>
-        </View>
-      ) : null}
-
-      {totalInfo && (
-        <View style={{ width: '100%', backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 10, padding: 12, marginBottom: 20, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }}>
-          <Text style={{ color: '#F2C94C', fontWeight: '800', fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>VALOR PREVISTO · SERVIÇO + DESLOCAÇÃO</Text>
-          <Text style={{ color: '#E2E8F0', fontSize: 12, lineHeight: 18 }}>
-            {totalInfo.fault_label}: MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')} + deslocação MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')} = {' '}
-            <Text style={{ color: '#4ADE80', fontWeight: '900' }}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
-          </Text>
-        </View>
-      )}
-
-      {onlineCount !== null && (
-        <View style={{ backgroundColor: onlineCount > 0 ? 'rgba(74, 222, 128, 0.15)' : 'rgba(242, 201, 76, 0.15)', paddingHorizontal: 14, paddingVertical: 6, borderRadius: 16, marginBottom: 24, borderWidth: 1, borderColor: onlineCount > 0 ? 'rgba(74, 222, 128, 0.3)' : 'rgba(242, 201, 76, 0.3)' }}>
-          <Text style={{ color: onlineCount > 0 ? '#4ADE80' : '#F2C94C', fontSize: 13, fontWeight: '700' }}>
-            {onlineCount > 0 ? `🟢 ${onlineCount} mestre(s) online nesta especialidade` : '⏳ A aguardar resposta dos mestres...'}
-          </Text>
-        </View>
-      )}
-
-      {/* Indicador de ronda */}
-      <View style={styles.rondasContainer}>
-        {RONDAS.map((r, i) => (
-          <View key={r.ronda} style={styles.rondaRow}>
-            <View style={[
-              styles.rondaDot,
-              i < rondaAtual && styles.rondaDotDone,
-              i === rondaAtual && styles.rondaDotActive,
-            ]} />
-            <Text style={[
-              styles.rondaLabel,
-              i === rondaAtual && styles.rondaLabelActive,
-              i < rondaAtual && styles.rondaLabelDone,
-            ]}>
-              {r.label}
-            </Text>
-            {i < rondaAtual && <Text style={styles.rondaCheck}>✓</Text>}
+          {/* Indicador de ronda */}
+          <View style={styles.card}>
+            {RONDAS.map((r, i) => (
+              <View key={r.ronda} style={styles.rondaRow}>
+                <View style={[
+                  styles.rondaDot,
+                  i < rondaAtual && styles.rondaDotDone,
+                  i === rondaAtual && styles.rondaDotActive,
+                ]} />
+                <Text style={[
+                  styles.rondaLabel,
+                  i === rondaAtual && styles.rondaLabelActive,
+                  i < rondaAtual && styles.rondaLabelDone,
+                ]}>
+                  {r.label}
+                </Text>
+                {i < rondaAtual && <Text style={styles.rondaCheck}>✓</Text>}
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
 
-      <Text style={styles.hint}>
-        Assim que um mestre aceitar, verás o nome, a foto e o tempo estimado de chegada.
-      </Text>
+          <Text style={styles.hint}>
+            Assim que um mestre aceitar, verás o nome, a foto e o tempo estimado de chegada.
+          </Text>
 
-      <TouchableOpacity
-        style={styles.btnCancel}
-        onPress={handleCancelarPedido}
-      >
-        <Text style={styles.btnCancelText}>Cancelar pedido</Text>
-      </TouchableOpacity>
-    </ScrollView>
+          <Button label="Cancelar pedido" variant="ghost" onPress={handleCancelarPedido} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-const ZINCO = '#6B7280'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: TINTA, alignItems: 'center', justifyContent: 'center', padding: 24, paddingTop: 48 },
-  mainScroll: { flex: 1, backgroundColor: TINTA },
-  scrollContent: { flexGrow: 1, alignItems: 'center', padding: 24, paddingTop: 48, paddingBottom: 32 },
-  topProfileBar: {
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  backButton: {
-    padding: 8,
-  },
-  backButtonText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  userProfileBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 24,
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { flexGrow: 1, padding: 18, paddingBottom: 32 },
+  inner: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  card: {
+    padding: 16,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    gap: 8,
+    borderColor: colors.line,
   },
-  userAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: AMARELO,
-    borderWidth: 1.5,
-    borderColor: '#fff',
+  cardEyebrow: { color: colors.muted, fontWeight: '900', fontSize: 10, letterSpacing: 0.8, marginBottom: 8 },
+  heroCard: {
+    alignItems: 'center',
+    padding: 22,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
-  userName: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '800',
-    maxWidth: 120,
+  heroIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
-  userRole: {
-    color: AMARELO,
-    fontSize: 10,
-    fontWeight: '700',
+  heroTitle: { fontSize: 20, fontWeight: '900', color: colors.ink },
+  heroName: { fontSize: 16, fontWeight: '900', color: colors.blue, marginTop: 4 },
+  heroText: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19, marginTop: 6 },
+  infoBox: { padding: 14, marginBottom: 12, borderRadius: radius.lg, backgroundColor: colors.greenSoft },
+  infoTitle: { color: colors.green, fontWeight: '900', fontSize: 12, marginBottom: 3 },
+  infoText: { color: colors.ink, fontSize: 12, lineHeight: 17 },
+  totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, marginBottom: 6 },
+  totalRowFinal: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, marginTop: 2, marginBottom: 0 },
+  totalLabel: { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
+  totalValue: { color: colors.ink, fontSize: 12, fontWeight: '800' },
+  totalFinalLabel: { color: colors.ink, fontSize: 14, fontWeight: '900' },
+  totalFinalValue: { color: colors.green, fontSize: 15, fontWeight: '900' },
+  waiting: { alignItems: 'center', paddingVertical: 14 },
+  waitingText: { color: colors.muted, fontSize: 13, fontWeight: '700', marginTop: 10, textAlign: 'center' },
+  radarCard: {
+    alignItems: 'center',
+    padding: 20,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
+  radarContainer: { width: 170, height: 170, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  radarOuter: { position: 'absolute', width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(36,68,200,0.06)', borderWidth: 1, borderColor: 'rgba(36,68,200,0.12)' },
+  radarMid: { position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: 'rgba(36,68,200,0.1)', borderWidth: 1, borderColor: 'rgba(36,68,200,0.2)' },
+  radarCenter: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
+  radarEmoji: { fontSize: 26 },
   addressPill: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    marginBottom: 24,
-    maxWidth: '90%',
+    borderRadius: radius.pill,
+    backgroundColor: colors.paper,
+    marginBottom: 10,
+    maxWidth: '100%',
   },
-  addressText: {
-    color: '#E2E8F0',
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  radarContainer: { width: 180, height: 180, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
-  radarOuter: { position: 'absolute', width: 180, height: 180, borderRadius: 90, backgroundColor: 'rgba(242,201,76,0.08)', borderWidth: 1, borderColor: 'rgba(242,201,76,0.15)' },
-  radarMid: { position: 'absolute', width: 120, height: 120, borderRadius: 60, backgroundColor: 'rgba(242,201,76,0.12)', borderWidth: 1, borderColor: 'rgba(242,201,76,0.25)' },
-  radarCenter: { width: 64, height: 64, borderRadius: 32, backgroundColor: AMARELO, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' },
-  radarEmoji: { fontSize: 28 },
-  titulo: { fontSize: 26, fontWeight: '900', color: PAPEL, textAlign: 'center', letterSpacing: -0.5, marginBottom: 6 },
-  subtitulo: { fontSize: 16, color: AMARELO, fontWeight: '700', marginBottom: 40 },
-  rondasContainer: { width: '100%', gap: 16, marginBottom: 32 },
-  rondaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rondaDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.15)' },
-  rondaDotActive: { backgroundColor: AMARELO, width: 12, height: 12, borderRadius: 6 },
-  rondaDotDone: { backgroundColor: '#4ADE80' },
-  rondaLabel: { flex: 1, color: 'rgba(255,255,255,0.35)', fontSize: 14 },
-  rondaLabelActive: { color: PAPEL, fontWeight: '700' },
-  rondaLabelDone: { color: 'rgba(255,255,255,0.55)', textDecorationLine: 'line-through' },
-  rondaCheck: { color: '#4ADE80', fontWeight: '900', fontSize: 14 },
-  hint: { fontSize: 13, color: 'rgba(255,255,255,0.45)', textAlign: 'center', lineHeight: 20, marginBottom: 40 },
-  btnCancel: { paddingVertical: 14, paddingHorizontal: 32, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)' },
-  btnCancelText: { color: 'rgba(255,255,255,0.5)', fontWeight: '600', fontSize: 14 },
-  // Ecrã esgotado
-  esgotadoIcon: { fontSize: 56, marginBottom: 16 },
-  esgotadoTitle: { fontSize: 22, fontWeight: '900', color: PAPEL, textAlign: 'center', marginBottom: 12 },
-  esgotadoDesc: { fontSize: 14, color: 'rgba(255,255,255,0.55)', textAlign: 'center', lineHeight: 22, marginBottom: 40 },
-  btnPrimary: { width: '100%', backgroundColor: AMARELO, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: '#fff', marginBottom: 12 },
-  btnText: { color: TINTA, fontWeight: '900', fontSize: 14, textTransform: 'uppercase', letterSpacing: 1 },
-  btnOutline: { width: '100%', paddingVertical: 16, borderRadius: 6, borderWidth: 2, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center' },
-  btnOutlineText: { color: PAPEL, fontWeight: '700', fontSize: 14 },
+  addressText: { color: colors.ink, fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  onlinePill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill },
+  onlineText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  rondaRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7 },
+  rondaDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.line },
+  rondaDotActive: { backgroundColor: colors.yellow, width: 12, height: 12, borderRadius: 6 },
+  rondaDotDone: { backgroundColor: colors.green },
+  rondaLabel: { flex: 1, color: colors.muted, fontSize: 13 },
+  rondaLabelActive: { color: colors.ink, fontWeight: '900' },
+  rondaLabelDone: { color: colors.muted, textDecorationLine: 'line-through' },
+  rondaCheck: { color: colors.green, fontWeight: '900', fontSize: 14 },
+  hint: { fontSize: 12, color: colors.muted, textAlign: 'center', lineHeight: 18, marginVertical: 14 },
 })

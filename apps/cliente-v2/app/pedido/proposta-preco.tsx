@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, Modal, ActivityIndicator, ScrollView, Linking, Platform } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, Modal, ActivityIndicator, ScrollView, Linking, Platform, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState, useEffect, useRef } from 'react'
@@ -7,6 +7,8 @@ import { useAuthStore } from '../../lib/useAuthStore'
 import { loadSandboxSettings } from '../../lib/sandbox'
 import { apiFetch } from '../../lib/api'
 import { PaySuiteModal } from '../../components/PaySuiteModal'
+import { Button, ScreenHeader, StatusScreen } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 export default function PropostaPrecoScreen() {
   const params = useLocalSearchParams<{
@@ -583,23 +585,20 @@ export default function PropostaPrecoScreen() {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#1A1A2E" />
+        <ActivityIndicator size="large" color={colors.blue} />
       </View>
     )
   }
 
   if (pagamentoFeito) {
     return (
-      <View style={styles.successContainer}>
-        <Text style={styles.successIcon}>🔒</Text>
-        <Text style={styles.successTitle}>{mensagemSucesso}</Text>
-        <Text style={styles.successDesc}>{subSucesso}</Text>
+      <StatusScreen icon="🔒" title={mensagemSucesso} text={subSucesso}>
         <View style={styles.successCard}>
-          <Text style={styles.successCardLabel}>✓ Mestre Notificado em Tempo Real</Text>
+          <Text style={styles.successCardLabel}>✓ Mestre notificado em tempo real</Text>
           <Text style={styles.successCardSub}>O valor acordado foi processado na plataforma sem contacto telefónico.</Text>
         </View>
-        <TouchableOpacity
-          style={styles.btnPrimary}
+        <Button
+          label={mensagemSucesso.includes('Diagnóstico') ? 'Concluir pedido' : 'Acompanhar mestre no mapa'}
           onPress={() => {
             if (mensagemSucesso.includes('Diagnóstico')) {
               router.push({ pathname: '/pedido/confirmar', params: { jobId: params.jobId } })
@@ -607,35 +606,32 @@ export default function PropostaPrecoScreen() {
               router.push({ pathname: '/pedido/mestre-a-caminho', params: { jobId: params.jobId } })
             }
           }}
-        >
-          <Text style={styles.btnText}>
-            {mensagemSucesso.includes('Diagnóstico') ? 'Concluir Pedido →' : 'Acompanhar Mestre no Mapa →'}
-          </Text>
-        </TouchableOpacity>
-      </View>
+        />
+      </StatusScreen>
     )
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.canGoBack() ? router.back() : router.push('/')} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Orçamento do Mestre</Text>
-        <Text style={styles.headerSub}>
-          {params.categoriaEmoji ?? '🔧'} {params.mestreNome ?? 'Mestre Pro'} · Negociação no Sistema
-        </Text>
-        <TouchableOpacity
-          style={styles.headerChatBtn}
-          onPress={() => router.push({ pathname: '/chat', params: { jobId: params.jobId } })}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.headerChatBtnText}>💬 Mensagens</Text>
-        </TouchableOpacity>
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+      <View style={styles.headerWrap}>
+        <ScreenHeader
+          title="Orçamento do mestre"
+          subtitle={`${params.categoriaEmoji ?? '🔧'} ${params.mestreNome ?? 'Mestre Pro'} · negociação no sistema`}
+          right={
+            <TouchableOpacity
+              style={styles.headerChatBtn}
+              onPress={() => router.push({ pathname: '/chat', params: { jobId: params.jobId } })}
+              activeOpacity={0.8}
+              accessibilityLabel="Mensagens"
+            >
+              <Text style={styles.headerChatBtnText}>💬 Chat</Text>
+            </TouchableOpacity>
+          }
+        />
       </View>
 
-      <ScrollView style={styles.scroll}>
+      <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 24 }}>
         {/* Tabela do Orçamento Detalhado */}
         <View style={styles.tabela}>
           <Text style={styles.tabelaLabel}>DETALHE DO ORÇAMENTO APRESENTADO</Text>
@@ -652,7 +648,7 @@ export default function PropostaPrecoScreen() {
         </View>
 
         {sandbox.active && totalReferencia && (
-          <Text style={{ color: '#92400E', fontSize: 11, lineHeight: 16, marginTop: 8, marginBottom: 8 }}>
+          <Text style={styles.sandboxNote}>
             Modo piloto: o valor cobrado é MT {Number(total).toLocaleString('pt-MZ')}. Referência do sistema — serviço MT {Number(totalReferencia.service_amount).toLocaleString('pt-MZ')} + deslocação MT {Number(totalReferencia.travel_amount).toLocaleString('pt-MZ')} = MT {Number(totalReferencia.total_amount).toLocaleString('pt-MZ')}.
           </Text>
         )}
@@ -686,9 +682,7 @@ export default function PropostaPrecoScreen() {
             <Text style={styles.negociacaoDesc}>
               A janela de negociação fechou sem acordo. O pedido foi reaberto para outros mestres.
             </Text>
-            <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/')}>
-              <Text style={styles.btnText}>Voltar ao Início</Text>
-            </TouchableOpacity>
+            <Button label="Voltar ao início" onPress={() => router.replace('/')} style={{ marginTop: 12 }} />
           </View>
         ) : aguardandoMestre ? (
           /* O cliente enviou uma contra-proposta: só o mestre pode aceitar/recusar */
@@ -716,37 +710,30 @@ export default function PropostaPrecoScreen() {
               Conclui o pagamento de MT {total.toLocaleString('pt-MZ')} na janela da PaySuite (e-Mola / M-Pesa / Cartão). Assim que for confirmado, o valor fica retido e o mestre é notificado.
             </Text>
             {pagamentoPendente.url && (
-              <TouchableOpacity
-                style={[styles.btnPrimary, { marginTop: 12 }]}
-                onPress={() => setPaySuiteModalVisivel(true)}
-              >
-                <Text style={styles.btnText}>Continuar no Pagamento PaySuite</Text>
-              </TouchableOpacity>
+              <Button label="Continuar no pagamento PaySuite" onPress={() => setPaySuiteModalVisivel(true)} style={{ marginTop: 12 }} />
             )}
-            <TouchableOpacity
-              style={[styles.btnPrimary, { marginTop: 12, backgroundColor: '#166534' }]}
+            <Button
+              label={verificandoPagamento ? 'A verificar pagamento...' : 'Já paguei — verificar agora'}
+              variant="dark"
               onPress={() => verificarPagamento(actualJobId || params.jobId)}
               disabled={verificandoPagamento}
-            >
-              <Text style={styles.btnText}>
-                {verificandoPagamento ? 'A verificar pagamento...' : 'Já paguei — Verificar agora'}
-              </Text>
-            </TouchableOpacity>
-            <Text style={{ color: '#78350F', fontSize: 12, marginTop: 10, textAlign: 'center' }}>
+              style={{ marginTop: 10 }}
+            />
+            <Text style={styles.negociacaoHint}>
               Se já pagaste e a confirmação não apareceu, toca em verificar. A confirmação chega automaticamente assim que a PaySuite responder.
             </Text>
             <TouchableOpacity
               style={{ marginTop: 12, alignItems: 'center' }}
               onPress={handleCancelarPagamentoPendente}
             >
-              <Text style={{ color: '#B45309', fontWeight: '800' }}>Cancelar / Escolher outro método</Text>
+              <Text style={styles.linkText}>Cancelar / escolher outro método</Text>
             </TouchableOpacity>
           </View>
         ) : (
           /* AS 3 OPÇÕES EXIGIDAS NO SISTEMA (só quando o mestre já propôs um valor) */
           <View style={styles.botoesContainer}>
             {tempoTurno && (
-              <Text style={[styles.turnoTempo, { textAlign: 'center', color: '#78350F' }]}>
+              <Text style={[styles.turnoTempo, { textAlign: 'center' }]}>
                 ⏱ Tens {tempoTurno} para responder
               </Text>
             )}
@@ -757,7 +744,7 @@ export default function PropostaPrecoScreen() {
               disabled={isSubmitting}
               activeOpacity={0.8}
             >
-              <Text style={styles.btnConcordoText}>✓ Concordo (MT {total.toLocaleString('pt-MZ')})</Text>
+              <Text style={styles.btnConcordoText}>✓ Concordo · MT {total.toLocaleString('pt-MZ')}</Text>
             </TouchableOpacity>
 
             {/* 2. ESTÁ PUXADO (Negociar / Pedir Desconto) */}
@@ -770,7 +757,7 @@ export default function PropostaPrecoScreen() {
               disabled={isSubmitting}
               activeOpacity={0.8}
             >
-              <Text style={styles.btnPuxadoText}>💬 Está Puxado (Pedir Desconto / Contra-oferta)</Text>
+              <Text style={styles.btnPuxadoText}>💬 Está puxado — fazer contra-proposta</Text>
             </TouchableOpacity>
 
             {/* 3. NÃO CONCORDO */}
@@ -780,7 +767,7 @@ export default function PropostaPrecoScreen() {
               disabled={isSubmitting}
               activeOpacity={0.8}
             >
-              <Text style={styles.btnNaoConcordoText}>✕ Não Concordo (Problema Diferente / Recusar)</Text>
+              <Text style={styles.btnNaoConcordoText}>✕ Não concordo — problema diferente ou recusar</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -824,7 +811,7 @@ export default function PropostaPrecoScreen() {
             <TextInput
               style={styles.inputNota}
               placeholder="Mensagem opcional para o mestre (ex: é o que tenho)"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.muted}
               value={contraNota}
               onChangeText={setContraNota}
             />
@@ -871,12 +858,12 @@ export default function PropostaPrecoScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity 
-              style={[styles.opcaoResolucaoCard, { borderColor: '#38BDF8', backgroundColor: '#F0F9FF' }]}
+              style={[styles.opcaoResolucaoCard, { backgroundColor: colors.soft }]}
               onPress={handlePedirReboque}
               activeOpacity={0.8}
             >
-              <Text style={[styles.opcaoResolucaoTitulo, { color: '#0369A1' }]}>🚜 2. O Carro Precisa de Oficina (Pedir Reboque)</Text>
-              <Text style={[styles.opcaoResolucaoTexto, { color: '#0C4A6E' }]}>
+              <Text style={[styles.opcaoResolucaoTitulo, { color: colors.blue }]}>🚜 2. O Carro Precisa de Oficina (Pedir Reboque)</Text>
+              <Text style={styles.opcaoResolucaoTexto}>
                 Chama um reboque para levar o veículo para a sua oficina de confiança.
               </Text>
             </TouchableOpacity>
@@ -889,10 +876,10 @@ export default function PropostaPrecoScreen() {
                 <Text style={styles.modalBtnCancelText}>Voltar</Text>
               </TouchableOpacity>
               <TouchableOpacity 
-                style={[styles.modalBtnCancel, { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5' }]} 
+                style={[styles.modalBtnCancel, { backgroundColor: colors.redSoft, borderColor: colors.redSoft }]} 
                 onPress={handleCancelarSemCustos}
               >
-                <Text style={{ color: '#B91C1C', fontWeight: 'bold' }}>Rejeitar e Sair</Text>
+                <Text style={{ color: colors.red, fontWeight: '900' }}>Rejeitar e sair</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -937,84 +924,209 @@ export default function PropostaPrecoScreen() {
         checkoutUrl={pagamentoPendente?.url || null}
         onClose={() => setPaySuiteModalVisivel(false)}
       />
-    </View>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-const ZINCO = '#6B7280'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAPEL },
+  container: { flex: 1, backgroundColor: colors.paper },
   scroll: { flex: 1 },
-  header: { backgroundColor: TINTA, paddingTop: 48, paddingBottom: 20, paddingHorizontal: 20, marginBottom: 16 },
-  backBtn: { marginBottom: 8 },
-  backBtnText: { color: AMARELO, fontWeight: '800', fontSize: 13 },
-  headerTitle: { color: PAPEL, fontSize: 22, fontWeight: '900', letterSpacing: -0.5, marginBottom: 4 },
-  headerSub: { color: AMARELO, fontSize: 13, fontWeight: '700' },
-  headerChatBtn: { marginTop: 10, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: AMARELO, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  headerChatBtnText: { color: AMARELO, fontSize: 12, fontWeight: '900' },
-  negociacaoCard: { marginHorizontal: 20, backgroundColor: '#FEF3C7', padding: 14, borderRadius: 8, borderWidth: 1.5, borderColor: '#F59E0B', marginBottom: 16 },
-  negociacaoCardExpirada: { backgroundColor: '#FEE2E2', borderColor: '#EF4444' },
-  negociacaoTitle: { color: '#B45309', fontWeight: '900', fontSize: 12, marginBottom: 4 },
-  negociacaoDesc: { color: '#78350F', fontSize: 13, lineHeight: 18 },
-  turnoTempo: { color: '#B45309', fontWeight: '900', fontSize: 13, marginTop: 8 },
-  tabela: { marginHorizontal: 20, backgroundColor: '#fff', borderRadius: 8, padding: 18, borderWidth: 2, borderColor: '#E5E7EB', marginBottom: 14 },
-  tabelaLabel: { fontSize: 10, fontWeight: '800', color: ZINCO, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 12 },
-  tabelaLinha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderColor: '#F3F4F6' },
-  tabelaDescricao: { flex: 1, fontSize: 14, color: TINTA, paddingRight: 12 },
-  tabelaValor: { fontSize: 14, fontWeight: '800', color: TINTA },
-  tabelaTotal: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 14, marginTop: 4 },
-  tabelaTotalLabel: { fontSize: 13, fontWeight: '900', color: TINTA, textTransform: 'uppercase', letterSpacing: 1 },
-  tabelaTotalValor: { fontSize: 22, fontWeight: '900', color: '#166534' },
-  escrowInfo: { flexDirection: 'row', gap: 10, marginHorizontal: 20, backgroundColor: '#EFF6FF', borderRadius: 8, padding: 14, borderWidth: 1, borderColor: '#BFDBFE', marginBottom: 20, alignItems: 'center' },
-  escrowIcon: { fontSize: 20 },
-  escrowText: { flex: 1, fontSize: 12, color: '#1E40AF', lineHeight: 17 },
-  mensagemMestreBox: { marginHorizontal: 20, marginBottom: 20, backgroundColor: '#FFFBEB', borderRadius: 8, padding: 14, borderWidth: 1, borderColor: '#FCD34D' },
-  mensagemMestreLabel: { fontSize: 10, fontWeight: '900', color: '#92400E', letterSpacing: 1, marginBottom: 4 },
-  mensagemMestreTexto: { fontSize: 13, color: '#78350F', lineHeight: 19, fontStyle: 'italic' },
-  sandboxBanner: { marginHorizontal: 20, marginBottom: 16, backgroundColor: '#FEF9C3', borderRadius: 8, padding: 12, borderWidth: 1.5, borderColor: '#CA8A04' },
-  sandboxBannerText: { color: '#854D0E', fontSize: 12, fontWeight: '900', textAlign: 'center', lineHeight: 17 },
-  botoesContainer: { marginHorizontal: 20, gap: 10, paddingBottom: 30 },
-  btnConcordo: { backgroundColor: '#166534', borderRadius: 8, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: '#4ADE80' },
-  btnConcordoText: { color: '#fff', fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 0.5 },
-  btnPuxado: { backgroundColor: '#FEF3C7', borderRadius: 8, paddingVertical: 16, alignItems: 'center', borderWidth: 2, borderColor: '#F59E0B' },
-  btnPuxadoText: { color: '#B45309', fontWeight: '900', fontSize: 14 },
-  btnNaoConcordo: { backgroundColor: '#fff', borderRadius: 8, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#EF4444' },
-  btnNaoConcordoText: { color: '#EF4444', fontWeight: '800', fontSize: 14 },
+  headerWrap: { paddingHorizontal: 18, paddingTop: 18 },
+  headerChatBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.soft,
+  },
+  headerChatBtnText: { color: colors.blue, fontSize: 12, fontWeight: '900' },
+  negociacaoCard: {
+    marginHorizontal: 18,
+    padding: 16,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.yellow,
+    marginBottom: 14,
+  },
+  negociacaoCardExpirada: { borderColor: colors.red, backgroundColor: colors.redSoft },
+  negociacaoTitle: { color: '#8A5A00', fontWeight: '900', fontSize: 12, marginBottom: 4 },
+  negociacaoDesc: { color: colors.ink, fontSize: 13, lineHeight: 19 },
+  negociacaoHint: { color: colors.muted, fontSize: 12, marginTop: 10, textAlign: 'center', lineHeight: 17 },
+  linkText: { color: colors.blue, fontWeight: '800' },
+  turnoTempo: { color: '#8A5A00', fontWeight: '900', fontSize: 13, marginTop: 8 },
+  tabela: {
+    marginHorizontal: 18,
+    padding: 18,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  tabelaLabel: { fontSize: 10, fontWeight: '900', color: colors.muted, letterSpacing: 1, marginBottom: 10 },
+  tabelaLinha: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
+  },
+  tabelaDescricao: { flex: 1, fontSize: 13, color: colors.ink, paddingRight: 12 },
+  tabelaValor: { fontSize: 13, fontWeight: '800', color: colors.ink },
+  tabelaTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, marginTop: 2 },
+  tabelaTotalLabel: { fontSize: 13, fontWeight: '900', color: colors.ink },
+  tabelaTotalValor: { fontSize: 22, fontWeight: '900', color: colors.green },
+  sandboxNote: { marginHorizontal: 18, color: '#8A5A00', fontSize: 11, lineHeight: 16, marginBottom: 10 },
+  escrowInfo: {
+    flexDirection: 'row',
+    gap: 10,
+    marginHorizontal: 18,
+    padding: 14,
+    marginBottom: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+  },
+  escrowIcon: { fontSize: 18 },
+  escrowText: { flex: 1, fontSize: 12, color: colors.ink, lineHeight: 17 },
+  mensagemMestreBox: {
+    marginHorizontal: 18,
+    marginBottom: 14,
+    padding: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  mensagemMestreLabel: { fontSize: 10, fontWeight: '900', color: colors.muted, letterSpacing: 1, marginBottom: 4 },
+  mensagemMestreTexto: { fontSize: 13, color: colors.ink, lineHeight: 19, fontStyle: 'italic' },
+  sandboxBanner: {
+    marginHorizontal: 18,
+    marginBottom: 14,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: '#FFF4CC',
+    borderWidth: 1,
+    borderColor: '#F3D36B',
+  },
+  sandboxBannerText: { color: '#6B4E00', fontSize: 12, fontWeight: '800', textAlign: 'center', lineHeight: 17 },
+  botoesContainer: { marginHorizontal: 18, gap: 10, paddingBottom: 12 },
+  btnConcordo: {
+    minHeight: 54,
+    borderRadius: radius.md,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnConcordoText: { color: colors.white, fontWeight: '900', fontSize: 15 },
+  btnPuxado: {
+    minHeight: 50,
+    borderRadius: radius.md,
+    backgroundColor: colors.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  btnPuxadoText: { color: colors.navy, fontWeight: '900', fontSize: 14, textAlign: 'center' },
+  btnNaoConcordo: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.redSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  btnNaoConcordoText: { color: colors.red, fontWeight: '900', fontSize: 13, textAlign: 'center' },
   // Sucesso
-  successContainer: { flex: 1, backgroundColor: '#0F2D1A', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  successIcon: { fontSize: 60, marginBottom: 16 },
-  successTitle: { fontSize: 26, fontWeight: '900', color: PAPEL, textAlign: 'center', marginBottom: 10 },
-  successDesc: { fontSize: 14, color: 'rgba(255,255,255,0.75)', textAlign: 'center', lineHeight: 22, marginBottom: 24 },
-  successCard: { backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 8, padding: 16, width: '100%', marginBottom: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
-  successCardLabel: { color: '#4ADE80', fontWeight: '900', fontSize: 14, marginBottom: 4 },
-  successCardSub: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
-  btnPrimary: { backgroundColor: AMARELO, borderRadius: 6, paddingVertical: 16, paddingHorizontal: 24, alignItems: 'center', width: '100%' },
-  btnText: { color: TINTA, fontWeight: '900', fontSize: 14, textTransform: 'uppercase' },
-  // Modal Puxado
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: 36 },
-  modalTitle: { fontSize: 20, fontWeight: '900', color: TINTA, marginBottom: 6 },
-  modalSub: { fontSize: 13, color: ZINCO, lineHeight: 19, marginBottom: 16 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: '#F59E0B', borderRadius: 8, paddingHorizontal: 12, marginBottom: 12, backgroundColor: '#FFFBEB' },
-  mtPrefix: { fontSize: 18, fontWeight: '900', color: '#B45309', marginRight: 8 },
-  inputContra: { flex: 1, fontSize: 20, fontWeight: '900', color: TINTA, paddingVertical: 12 },
+  successCard: { padding: 14, borderRadius: radius.lg, backgroundColor: colors.greenSoft },
+  successCardLabel: { color: colors.green, fontWeight: '900', fontSize: 13, marginBottom: 3 },
+  successCardSub: { color: colors.ink, fontSize: 12, lineHeight: 17 },
+  // Modais
+  modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  modalContent: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: 22,
+    paddingBottom: 34,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+  },
+  modalTitle: { fontSize: 19, fontWeight: '900', color: colors.ink, marginBottom: 6 },
+  modalSub: { fontSize: 13, color: colors.muted, lineHeight: 19, marginBottom: 16 },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: colors.blue,
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    backgroundColor: colors.surface,
+  },
+  mtPrefix: { fontSize: 17, fontWeight: '900', color: colors.muted, marginRight: 8 },
+  inputContra: { flex: 1, fontSize: 20, fontWeight: '900', color: colors.ink, paddingVertical: 12 },
   quickButtons: { flexDirection: 'row', gap: 10, marginBottom: 14 },
-  quickBtn: { flex: 1, backgroundColor: '#F3F4F6', paddingVertical: 10, borderRadius: 6, alignItems: 'center' },
-  quickBtnText: { fontSize: 12, fontWeight: '700', color: TINTA },
-  inputNota: { borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 8, padding: 12, fontSize: 13, color: TINTA, marginBottom: 20, backgroundColor: '#FAFAFA' },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  modalBtnCancel: { flex: 1, paddingVertical: 14, alignItems: 'center', borderRadius: 6, borderWidth: 1, borderColor: '#D1D5DB' },
-  modalBtnCancelText: { color: ZINCO, fontWeight: '700', fontSize: 14 },
-  modalBtnConfirm: { flex: 2, paddingVertical: 14, alignItems: 'center', borderRadius: 6, backgroundColor: '#F59E0B' },
-  modalBtnConfirmText: { color: '#1A1A2E', fontWeight: '900', fontSize: 14 },
-  metodoBtn: { backgroundColor: '#F3F4F6', borderWidth: 1.5, borderColor: '#D1D5DB', borderRadius: 8, paddingVertical: 16, alignItems: 'center', marginBottom: 10 },
-  metodoBtnText: { color: TINTA, fontWeight: '900', fontSize: 15 },
-  // Resolução Discrepância Card
-  opcaoResolucaoCard: { backgroundColor: '#FFFBEB', borderWidth: 1.5, borderColor: '#F59E0B', borderRadius: 8, padding: 14, marginBottom: 12 },
-  opcaoResolucaoTitulo: { fontSize: 14, fontWeight: '900', color: '#B45309', marginBottom: 4 },
-  opcaoResolucaoTexto: { fontSize: 12, color: '#78350F', lineHeight: 17 },
+  quickBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.pill,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickBtnText: { fontSize: 12, fontWeight: '800', color: colors.blue },
+  inputNota: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: radius.md,
+    padding: 12,
+    fontSize: 13,
+    color: colors.ink,
+    marginBottom: 12,
+    backgroundColor: colors.paper,
+  },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  modalBtnCancel: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+  },
+  modalBtnCancelText: { color: colors.muted, fontWeight: '800', fontSize: 14 },
+  modalBtnConfirm: {
+    flex: 2,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    backgroundColor: colors.yellow,
+  },
+  modalBtnConfirmText: { color: colors.navy, fontWeight: '900', fontSize: 14 },
+  metodoBtn: {
+    minHeight: 54,
+    borderRadius: radius.md,
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  metodoBtnText: { color: colors.ink, fontWeight: '900', fontSize: 15 },
+  // Resolução de discrepância
+  opcaoResolucaoCard: {
+    padding: 14,
+    marginBottom: 10,
+    borderRadius: radius.lg,
+    backgroundColor: '#FFF4CC',
+  },
+  opcaoResolucaoTitulo: { fontSize: 13, fontWeight: '900', color: '#6B4E00', marginBottom: 4 },
+  opcaoResolucaoTexto: { fontSize: 12, color: colors.ink, lineHeight: 17 },
 })

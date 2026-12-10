@@ -1,10 +1,12 @@
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
 import { apiFetch } from '@/lib/api'
+import { Button, ScreenHeader, StatusScreen } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 export default function ConfirmarServicoScreen() {
   const params = useLocalSearchParams<{ jobId: string }>()
@@ -71,22 +73,14 @@ export default function ConfirmarServicoScreen() {
 
   if (confirmado || jobStatus === 'completed') {
     return (
-      <View style={styles.successContainer}>
-        <Text style={styles.successIcon}>🏆</Text>
-        <Text style={styles.successTitle}>Serviço concluído!</Text>
-        <Text style={styles.successDesc}>
-          O pagamento foi libertado ao mestre. Obrigado por usares o Bué de Mestres!
-        </Text>
-        <TouchableOpacity
-          style={styles.btnPrimary}
-          onPress={() => router.push({ pathname: '/avaliar', params: { jobId: params.jobId } })}
-        >
-          <Text style={styles.btnText}>⭐ Avaliar o mestre</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnSkip} onPress={() => router.replace('/')}>
-          <Text style={styles.btnSkipText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-      </View>
+      <StatusScreen
+        icon="🏆"
+        title="Serviço concluído!"
+        text="O pagamento foi libertado ao mestre. Obrigado por usares o Bué de Mestres!"
+      >
+        <Button label="⭐ Avaliar o mestre" onPress={() => router.push({ pathname: '/avaliar', params: { jobId: params.jobId } })} />
+        <Button label="Voltar ao início" variant="ghost" onPress={() => router.replace('/')} />
+      </StatusScreen>
     )
   }
 
@@ -94,32 +88,30 @@ export default function ConfirmarServicoScreen() {
 
   if (jobStatus === 'disputed') {
     return (
-      <View style={styles.successContainer}>
-        <Text style={styles.successIcon}>🛡️</Text>
-        <Text style={styles.successTitle}>Disputa em análise</Text>
-        <Text style={styles.successDesc}>
-          O pagamento continua retido enquanto a equipa de apoio analisa o caso. Vais receber novidades pelo sistema.
-        </Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/pedidos')}>
-          <Text style={styles.btnText}>Ver Meus Pedidos</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.btnSkip} onPress={() => router.replace('/')}>
-          <Text style={styles.btnSkipText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-      </View>
+      <StatusScreen
+        icon="🛡️"
+        tone="blue"
+        title="Disputa em análise"
+        text="O pagamento continua retido enquanto a equipa de apoio analisa o caso. Vais receber novidades pelo sistema."
+      >
+        <Button label="Ver os meus pedidos" onPress={() => router.replace('/pedidos')} />
+        <Button label="Voltar ao início" variant="ghost" onPress={() => router.replace('/')} />
+      </StatusScreen>
     )
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Serviço em curso</Text>
-        <Text style={styles.headerSub}>
-          {aguardandoMestre
+    <SafeAreaView style={styles.safeArea}>
+    <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+      <ScreenHeader
+        title="Serviço em curso"
+        subtitle={
+          aguardandoMestre
             ? 'Aguarda que o mestre marque o serviço como terminado'
-            : 'Confirma quando o trabalho estiver terminado'}
-        </Text>
-      </View>
+            : 'Confirma quando o trabalho estiver terminado'
+        }
+      />
 
       <View style={styles.infoCard}>
         <Text style={styles.infoIcon}>{aguardandoMestre ? '⏳' : '🔒'}</Text>
@@ -137,7 +129,7 @@ export default function ConfirmarServicoScreen() {
 
       {aguardandoMestre ? (
         <View style={styles.waitingBox}>
-          <ActivityIndicator color="#1A1A2E" />
+          <ActivityIndicator color={colors.blue} />
           <Text style={styles.waitingText}>À espera da confirmação do mestre...</Text>
         </View>
       ) : (
@@ -145,6 +137,7 @@ export default function ConfirmarServicoScreen() {
           style={[styles.btnConcluir, isSubmitting && { opacity: 0.6 }]}
           onPress={handleConfirmar}
           disabled={isSubmitting}
+          activeOpacity={0.85}
         >
           <Text style={styles.btnConcluirText}>
             {isSubmitting ? 'A libertar pagamento...' : '✓ Serviço concluído'}
@@ -159,36 +152,64 @@ export default function ConfirmarServicoScreen() {
         <Text style={styles.btnProblemaText}>⚠ Tive um problema</Text>
       </TouchableOpacity>
     </ScrollView>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAPEL },
-  scrollContent: { flexGrow: 1, paddingBottom: 24 },
-  header: { backgroundColor: TINTA, paddingTop: 56, paddingBottom: 24, paddingHorizontal: 20, marginBottom: 32 },
-  headerTitle: { color: PAPEL, fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginBottom: 4 },
-  headerSub: { color: AMARELO, fontSize: 14, fontWeight: '600' },
-  infoCard: { flexDirection: 'row', gap: 16, marginHorizontal: 20, backgroundColor: '#EFF6FF', borderRadius: 8, padding: 20, borderWidth: 1, borderColor: '#BFDBFE', marginBottom: 40, alignItems: 'flex-start' },
-  infoIcon: { fontSize: 28 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  scrollContent: { flexGrow: 1, padding: 18, paddingBottom: 32 },
+  infoCard: {
+    flexDirection: 'row',
+    gap: 14,
+    padding: 16,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: 18,
+    alignItems: 'flex-start',
+    ...shadows.card,
+  },
+  infoIcon: {
+    fontSize: 22,
+    width: 44,
+    height: 44,
+    lineHeight: 44,
+    textAlign: 'center',
+    borderRadius: 14,
+    backgroundColor: colors.soft,
+    overflow: 'hidden',
+  },
   infoText: { flex: 1 },
-  infoTitle: { fontWeight: '900', color: '#1E40AF', fontSize: 15, marginBottom: 6 },
-  infoDesc: { fontSize: 13, color: '#1E40AF', lineHeight: 20, opacity: 0.8 },
-  waitingBox: { marginHorizontal: 20, paddingVertical: 20, alignItems: 'center', gap: 10, marginBottom: 14 },
-  waitingText: { color: '#6B7280', fontWeight: '700', fontSize: 13 },
-  btnConcluir: { marginHorizontal: 20, backgroundColor: '#166534', borderRadius: 6, paddingVertical: 20, alignItems: 'center', borderWidth: 2, borderColor: '#4ADE80', marginBottom: 14 },
-  btnConcluirText: { color: '#fff', fontWeight: '900', fontSize: 16, textTransform: 'uppercase', letterSpacing: 1 },
-  btnProblema: { marginHorizontal: 20, paddingVertical: 18, borderRadius: 6, alignItems: 'center', borderWidth: 2, borderColor: '#EF4444', backgroundColor: 'transparent' },
-  btnProblemaText: { color: '#EF4444', fontWeight: '800', fontSize: 15 },
-  successContainer: { flex: 1, backgroundColor: '#0F2D1A', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  successIcon: { fontSize: 72, marginBottom: 20 },
-  successTitle: { fontSize: 28, fontWeight: '900', color: PAPEL, textAlign: 'center', marginBottom: 12 },
-  successDesc: { fontSize: 15, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 24, marginBottom: 40 },
-  btnPrimary: { width: '100%', backgroundColor: AMARELO, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: '#fff', marginBottom: 14 },
-  btnText: { color: TINTA, fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 1 },
-  btnSkip: { paddingVertical: 12 },
-  btnSkipText: { color: 'rgba(255,255,255,0.45)', fontWeight: '600', fontSize: 14 },
+  infoTitle: { fontWeight: '900', color: colors.ink, fontSize: 15, marginBottom: 4 },
+  infoDesc: { fontSize: 12, color: colors.muted, lineHeight: 18 },
+  waitingBox: {
+    paddingVertical: 18,
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  waitingText: { color: colors.muted, fontWeight: '700', fontSize: 13 },
+  btnConcluir: {
+    minHeight: 54,
+    borderRadius: radius.md,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  btnConcluirText: { color: colors.white, fontWeight: '900', fontSize: 15 },
+  btnProblema: {
+    minHeight: 50,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.redSoft,
+  },
+  btnProblemaText: { color: colors.red, fontWeight: '900', fontSize: 14 },
 })

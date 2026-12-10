@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, TextInput, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, TextInput } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { validateAntiPhoneBypass } from '@/lib/antiPhoneBypass'
+import { Button, ScreenHeader } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 const MOTIVOS = [
   { id: 'atraso_mestre', label: '🚗 Mestre atrasado ou não compareceu' },
@@ -82,50 +84,41 @@ export default function SuporteScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#EDF0F2" />
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
       
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} activeOpacity={0.7}>
-            <Text style={styles.backBtnText}>← Voltar</Text>
-          </TouchableOpacity>
-          <View style={styles.supportBadge}>
-            <Text style={styles.supportBadgeText}>LINHA DE APOIO</Text>
-          </View>
-        </View>
-        <Text style={styles.headerTitle}>Central de Suporte</Text>
-        <Text style={styles.headerSub}>Estamos aqui para proteger o cliente e mediar qualquer situação</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScreenHeader title="Suporte" subtitle="Estamos aqui para te proteger e mediar qualquer situação" />
         {ticketCriado ? (
           <View style={styles.successCard}>
-            <Text style={styles.successIcon}>✅</Text>
-            <Text style={styles.successTitle}>Ticket de Suporte Criado!</Text>
-            <Text style={styles.ticketRefText}>Referência: #{ticketCriado}</Text>
+            <View style={styles.successIcon}>
+              <Text style={{ fontSize: 30 }}>✅</Text>
+            </View>
+            <Text style={styles.successTitle}>Ticket criado</Text>
+            <View style={styles.ticketPill}>
+              <Text style={styles.ticketRefText}>Referência #{ticketCriado}</Text>
+            </View>
             <Text style={styles.successDesc}>
               A equipa de moderação da Bué de Mestres já recebeu o seu relatório e entrará em contacto pelo sistema.
             </Text>
 
-            <TouchableOpacity 
-              style={styles.btnVoltarHome} 
+            <Button
+              label="Abrir conversa com o apoio"
               onPress={() => router.push({ pathname: '/suporte-chat', params: { numero: ticketCriado } })}
-            >
-              <Text style={styles.btnVoltarHomeText}>Abrir Conversa com o Apoio →</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.btnVoltarHome, { backgroundColor: '#FFFFFF', marginTop: 10, borderColor: '#12163A' }]} 
+              style={{ alignSelf: 'stretch' }}
+            />
+            <Button
+              label="Ver os meus pedidos"
+              variant="ghost"
               onPress={() => router.push('/pedidos')}
-            >
-              <Text style={[styles.btnVoltarHomeText, { color: '#12163A' }]}>Ver Meus Pedidos →</Text>
-            </TouchableOpacity>
+              style={{ alignSelf: 'stretch', marginTop: 10 }}
+            />
           </View>
         ) : (
           <>
             {/* Contactos Rápidos Oficiais */}
             <View style={styles.contactCard}>
-              <Text style={styles.contactCardTitle}>Canais Directos Oficiais</Text>
+              <Text style={styles.contactEyebrow}>LINHA DE APOIO</Text>
+              <Text style={styles.contactCardTitle}>Canais directos oficiais</Text>
               <Text style={styles.contactCardDesc}>
                 Para situações urgentes ou mediação imediata com o operador da plataforma:
               </Text>
@@ -135,7 +128,7 @@ export default function SuporteScreen() {
                 onPress={() => Alert.alert('Apoio WhatsApp', 'Números: 877981166, 847981166. Email: tecnoincubadora.info@tecnoincubadora.org')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.whatsappBtnText}>💬 WhatsApp Oficial Bué de Mestres</Text>
+                <Text style={styles.whatsappBtnText}>💬 WhatsApp oficial Bué de Mestres</Text>
               </TouchableOpacity>
 
               <TouchableOpacity 
@@ -143,7 +136,7 @@ export default function SuporteScreen() {
                 onPress={() => router.push('/pedido/novo?categoria=mecanico')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.reboqueBtnText}>🚨 Pedir Reboque ou Mestre Urgente</Text>
+                <Text style={styles.reboqueBtnText}>🚨 Pedir reboque ou mestre urgente</Text>
               </TouchableOpacity>
             </View>
 
@@ -156,11 +149,11 @@ export default function SuporteScreen() {
               >
                 <Text style={styles.botBtnText}>🤖 Resolver primeiro com o assistente</Text>
               </TouchableOpacity>
-              <Text style={styles.formTitle}>Abrir Chamado / Relatório</Text>
+              <Text style={styles.formTitle}>Abrir chamado</Text>
               
               {params.jobId && (
                 <View style={styles.jobRefBox}>
-                  <Text style={styles.jobRefLabel}>Pedido Referenciado:</Text>
+                  <Text style={styles.jobRefLabel}>Pedido referenciado</Text>
                   <Text style={styles.jobRefValue}>ID: {params.jobId.substring(0, 12)}... {params.assunto ? `(${params.assunto})` : ''}</Text>
                 </View>
               )}
@@ -188,7 +181,7 @@ export default function SuporteScreen() {
                 multiline
                 numberOfLines={4}
                 placeholder="Explique os detalhes para a nossa equipa ajudar da melhor forma..."
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={colors.muted}
                 value={descricao}
                 onChangeText={handleDescricaoChange}
               />
@@ -197,18 +190,12 @@ export default function SuporteScreen() {
                 <Text style={styles.bypassErrorText}>⚠️ {bypassError}</Text>
               )}
 
-              <TouchableOpacity 
-                style={[styles.btnSubmit, (isSubmitting || !!bypassError) && styles.btnSubmitDisabled]}
+              <Button
+                label={isSubmitting ? 'A enviar…' : 'Enviar chamado'}
                 disabled={isSubmitting || !!bypassError}
                 onPress={handleEnviarTicket}
-                activeOpacity={0.8}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color="#12163A" />
-                ) : (
-                  <Text style={styles.btnSubmitText}>Submeter Chamado de Suporte →</Text>
-                )}
-              </TouchableOpacity>
+                style={{ marginTop: 18 }}
+              />
             </View>
           </>
         )}
@@ -218,144 +205,132 @@ export default function SuporteScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#EDF0F2' },
-  header: { backgroundColor: '#12163A', padding: 20, paddingTop: 28 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  backBtn: { paddingVertical: 4, paddingHorizontal: 8 },
-  backBtnText: { color: '#FFC61A', fontSize: 15, fontWeight: '800' },
-  supportBadge: { backgroundColor: '#FFC61A', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  supportBadgeText: { color: '#12163A', fontSize: 11, fontWeight: '900' },
-  headerTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
-  headerSub: { color: '#DCE3FA', fontSize: 13, marginTop: 4 },
-
-  content: { padding: 16, paddingBottom: 40 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { padding: 18, paddingBottom: 32 },
 
   contactCard: {
-    backgroundColor: '#1E3A8A',
-    borderRadius: 12,
     padding: 18,
-    marginBottom: 20,
-    borderWidth: 2,
-    borderColor: '#12163A',
+    marginBottom: 14,
+    borderRadius: radius.xl,
+    backgroundColor: colors.navy,
   },
-  contactCardTitle: { color: '#FFC61A', fontSize: 18, fontWeight: '900', marginBottom: 4 },
-  contactCardDesc: { color: '#DCE3FA', fontSize: 13, lineHeight: 18, marginBottom: 14 },
+  contactEyebrow: { color: '#9DB4D4', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  contactCardTitle: { color: colors.white, fontSize: 17, fontWeight: '900', marginTop: 3, marginBottom: 4 },
+  contactCardDesc: { color: 'rgba(255,255,255,0.75)', fontSize: 12, lineHeight: 17, marginBottom: 14 },
   whatsappBtn: {
+    minHeight: 48,
+    borderRadius: radius.md,
     backgroundColor: '#22C55E',
-    paddingVertical: 12,
-    borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: '#15803D',
   },
-  whatsappBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 14 },
+  whatsappBtnText: { color: colors.white, fontWeight: '900', fontSize: 14 },
   reboqueBtn: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    paddingVertical: 10,
-    borderRadius: 8,
+    minHeight: 46,
+    borderRadius: radius.md,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: 'rgba(255,255,255,0.16)',
   },
-  reboqueBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  reboqueBtnText: { color: colors.white, fontWeight: '800', fontSize: 13 },
 
   formCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 18,
-    borderWidth: 2,
-    borderColor: '#12163A',
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
-  formTitle: { fontSize: 18, fontWeight: '900', color: '#12163A', marginBottom: 12 },
-  botBtn: { backgroundColor: '#EFF6FF', borderWidth: 1.5, borderColor: '#2444C8', borderRadius: 8, paddingVertical: 10, alignItems: 'center', marginBottom: 12 },
-  botBtnText: { color: '#2444C8', fontWeight: '900', fontSize: 12 },
+  formTitle: { fontSize: 17, fontWeight: '900', color: colors.ink, marginBottom: 12 },
+  botBtn: {
+    minHeight: 46,
+    borderRadius: radius.md,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  botBtnText: { color: colors.blue, fontWeight: '900', fontSize: 13 },
   jobRefBox: {
-    backgroundColor: '#F3F4F6',
-    padding: 10,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.paper,
     marginBottom: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2444C8',
   },
-  jobRefLabel: { fontSize: 11, color: '#6B7280', fontWeight: '700' },
-  jobRefValue: { fontSize: 13, color: '#12163A', fontWeight: '800' },
+  jobRefLabel: { fontSize: 10, color: colors.muted, fontWeight: '800' },
+  jobRefValue: { fontSize: 13, color: colors.ink, fontWeight: '800', marginTop: 2 },
 
-  label: { fontSize: 14, fontWeight: '800', color: '#12163A', marginBottom: 8 },
+  label: { fontSize: 13, fontWeight: '900', color: colors.ink, marginBottom: 8 },
   motivoItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
     padding: 12,
-    borderRadius: 8,
+    borderRadius: radius.md,
     marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  motivoItemActive: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#2444C8',
-  },
+  motivoItemActive: { backgroundColor: '#F8FAFF', borderColor: colors.blue },
   radioCircle: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#9CA3AF',
+    borderColor: colors.line,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
   },
-  radioCircleActive: { borderColor: '#2444C8' },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#2444C8' },
-  motivoText: { fontSize: 13, color: '#374151', fontWeight: '700', flex: 1 },
-  motivoTextActive: { color: '#1E40AF', fontWeight: '900' },
+  radioCircleActive: { borderColor: colors.blue },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.blue },
+  motivoText: { fontSize: 13, color: colors.ink, fontWeight: '700', flex: 1 },
+  motivoTextActive: { color: colors.blue, fontWeight: '900' },
 
   textarea: {
-    backgroundColor: '#F9FAFB',
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#D1D5DB',
+    backgroundColor: colors.paper,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
     padding: 12,
     fontSize: 14,
-    color: '#12163A',
+    color: colors.ink,
     minHeight: 100,
     textAlignVertical: 'top',
   },
-  textareaError: { borderColor: '#EF4444', backgroundColor: '#FEF2F2' },
-  bypassErrorText: { color: '#DC2626', fontSize: 12, marginTop: 4, fontWeight: '700' },
-
-  btnSubmit: {
-    backgroundColor: '#FFC61A',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 18,
-    borderWidth: 2,
-    borderColor: '#12163A',
-  },
-  btnSubmitDisabled: { opacity: 0.5 },
-  btnSubmitText: { color: '#12163A', fontWeight: '900', fontSize: 15 },
+  textareaError: { borderColor: colors.red, backgroundColor: colors.redSoft },
+  bypassErrorText: { color: colors.red, fontSize: 12, marginTop: 6, fontWeight: '700' },
 
   successCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 24,
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#12163A',
+    padding: 24,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
-  successIcon: { fontSize: 56, marginBottom: 12 },
-  successTitle: { fontSize: 22, fontWeight: '900', color: '#12163A', marginBottom: 6 },
-  ticketRefText: { fontSize: 16, fontWeight: '900', color: '#2444C8', marginBottom: 12 },
-  successDesc: { fontSize: 14, color: '#4B5563', textAlign: 'center', lineHeight: 22, marginBottom: 20 },
-  btnVoltarHome: {
-    backgroundColor: '#2444C8',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#12163A',
+  successIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.greenSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
-  btnVoltarHomeText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
+  successTitle: { fontSize: 20, fontWeight: '900', color: colors.ink, marginBottom: 8 },
+  ticketPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    backgroundColor: colors.soft,
+    marginBottom: 12,
+  },
+  ticketRefText: { fontSize: 13, fontWeight: '900', color: colors.blue },
+  successDesc: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19, marginBottom: 18 },
 })

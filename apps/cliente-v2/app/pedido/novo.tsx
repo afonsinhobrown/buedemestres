@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, Image } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { mostrarConfirmacao } from '@/lib/alerts'
 import { useState, useEffect, useRef } from 'react'
@@ -8,6 +8,8 @@ import { useAuthStore } from '@/lib/useAuthStore'
 import { validateAntiPhoneBypass } from '@/lib/antiPhoneBypass'
 import MapaSelecao from '../../components/MapaSelecao'
 import { supabase } from '@/lib/supabase'
+import { Avatar, Chip, ScreenHeader } from '@/components/v2'
+import { colors, formatMoney, radius, shadows } from '@/lib/theme'
 
 // Categorias disponíveis para pedido imediato (on-demand) alinhadas com a base de dados
 export const CATEGORIAS_IMEDIATAS = [
@@ -639,37 +641,23 @@ export default function NovoPedidoImediatoScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      {/* Cabeçalho com Foto e Nome do Usuário */}
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
       <View style={styles.header}>
-        <View style={styles.headerTopRow}>
-          <TouchableOpacity 
-            onPress={() => step === 'categoria' ? router.back() : setStep(step === 'localizacao' ? 'descricao' : 'categoria')} 
-            style={styles.backBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.backText}>←</Text>
-          </TouchableOpacity>
-
-          <View style={styles.userProfileBadge}>
-            <Image
-              source={{ uri: profile?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80' }}
-              style={styles.userAvatar}
-            />
-            <View style={styles.userInfo}>
-              <Text style={styles.userName} numberOfLines={1}>
-                {profile?.full_name || 'Cliente 1'}
-              </Text>
-              <Text style={styles.userRole}>
-                {profile?.role === 'provider' ? 'Mestre Pro' : '👤 Cliente'}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <Text style={styles.headerTitle}>Pedir Mestre Agora</Text>
+        <ScreenHeader
+          title="Pedir mestre agora"
+          subtitle={
+            step === 'categoria'
+              ? 'Passo 1 de 3 · tipo de serviço'
+              : step === 'descricao'
+              ? 'Passo 2 de 3 · o que se passa'
+              : 'Passo 3 de 3 · onde estás'
+          }
+          onBack={() => step === 'categoria' ? (router.canGoBack() ? router.back() : router.replace('/')) : setStep(step === 'localizacao' ? 'descricao' : 'categoria')}
+          right={<Avatar uri={profile?.avatar_url} name={profile?.full_name} size={42} />}
+        />
         <View style={styles.stepDots}>
-          <View style={[styles.dot, step === 'categoria' && styles.dotActive]} />
+          <View style={[styles.dot, step === 'categoria' && styles.dotActive, step !== 'categoria' && styles.dotDone]} />
           <View style={[styles.dot, step === 'descricao' && styles.dotActive, step === 'localizacao' && styles.dotDone]} />
           <View style={[styles.dot, step === 'localizacao' && styles.dotActive]} />
         </View>
@@ -688,7 +676,7 @@ export default function NovoPedidoImediatoScreen() {
                   onPress={() => selecionarServico(servico)}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.catEmoji}>💰</Text>
+                  <View style={styles.catIcon}><Text style={styles.catEmoji}>💰</Text></View>
                   <View style={styles.catInfo}>
                     <Text style={styles.catNome}>{servico.name}</Text>
                     <Text style={styles.catDesc}>{formatarPrecoServico(servico)}</Text>
@@ -708,7 +696,7 @@ export default function NovoPedidoImediatoScreen() {
               onPress={() => selecionarCategoriaManual(cat)}
               activeOpacity={0.8}
             >
-              <Text style={styles.catEmoji}>{cat.emoji}</Text>
+              <View style={styles.catIcon}><Text style={styles.catEmoji}>{cat.emoji}</Text></View>
               <View style={styles.catInfo}>
                 <Text style={styles.catNome}>{cat.nome}</Text>
                 <Text style={styles.catDesc}>{cat.desc}</Text>
@@ -758,29 +746,10 @@ export default function NovoPedidoImediatoScreen() {
           {distritos.length > 0 && (
             <>
               <Text style={[styles.label, { marginTop: 14 }]}>Área para o preço</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
-                <TouchableOpacity
-                  onPress={() => setDistritoId(null)}
-                  style={{
-                    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, marginRight: 8,
-                    borderWidth: 1, borderColor: distritoId === null ? AMARELO : '#D1D5DB',
-                    backgroundColor: distritoId === null ? AMARELO : '#FFFFFF',
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: TINTA }}>Preço geral</Text>
-                </TouchableOpacity>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }} contentContainerStyle={{ gap: 8 }}>
+                <Chip label="Preço geral" active={distritoId === null} onPress={() => setDistritoId(null)} />
                 {distritos.map((d) => (
-                  <TouchableOpacity
-                    key={d.id}
-                    onPress={() => setDistritoId(d.id)}
-                    style={{
-                      paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, marginRight: 8,
-                      borderWidth: 1, borderColor: distritoId === d.id ? AMARELO : '#D1D5DB',
-                      backgroundColor: distritoId === d.id ? AMARELO : '#FFFFFF',
-                    }}
-                  >
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: TINTA }}>{d.name}</Text>
-                  </TouchableOpacity>
+                  <Chip key={d.id} label={d.name} active={distritoId === d.id} onPress={() => setDistritoId(d.id)} />
                 ))}
               </ScrollView>
               <Text style={styles.hint}>
@@ -793,7 +762,7 @@ export default function NovoPedidoImediatoScreen() {
           <TextInput
             style={[styles.textarea, bypassError && styles.inputError]}
             placeholder={`Ex: O motor do meu carro não arranca. Bateria em dia.`}
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.muted}
             multiline
             numberOfLines={4}
             value={descricao}
@@ -813,8 +782,8 @@ export default function NovoPedidoImediatoScreen() {
           <Text style={[styles.label, { marginTop: 16 }]}>Urgência</Text>
           <View style={styles.urgenciaRow}>
             {([
-              { key: 'sos' as const, label: '🚨 SOS', sub: 'Agora mesmo', bg: '#DC2626', fg: '#FFFFFF' },
-              { key: 'today' as const, label: '⏰ Hoje', sub: 'Nas próximas horas', bg: AMARELO, fg: TINTA },
+              { key: 'sos' as const, label: '🚨 SOS', sub: 'Agora mesmo', bg: colors.red, fg: colors.white },
+              { key: 'today' as const, label: '⏰ Hoje', sub: 'Nas próximas horas', bg: colors.yellow, fg: colors.navy },
             ]).map(u => {
               const selecionado = urgencia === u.key
               return (
@@ -840,9 +809,9 @@ export default function NovoPedidoImediatoScreen() {
             onPress={handleLocalizacao}
           >
             {isLocating ? (
-              <ActivityIndicator color="#F5F0E8" />
+              <ActivityIndicator color={colors.navy} />
             ) : (
-              <Text style={styles.btnText}>Seguinte: Localização →</Text>
+              <Text style={styles.btnText}>Seguinte: localização</Text>
             )}
           </TouchableOpacity>
         </ScrollView>
@@ -856,7 +825,7 @@ export default function NovoPedidoImediatoScreen() {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
                 <Text style={styles.locationBadge}>LOCALIZAÇÃO IDENTIFICADA</Text>
-                {isResolvingAddress && <ActivityIndicator size="small" color="#059669" />}
+                {isResolvingAddress && <ActivityIndicator size="small" color={colors.green} />}
               </View>
 
               <View style={styles.editableRow}>
@@ -869,7 +838,7 @@ export default function NovoPedidoImediatoScreen() {
                     setFixarCoordenadas(false)
                   }}
                   placeholder="Rua / Avenida"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.muted}
                 />
               </View>
 
@@ -883,7 +852,7 @@ export default function NovoPedidoImediatoScreen() {
                     setFixarCoordenadas(false)
                   }}
                   placeholder="Bairro / Zona"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.muted}
                 />
               </View>
 
@@ -909,11 +878,11 @@ export default function NovoPedidoImediatoScreen() {
             <TextInput
               style={styles.pesquisaInput}
               placeholder="Ex: Rua 3.281, Bairro, Maputo"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.muted}
               value={pesquisaLocal}
               onChangeText={setPesquisaLocal}
             />
-            {isSearching && <ActivityIndicator size="small" color="#059669" />}
+            {isSearching && <ActivityIndicator size="small" color={colors.green} />}
           </View>
           {sugestoes.length > 0 && (
             <View style={styles.sugestoesBox}>
@@ -949,7 +918,7 @@ export default function NovoPedidoImediatoScreen() {
           <TextInput
             style={[styles.input, refBypassError && styles.inputError]}
             placeholder="Ex: Perto do Mercado, portão azul"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.muted}
             value={referencia}
             onChangeText={handleReferenciaChange}
           />
@@ -966,15 +935,15 @@ export default function NovoPedidoImediatoScreen() {
               <Text style={styles.totalTitle}>VALOR PREVISTO</Text>
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Serviço · {totalInfo.fault_label}</Text>
-                <Text style={styles.totalValue}>MT {Number(totalInfo.service_amount).toLocaleString('pt-MZ')}</Text>
+                <Text style={styles.totalValue}>{formatMoney(totalInfo.service_amount)}</Text>
               </View>
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Deslocação ({Number(totalInfo.distance_km || 0).toFixed(1)} km)</Text>
-                <Text style={styles.totalValue}>MT {Number(totalInfo.travel_amount).toLocaleString('pt-MZ')}</Text>
+                <Text style={styles.totalValue}>{formatMoney(totalInfo.travel_amount)}</Text>
               </View>
               <View style={[styles.totalRow, styles.totalFinalRow]}>
                 <Text style={styles.totalFinalLabel}>Total</Text>
-                <Text style={styles.totalFinalValue}>MT {Number(totalInfo.total_amount).toLocaleString('pt-MZ')}</Text>
+                <Text style={styles.totalFinalValue}>{formatMoney(totalInfo.total_amount)}</Text>
               </View>
             </View>
           )}
@@ -984,130 +953,169 @@ export default function NovoPedidoImediatoScreen() {
             disabled={!!refBypassError}
             onPress={handleEnviar}
           >
-            <Text style={styles.btnText}>Procurar Mestre Disponível →</Text>
+            <Text style={styles.btnText}>Procurar mestre disponível</Text>
           </TouchableOpacity>
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-const ZINCO = '#6B7280'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAPEL },
-  header: { backgroundColor: TINTA, paddingTop: 48, paddingBottom: 20, paddingHorizontal: 20 },
-  headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  backBtn: { padding: 4 },
-  backText: { color: PAPEL, fontSize: 24, fontWeight: '700' },
-  
-  userProfileBadge: {
+  container: { flex: 1, backgroundColor: colors.paper },
+  header: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 4 },
+  stepDots: { flexDirection: 'row', gap: 6, marginTop: -6, marginBottom: 6 },
+  dot: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line },
+  dotActive: { backgroundColor: colors.yellow },
+  dotDone: { backgroundColor: colors.blue },
+  sectionLabel: { color: colors.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginTop: 6, marginBottom: 4 },
+  categorias: { padding: 18, paddingBottom: 32, gap: 9 },
+  catCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 24,
+    gap: 12,
+    padding: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    gap: 8,
+    borderColor: colors.line,
   },
-  userAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: AMARELO,
-    borderWidth: 1.5,
-    borderColor: '#fff',
-  },
-  userInfo: {
+  catIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  userName: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '800',
-    maxWidth: 120,
-  },
-  userRole: {
-    color: AMARELO,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-
-  headerTitle: { color: PAPEL, fontSize: 20, fontWeight: '900', letterSpacing: -0.5, marginBottom: 12 },
-  stepDots: { flexDirection: 'row', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.2)' },
-  dotActive: { backgroundColor: AMARELO, width: 24 },
-  dotDone: { backgroundColor: 'rgba(255,255,255,0.5)' },
-  sectionLabel: { color: ZINCO, fontSize: 11, fontWeight: '700', letterSpacing: 1.5, marginBottom: 16 },
-  categorias: { padding: 20, gap: 10 },
-  catCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 8, padding: 16, borderWidth: 2, borderColor: 'transparent' },
-  catEmoji: { fontSize: 32, marginRight: 16 },
+  catEmoji: { fontSize: 21 },
   catInfo: { flex: 1 },
-  catNome: { fontSize: 17, fontWeight: '800', color: TINTA, marginBottom: 2 },
-  catDesc: { fontSize: 13, color: ZINCO },
-  catArrow: { fontSize: 20, color: ZINCO },
-  btnOutline: { marginTop: 16, paddingVertical: 16, borderWidth: 2, borderColor: TINTA, borderRadius: 6, alignItems: 'center' },
-  btnOutlineText: { color: TINTA, fontWeight: '700', fontSize: 14 },
-  form: { padding: 20, gap: 4 },
-  label: { fontSize: 13, fontWeight: '700', color: TINTA, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 8 },
-  textarea: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 2, borderColor: '#E5E7EB', padding: 14, fontSize: 15, color: TINTA, minHeight: 110, textAlignVertical: 'top' },
-  input: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 2, borderColor: '#E5E7EB', padding: 14, fontSize: 15, color: TINTA },
-  inputError: { borderColor: '#EF4444', backgroundColor: '#FEF2F2' },
-  bypassWarningBox: { flexDirection: 'row', gap: 8, backgroundColor: '#FEE2E2', borderWidth: 1.5, borderColor: '#EF4444', borderRadius: 8, padding: 12, marginTop: 8, alignItems: 'flex-start' },
-  bypassWarningIcon: { fontSize: 18 },
-  bypassWarningText: { flex: 1, color: '#991B1B', fontSize: 12, fontWeight: '700', lineHeight: 17 },
-  refErrorText: { color: '#B91C1C', fontSize: 11, fontWeight: 'bold', marginTop: 4, marginBottom: 12 },
-  charCount: { fontSize: 11, color: ZINCO, textAlign: 'right', marginTop: 4 },
-  hint: { fontSize: 12, color: ZINCO, lineHeight: 18, marginTop: 8, marginBottom: 24 },
-  urgenciaRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
-  urgenciaCard: { flex: 1, backgroundColor: '#fff', borderRadius: 8, padding: 14, alignItems: 'center', borderWidth: 2, borderColor: '#E5E7EB' },
-  urgenciaCardSelected: { borderWidth: 2, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 4, elevation: 3 },
-  urgenciaEmoji: { fontSize: 20, fontWeight: '800', marginBottom: 4, color: TINTA },
-  urgenciaSub: { fontSize: 11, color: ZINCO, textAlign: 'center' },
-  btnPrimary: { backgroundColor: TINTA, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: AMARELO, marginTop: 8 },
-  btnDisabled: { opacity: 0.4 },
-  btnText: { color: PAPEL, fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 1 },
-
-  // Card de Localização com Rua e Avenida
-  locationCard: { 
-    flexDirection: 'row', 
-    gap: 14, 
-    backgroundColor: '#ECFDF5', 
-    borderRadius: 12, 
-    padding: 16, 
-    borderWidth: 2, 
-    borderColor: '#34D399', 
-    marginBottom: 20, 
-    alignItems: 'flex-start' 
+  catNome: { fontSize: 14, fontWeight: '900', color: colors.ink, marginBottom: 2 },
+  catDesc: { fontSize: 11, color: colors.muted, lineHeight: 15 },
+  catArrow: { fontSize: 15, color: colors.muted, fontWeight: '800' },
+  btnOutline: {
+    marginTop: 10,
+    minHeight: 48,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.line,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  locationIcon: { fontSize: 28, marginTop: 2 },
-  locationBadge: { fontSize: 10, fontWeight: '900', color: '#047857', letterSpacing: 1 },
-  locationStreet: { fontSize: 16, fontWeight: '900', color: '#064E3B', marginTop: 2, lineHeight: 22 },
-  locationDistrict: { fontSize: 13, fontWeight: '600', color: '#047857', marginTop: 4 },
-  editableRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  editableIcon: { fontSize: 16 },
+  btnOutlineText: { color: colors.blue, fontWeight: '900', fontSize: 14 },
+  form: { padding: 18, paddingBottom: 32, gap: 4 },
+  label: { fontSize: 13, fontWeight: '900', color: colors.ink, marginBottom: 8 },
+  textarea: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 14,
+    fontSize: 14,
+    color: colors.ink,
+    minHeight: 110,
+    textAlignVertical: 'top',
+  },
+  input: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 14,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  inputError: { borderColor: colors.red, backgroundColor: colors.redSoft },
+  bypassWarningBox: {
+    flexDirection: 'row',
+    gap: 8,
+    padding: 12,
+    marginTop: 8,
+    borderRadius: radius.md,
+    backgroundColor: colors.redSoft,
+    alignItems: 'flex-start',
+  },
+  bypassWarningIcon: { fontSize: 16 },
+  bypassWarningText: { flex: 1, color: colors.red, fontSize: 12, fontWeight: '700', lineHeight: 17 },
+  refErrorText: { color: colors.red, fontSize: 11, fontWeight: '800', marginTop: 4, marginBottom: 12 },
+  charCount: { fontSize: 11, color: colors.muted, textAlign: 'right', marginTop: 4 },
+  hint: { fontSize: 11, color: colors.muted, lineHeight: 16, marginTop: 6, marginBottom: 16 },
+  urgenciaRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  urgenciaCard: {
+    flex: 1,
+    padding: 14,
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  urgenciaCardSelected: { ...shadows.card },
+  urgenciaEmoji: { fontSize: 16, fontWeight: '900', marginBottom: 3, color: colors.ink },
+  urgenciaSub: { fontSize: 11, color: colors.muted, textAlign: 'center' },
+  btnPrimary: {
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.yellow,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+  },
+  btnDisabled: { opacity: 0.45 },
+  btnText: { color: colors.navy, fontWeight: '900', fontSize: 15 },
+
+  // Cartão de localização (rua e bairro editáveis)
+  locationCard: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 16,
+    marginBottom: 14,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'flex-start',
+    ...shadows.card,
+  },
+  locationIcon: {
+    fontSize: 20,
+    width: 40,
+    height: 40,
+    lineHeight: 40,
+    textAlign: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.greenSoft,
+    overflow: 'hidden',
+  },
+  locationBadge: { fontSize: 10, fontWeight: '900', color: colors.green, letterSpacing: 0.8 },
+  editableRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  editableIcon: { fontSize: 15 },
   editableInput: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#064E3B',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+    fontSize: 14,
+    fontWeight: '800',
+    color: colors.ink,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.line,
+    borderRadius: radius.sm,
+    backgroundColor: colors.paper,
   },
-  approxWarning: { fontSize: 12, fontWeight: '700', color: '#B45309', marginTop: 8, lineHeight: 17 },
-  mapaWrapper: { height: 220, borderRadius: 12, overflow: 'hidden', marginTop: 8, backgroundColor: '#D4CFB8' },
+  approxWarning: { fontSize: 12, fontWeight: '700', color: '#8A5A00', marginTop: 8, lineHeight: 17 },
+  mapaWrapper: {
+    height: 220,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    marginTop: 4,
+    marginBottom: 14,
+    backgroundColor: colors.soft,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
   locationCoordsRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' },
-  locationCoords: { fontSize: 11, color: '#059669', fontFamily: 'monospace', fontWeight: '700' },
-  locationAccuracy: { fontSize: 11, color: '#059669' },
+  locationCoords: { fontSize: 11, color: colors.muted, fontFamily: 'monospace', fontWeight: '700' },
+  locationAccuracy: { fontSize: 11, color: colors.muted },
 
   // Lista de avarias/preços
   avariasLista: { gap: 8, marginBottom: 4 },
@@ -1116,33 +1124,58 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    backgroundColor: '#fff',
-    borderRadius: 8,
     padding: 12,
-    borderWidth: 2,
-    borderColor: '#E5E7EB',
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  avariaCardSelected: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
-  avariaLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: TINTA },
-  avariaLabelSelected: { color: '#064E3B' },
-  avariaPreco: { fontSize: 13, fontWeight: '800', color: '#059669' },
-  avariaPrecoSelected: { color: '#064E3B' },
+  avariaCardSelected: { borderColor: colors.blue, backgroundColor: '#F8FAFF' },
+  avariaLabel: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.ink },
+  avariaLabelSelected: { color: colors.blue, fontWeight: '900' },
+  avariaPreco: { fontSize: 12, fontWeight: '900', color: colors.green },
+  avariaPrecoSelected: { color: colors.blue },
 
   // Pesquisa de local por texto
-  pesquisaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 8, borderWidth: 2, borderColor: '#E5E7EB', paddingHorizontal: 12 },
-  pesquisaInput: { flex: 1, paddingVertical: 12, fontSize: 15, color: TINTA },
-  sugestoesBox: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 1, borderColor: '#E5E7EB', marginTop: 6, overflow: 'hidden' },
-  sugestaoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
+  pesquisaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  pesquisaInput: { flex: 1, paddingVertical: 12, fontSize: 14, color: colors.ink },
+  sugestoesBox: {
+    marginTop: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+  },
+  sugestaoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
   sugestaoIcon: { fontSize: 14 },
-  sugestaoText: { flex: 1, fontSize: 13, color: TINTA, lineHeight: 18 },
+  sugestaoText: { flex: 1, fontSize: 13, color: colors.ink, lineHeight: 18 },
 
   // Total serviço + deslocação
-  totalCard: { backgroundColor: '#fff', borderRadius: 10, borderWidth: 2, borderColor: AMARELO, padding: 14, marginTop: 8, marginBottom: 12 },
-  totalTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: ZINCO, marginBottom: 8 },
+  totalCard: {
+    padding: 16,
+    marginTop: 4,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  totalTitle: { fontSize: 10, fontWeight: '900', letterSpacing: 1, color: colors.muted, marginBottom: 8 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 6 },
-  totalLabel: { flex: 1, fontSize: 12, color: ZINCO },
-  totalValue: { fontSize: 12, fontWeight: '800', color: TINTA },
-  totalFinalRow: { borderTopWidth: 1, borderTopColor: '#E5E7EB', paddingTop: 8, marginTop: 2, marginBottom: 0 },
-  totalFinalLabel: { fontSize: 14, fontWeight: '900', color: TINTA },
-  totalFinalValue: { fontSize: 15, fontWeight: '900', color: '#047857' },
+  totalLabel: { flex: 1, fontSize: 12, color: colors.muted },
+  totalValue: { fontSize: 12, fontWeight: '800', color: colors.ink },
+  totalFinalRow: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8, marginTop: 2, marginBottom: 0 },
+  totalFinalLabel: { fontSize: 14, fontWeight: '900', color: colors.ink },
+  totalFinalValue: { fontSize: 15, fontWeight: '900', color: colors.green },
 })

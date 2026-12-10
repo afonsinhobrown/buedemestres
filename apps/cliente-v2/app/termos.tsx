@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native'
-import { router } from 'expo-router'
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native'
+import { ScreenHeader } from '@/components/v2'
+import { colors, radius } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
 
 export default function TermosScreen() {
@@ -21,35 +22,37 @@ export default function TermosScreen() {
   }, [])
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>{terms?.title || 'Termos e Condições'}</Text>
-        <Text style={styles.sub}>Versão {terms?.version || '1.0'}</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+      <View style={styles.headerWrap}>
+        <ScreenHeader title={terms?.title || 'Termos e Condições'} subtitle={`Versão ${terms?.version || '1.0'}`} />
       </View>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#2444C8" />
+          <ActivityIndicator size="large" color={colors.blue} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.body}>{terms?.content || 'Termos indisponíveis.'}</Text>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.card}>
+            <Text style={styles.body}>{terms?.content || 'Termos indisponíveis.'}</Text>
+          </View>
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EDF0F2' },
-  header: { backgroundColor: '#12163A', paddingTop: 48, paddingBottom: 18, paddingHorizontal: 20 },
-  backBtn: { marginBottom: 8 },
-  backBtnText: { color: '#FFC61A', fontSize: 14, fontWeight: '800' },
-  title: { color: '#fff', fontSize: 24, fontWeight: '900' },
-  sub: { color: '#FFC61A', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  headerWrap: { paddingHorizontal: 18, paddingTop: 18 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: 20, paddingBottom: 40 },
-  body: { color: '#374151', fontSize: 14, lineHeight: 22 },
+  content: { paddingHorizontal: 18, paddingBottom: 32 },
+  card: {
+    padding: 18,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  body: { color: colors.ink, fontSize: 13, lineHeight: 21 },
 })

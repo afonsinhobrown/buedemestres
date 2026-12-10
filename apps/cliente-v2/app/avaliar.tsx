@@ -1,9 +1,11 @@
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/lib/useAuthStore'
+import { Button, ScreenHeader } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 const TAGS = [
   '⏱️ Pontual',
@@ -86,25 +88,32 @@ export default function AvaliarMestreScreen() {
 
   if (concluido) {
     return (
-      <View style={styles.successContainer}>
-        <Text style={styles.successIcon}>🌟</Text>
-        <Text style={styles.successTitle}>Obrigado pela avaliação!</Text>
-        <Text style={styles.successDesc}>
-          O teu feedback ajuda a manter a comunidade do Bué de Mestres de confiança e com qualidade garantida.
-        </Text>
-        <TouchableOpacity style={styles.btnPrimary} onPress={() => router.replace('/')}>
-          <Text style={styles.btnText}>Voltar ao Início</Text>
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.successContainer}>
+          <View style={styles.successCard}>
+            <View style={styles.successIcon}>
+              <Text style={{ fontSize: 30 }}>🌟</Text>
+            </View>
+            <Text style={styles.successTitle}>Obrigado pela avaliação!</Text>
+            <Text style={styles.successDesc}>
+              O teu feedback ajuda a manter a comunidade do Bué de Mestres de confiança e com qualidade garantida.
+            </Text>
+            <Button label="Voltar ao início" onPress={() => router.replace('/')} style={{ alignSelf: 'stretch' }} />
+          </View>
+        </View>
+      </SafeAreaView>
     )
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Como correu o serviço?</Text>
-        <Text style={styles.headerSub}>A tua avaliação é essencial para o Mestre e para a comunidade</Text>
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+    <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenHeader
+        title="Como correu o serviço?"
+        subtitle="A tua avaliação ajuda o mestre e a comunidade"
+        onBack={() => router.replace('/')}
+      />
 
       {/* Estrelas */}
       <View style={styles.starsCard}>
@@ -155,7 +164,7 @@ export default function AvaliarMestreScreen() {
         <TextInput
           style={styles.textarea}
           placeholder="Descreve como foi a experiência com o mestre..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={colors.muted}
           multiline
           numberOfLines={4}
           value={comentario}
@@ -166,17 +175,11 @@ export default function AvaliarMestreScreen() {
       </View>
 
       {/* Botões de Ação */}
-      <TouchableOpacity
-        style={styles.btnPrimary}
+      <Button
+        label={submitting ? 'A enviar…' : 'Enviar avaliação'}
         onPress={handleSubmeter}
         disabled={submitting}
-      >
-        {submitting ? (
-          <ActivityIndicator color="#1A1A2E" />
-        ) : (
-          <Text style={styles.btnText}>Submeter Avaliação</Text>
-        )}
-      </TouchableOpacity>
+      />
 
       <TouchableOpacity
         style={styles.btnSkip}
@@ -185,42 +188,79 @@ export default function AvaliarMestreScreen() {
         <Text style={styles.btnSkipText}>Saltar por agora</Text>
       </TouchableOpacity>
     </ScrollView>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-const ZINCO = '#6B7280'
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: PAPEL },
-  content: { paddingBottom: 40 },
-  header: { backgroundColor: TINTA, paddingTop: 56, paddingBottom: 24, paddingHorizontal: 20, marginBottom: 20 },
-  headerTitle: { color: PAPEL, fontSize: 24, fontWeight: '900', letterSpacing: -0.5, marginBottom: 6 },
-  headerSub: { color: AMARELO, fontSize: 13, fontWeight: '600' },
-  starsCard: { marginHorizontal: 20, backgroundColor: '#fff', borderRadius: 10, padding: 22, alignItems: 'center', borderWidth: 2, borderColor: '#E5E7EB', marginBottom: 20 },
-  starsLabel: { fontSize: 11, fontWeight: '800', color: ZINCO, letterSpacing: 1.5, marginBottom: 12 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  content: { padding: 18, paddingBottom: 32 },
+  starsCard: {
+    alignItems: 'center',
+    padding: 22,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginBottom: 18,
+    ...shadows.card,
+  },
+  starsLabel: { fontSize: 10, fontWeight: '900', color: colors.muted, letterSpacing: 1, marginBottom: 12 },
   starsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  starEmoji: { fontSize: 38 },
+  starEmoji: { fontSize: 36 },
   starFilled: { opacity: 1 },
-  starEmpty: { opacity: 0.25 },
-  ratingText: { fontSize: 14, fontWeight: '700', color: TINTA },
-  section: { marginHorizontal: 20, marginBottom: 20 },
-  sectionTitle: { fontSize: 11, fontWeight: '800', color: ZINCO, letterSpacing: 1.2, marginBottom: 10 },
+  starEmpty: { opacity: 0.22 },
+  ratingText: { fontSize: 13, fontWeight: '800', color: colors.ink },
+  section: { marginBottom: 18 },
+  sectionTitle: { fontSize: 10, fontWeight: '900', color: colors.muted, letterSpacing: 1, marginBottom: 10 },
   tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: { backgroundColor: '#fff', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#D1D5DB' },
-  tagSelected: { backgroundColor: TINTA, borderColor: TINTA },
-  tagText: { color: TINTA, fontSize: 13, fontWeight: '700' },
-  tagTextSelected: { color: AMARELO },
-  textarea: { backgroundColor: '#fff', borderRadius: 8, borderWidth: 2, borderColor: '#E5E7EB', padding: 14, fontSize: 14, color: TINTA, minHeight: 90, textAlignVertical: 'top' },
-  charCount: { fontSize: 11, color: ZINCO, textAlign: 'right', marginTop: 4 },
-  btnPrimary: { marginHorizontal: 20, backgroundColor: AMARELO, borderRadius: 6, paddingVertical: 18, alignItems: 'center', borderWidth: 2, borderColor: TINTA, marginBottom: 12 },
-  btnText: { color: TINTA, fontWeight: '900', fontSize: 15, textTransform: 'uppercase', letterSpacing: 1 },
-  btnSkip: { marginHorizontal: 20, paddingVertical: 12, alignItems: 'center' },
-  btnSkipText: { color: ZINCO, fontWeight: '600', fontSize: 14 },
-  successContainer: { flex: 1, backgroundColor: '#0F2D1A', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  successIcon: { fontSize: 72, marginBottom: 20 },
-  successTitle: { fontSize: 26, fontWeight: '900', color: PAPEL, textAlign: 'center', marginBottom: 12 },
-  successDesc: { fontSize: 14, color: 'rgba(255,255,255,0.7)', textAlign: 'center', lineHeight: 22, marginBottom: 36 },
+  tag: {
+    minHeight: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  tagSelected: { backgroundColor: colors.navy, borderColor: colors.navy },
+  tagText: { color: colors.ink, fontSize: 12, fontWeight: '800' },
+  tagTextSelected: { color: colors.white },
+  textarea: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 14,
+    fontSize: 14,
+    color: colors.ink,
+    minHeight: 90,
+    textAlignVertical: 'top',
+  },
+  charCount: { fontSize: 11, color: colors.muted, textAlign: 'right', marginTop: 4 },
+  btnSkip: { paddingVertical: 14, alignItems: 'center' },
+  btnSkipText: { color: colors.muted, fontWeight: '700', fontSize: 13 },
+  successContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18 },
+  successCard: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    padding: 24,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  successIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFF4CC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  successTitle: { fontSize: 20, fontWeight: '900', color: colors.ink, textAlign: 'center', marginBottom: 6 },
+  successDesc: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19, marginBottom: 18 },
 })

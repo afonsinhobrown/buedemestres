@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, SafeAreaView, StatusBar } from 'react-native'
 import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
+import { Button, ScreenHeader } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 type Topic = {
   id: string
@@ -41,26 +43,33 @@ export default function AjudaBotScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>🤖 Assistente de Ajuda</Text>
-        <Text style={styles.sub}>Escolhe o problema e vê como resolver.</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
+      <View style={styles.headerWrap}>
+        <ScreenHeader
+          title="Assistente de ajuda"
+          subtitle="Escolhe o problema e vê como resolver."
+          onBack={selected ? () => setSelected(null) : undefined}
+        />
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#2444C8" />
+          <ActivityIndicator size="large" color={colors.blue} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {!selected ? (
             topics.map((topic) => (
-              <TouchableOpacity key={topic.id} style={styles.topicCard} onPress={() => setSelected(topic)}>
-                <Text style={styles.topicTitle}>{topic.title}</Text>
-                {topic.symptoms ? <Text style={styles.topicSymptoms}>{topic.symptoms}</Text> : null}
+              <TouchableOpacity key={topic.id} style={styles.topicCard} onPress={() => setSelected(topic)} activeOpacity={0.85}>
+                <View style={styles.topicIcon}>
+                  <Text style={{ fontSize: 17 }}>💡</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.topicTitle}>{topic.title}</Text>
+                  {topic.symptoms ? <Text style={styles.topicSymptoms}>{topic.symptoms}</Text> : null}
+                </View>
+                <Text style={styles.arrow}>→</Text>
               </TouchableOpacity>
             ))
           ) : (
@@ -73,40 +82,63 @@ export default function AjudaBotScreen() {
                   <Text style={styles.stepText}>{step}</Text>
                 </View>
               ))}
-              <TouchableOpacity style={styles.ticketBtn} onPress={abrirTicket}>
-                <Text style={styles.ticketBtnText}>Não resolveu? Abrir ticket</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.backLink} onPress={() => setSelected(null)}>
-                <Text style={styles.backLinkText}>Ver outros problemas</Text>
-              </TouchableOpacity>
+              <Button label="Não resolveu? Abrir ticket" onPress={abrirTicket} style={{ marginTop: 8 }} />
+              <Button label="Ver outros problemas" variant="ghost" onPress={() => setSelected(null)} style={{ marginTop: 10 }} />
             </View>
           )}
         </ScrollView>
       )}
-    </View>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EDF0F2' },
-  header: { backgroundColor: '#12163A', paddingTop: 48, paddingBottom: 18, paddingHorizontal: 20 },
-  backBtn: { marginBottom: 8 },
-  backBtnText: { color: '#FFC61A', fontSize: 14, fontWeight: '800' },
-  title: { color: '#fff', fontSize: 24, fontWeight: '900' },
-  sub: { color: '#FFC61A', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  headerWrap: { paddingHorizontal: 18, paddingTop: 18 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: 16, gap: 10, paddingBottom: 40 },
-  topicCard: { backgroundColor: '#fff', borderRadius: 10, padding: 14, borderWidth: 1, borderColor: '#E5E7EB' },
-  topicTitle: { color: '#12163A', fontWeight: '900', fontSize: 14 },
-  topicSymptoms: { color: '#6B7280', fontSize: 12, marginTop: 4 },
-  answerCard: { backgroundColor: '#fff', borderRadius: 12, padding: 18, borderWidth: 2, borderColor: '#12163A' },
-  answerTitle: { color: '#12163A', fontSize: 20, fontWeight: '900', marginBottom: 4 },
-  answerSymptoms: { color: '#6B7280', fontSize: 13, marginBottom: 14 },
+  content: { paddingHorizontal: 18, gap: 9, paddingBottom: 32 },
+  topicCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    padding: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  topicIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topicTitle: { color: colors.ink, fontWeight: '900', fontSize: 13 },
+  topicSymptoms: { color: colors.muted, fontSize: 11, marginTop: 3, lineHeight: 15 },
+  arrow: { fontSize: 15, color: colors.muted, fontWeight: '800' },
+  answerCard: {
+    padding: 18,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  answerTitle: { color: colors.ink, fontSize: 18, fontWeight: '900', marginBottom: 4 },
+  answerSymptoms: { color: colors.muted, fontSize: 12, marginBottom: 14, lineHeight: 17 },
   stepRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-  stepNumber: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#2444C8', color: '#fff', textAlign: 'center', fontWeight: '900', lineHeight: 24 },
-  stepText: { flex: 1, color: '#374151', fontSize: 13, lineHeight: 19 },
-  ticketBtn: { marginTop: 10, backgroundColor: '#FFC61A', borderRadius: 8, paddingVertical: 14, alignItems: 'center', borderWidth: 2, borderColor: '#12163A' },
-  ticketBtnText: { color: '#12163A', fontWeight: '900', fontSize: 14 },
-  backLink: { marginTop: 12, alignItems: 'center' },
-  backLinkText: { color: '#2444C8', fontWeight: '800', fontSize: 13 },
+  stepNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.soft,
+    color: colors.blue,
+    textAlign: 'center',
+    fontWeight: '900',
+    lineHeight: 26,
+    overflow: 'hidden',
+  },
+  stepText: { flex: 1, color: colors.ink, fontSize: 13, lineHeight: 19 },
 })

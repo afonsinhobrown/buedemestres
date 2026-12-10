@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView, SafeAreaView } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useAuthStore } from '@/lib/useAuthStore'
 
 import { apiFetch } from '@/lib/api'
+import { Button, ScreenHeader } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 export default function ScanQrScreen() {
   const params = useLocalSearchParams<{ jobId?: string; phase?: string }>()
@@ -54,31 +56,38 @@ export default function ScanQrScreen() {
   if (!permission) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color="#2444C8" />
+        <ActivityIndicator color={colors.blue} />
       </View>
     )
   }
 
   if (!permission.granted) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.permissionText}>Precisamos da câmara para ler o QR do mestre.</Text>
-        <TouchableOpacity style={styles.btn} onPress={requestPermission}>
-          <Text style={styles.btnText}>Permitir câmara</Text>
-        </TouchableOpacity>
-        <Text style={styles.manualTitle}>Ou introduz o código manual</Text>
-        <TextInput
-          style={styles.manualInput}
-          value={manualCode}
-          onChangeText={setManualCode}
-          placeholder="Código de 6 dígitos"
-          autoCapitalize="characters"
-          maxLength={6}
-        />
-        <TouchableOpacity style={styles.btn} onPress={() => validar({ code: manualCode })}>
-          <Text style={styles.btnText}>Validar código</Text>
-        </TouchableOpacity>
-      </View>
+      <SafeAreaView style={styles.safeArea}>
+        <ScrollView contentContainerStyle={styles.permContent} keyboardShouldPersistTaps="handled">
+          <ScreenHeader title={phase === 'start' ? 'QR de início' : 'QR de conclusão'} />
+          <View style={styles.permCard}>
+            <View style={styles.permIcon}>
+              <Text style={{ fontSize: 28 }}>📷</Text>
+            </View>
+            <Text style={styles.permissionText}>Precisamos da câmara para ler o QR do mestre.</Text>
+            <Button label="Permitir câmara" onPress={requestPermission} style={{ alignSelf: 'stretch' }} />
+          </View>
+          <View style={[styles.permCard, { marginTop: 12 }]}>
+            <Text style={styles.manualTitle}>Ou introduz o código manual</Text>
+            <TextInput
+              style={styles.manualInput}
+              value={manualCode}
+              onChangeText={setManualCode}
+              placeholder="Código de 6 dígitos"
+              placeholderTextColor={colors.muted}
+              autoCapitalize="characters"
+              maxLength={6}
+            />
+            <Button label="Validar código" variant="dark" onPress={() => validar({ code: manualCode })} style={{ alignSelf: 'stretch' }} />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     )
   }
 
@@ -100,7 +109,7 @@ export default function ScanQrScreen() {
         </Text>
         <Text style={styles.sub}>Aponta para o QR no telemóvel do mestre.</Text>
         <View style={styles.frame} />
-        {processing && <ActivityIndicator color="#F2C94C" style={{ marginTop: 16 }} />}
+        {processing && <ActivityIndicator color={colors.yellow} style={{ marginTop: 16 }} />}
         <View style={styles.manualBox}>
           <Text style={styles.manualTitle}>Código manual</Text>
           <TextInput
@@ -108,13 +117,11 @@ export default function ScanQrScreen() {
             value={manualCode}
             onChangeText={setManualCode}
             placeholder="XXXXXX"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.muted}
             autoCapitalize="characters"
             maxLength={6}
           />
-          <TouchableOpacity style={styles.btn} onPress={() => validar({ code: manualCode })}>
-            <Text style={styles.btnText}>Validar código</Text>
-          </TouchableOpacity>
+          <Button label="Validar código" onPress={() => validar({ code: manualCode })} style={{ alignSelf: 'stretch' }} />
         </View>
         <TouchableOpacity style={styles.cancelBtn} onPress={() => router.back()}>
           <Text style={styles.cancelText}>Cancelar</Text>
@@ -125,19 +132,65 @@ export default function ScanQrScreen() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.paper },
   container: { flex: 1, backgroundColor: '#000' },
   scrollContent: { flexGrow: 1, minHeight: '100%' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#EDF0F2' },
-  overlay: { flexGrow: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', paddingTop: 60, paddingBottom: 32, paddingHorizontal: 20 },
-  title: { color: '#fff', fontSize: 24, fontWeight: '900' },
-  sub: { color: '#FFC61A', fontSize: 13, marginTop: 4, textAlign: 'center' },
-  frame: { width: 240, height: 240, borderWidth: 3, borderColor: '#FFC61A', borderRadius: 16, marginTop: 24 },
-  manualBox: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 12, padding: 14, marginTop: 20, width: '100%', alignItems: 'center' },
-  manualTitle: { color: '#12163A', fontWeight: '800', fontSize: 12, marginBottom: 8 },
-  manualInput: { backgroundColor: '#F3F4F6', borderRadius: 8, borderWidth: 1, borderColor: '#D1D5DB', width: '100%', textAlign: 'center', fontSize: 20, fontWeight: '900', color: '#12163A', paddingVertical: 8, marginBottom: 10 },
-  btn: { backgroundColor: '#FFC61A', borderRadius: 8, paddingHorizontal: 18, paddingVertical: 10 },
-  btnText: { color: '#12163A', fontWeight: '900', fontSize: 13 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: colors.paper },
+  permContent: { padding: 18, paddingBottom: 32 },
+  permCard: {
+    alignItems: 'center',
+    padding: 18,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
+  },
+  permIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  overlay: {
+    flexGrow: 1,
+    backgroundColor: 'rgba(11,18,32,0.45)',
+    alignItems: 'center',
+    paddingTop: 60,
+    paddingBottom: 32,
+    paddingHorizontal: 20,
+  },
+  title: { color: colors.white, fontSize: 22, fontWeight: '900' },
+  sub: { color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 4, textAlign: 'center' },
+  frame: { width: 240, height: 240, borderWidth: 3, borderColor: colors.yellow, borderRadius: radius.xl, marginTop: 24 },
+  manualBox: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    padding: 16,
+    marginTop: 20,
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+  },
+  manualTitle: { color: colors.ink, fontWeight: '900', fontSize: 12, marginBottom: 8 },
+  manualInput: {
+    backgroundColor: colors.paper,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    width: '100%',
+    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: '900',
+    color: colors.ink,
+    paddingVertical: 10,
+    marginBottom: 10,
+    letterSpacing: 4,
+  },
   cancelBtn: { marginTop: 16, padding: 10 },
-  cancelText: { color: '#fff', fontWeight: '700' },
-  permissionText: { color: '#12163A', fontSize: 14, textAlign: 'center', marginBottom: 14 },
+  cancelText: { color: colors.white, fontWeight: '800' },
+  permissionText: { color: colors.ink, fontSize: 14, textAlign: 'center', marginBottom: 14, lineHeight: 20 },
 })

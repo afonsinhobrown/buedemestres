@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, Linking } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, Linking, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/lib/useAuthStore'
+import { Button, ScreenHeader } from '@/components/v2'
+import { colors, radius } from '@/lib/theme'
 
 type TicketMessage = { id: string; author_id: string; body: string; created_at: string; is_internal: boolean }
 
@@ -93,29 +95,30 @@ export default function SuporteChatScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.empty}>Ticket não encontrado.</Text>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 12 }}>
-          <Text style={styles.link}>Voltar</Text>
-        </TouchableOpacity>
+        <Button label="Voltar" variant="ghost" onPress={() => router.back()} style={{ marginTop: 14, minWidth: 160 }} />
       </View>
     )
   }
 
   return (
+    <SafeAreaView style={styles.safeArea}>
+    <StatusBar barStyle="dark-content" backgroundColor={colors.surface} />
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>← Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>{ticket ? `TKT-${ticket.number}` : 'Suporte'}</Text>
-        <Text style={styles.sub}>{ticket?.subject || 'Conversa com o centro de ajuda'}</Text>
-        <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL('tel:877981166')}>
-          <Text style={styles.callBtnText}>📞 Pedir chamada</Text>
-        </TouchableOpacity>
+      <View style={styles.headerWrap}>
+        <ScreenHeader
+          title={ticket ? `TKT-${ticket.number}` : 'Suporte'}
+          subtitle={ticket?.subject || 'Conversa com o centro de ajuda'}
+          right={
+            <TouchableOpacity style={styles.callBtn} onPress={() => Linking.openURL('tel:877981166')} accessibilityLabel="Pedir chamada">
+              <Text style={styles.callBtnText}>📞 Ligar</Text>
+            </TouchableOpacity>
+          }
+        />
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#2444C8" />
+          <ActivityIndicator size="large" color={colors.blue} />
         </View>
       ) : (
         <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={styles.messagesContent} onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}>
@@ -138,38 +141,79 @@ export default function SuporteChatScreen() {
       )}
 
       <View style={styles.inputRow}>
-        <TextInput style={styles.input} placeholder="Escreve para o apoio..." placeholderTextColor="#9CA3AF" value={texto} onChangeText={setTexto} multiline />
+        <TextInput style={styles.input} placeholder="Escreve para o apoio..." placeholderTextColor={colors.muted} value={texto} onChangeText={setTexto} multiline />
         <TouchableOpacity style={[styles.sendBtn, (!texto.trim() || sending) && { opacity: 0.5 }]} onPress={enviar} disabled={!texto.trim() || sending}>
           <Text style={styles.sendBtnText}>{sending ? '...' : 'Enviar'}</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#EDF0F2' },
-  header: { backgroundColor: '#12163A', paddingTop: 48, paddingBottom: 16, paddingHorizontal: 20 },
-  backBtn: { marginBottom: 8 },
-  backBtnText: { color: '#FFC61A', fontSize: 14, fontWeight: '800' },
-  title: { color: '#fff', fontSize: 24, fontWeight: '900' },
-  sub: { color: '#FFC61A', fontSize: 12, fontWeight: '600', marginTop: 2 },
-  callBtn: { marginTop: 10, alignSelf: 'flex-start', backgroundColor: '#22C55E', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  callBtnText: { color: '#fff', fontSize: 11, fontWeight: '900' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  container: { flex: 1, backgroundColor: colors.paper },
+  headerWrap: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.paper, padding: 24 },
   messages: { flex: 1 },
-  messagesContent: { padding: 16, gap: 10 },
-  empty: { textAlign: 'center', color: '#6B7280', marginTop: 40 },
-  bubble: { maxWidth: '82%', borderRadius: 12, padding: 12 },
-  bubbleMine: { alignSelf: 'flex-end', backgroundColor: '#2444C8' },
-  bubbleOther: { alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5E7EB' },
-  bubbleText: { fontSize: 14, color: '#12163A', lineHeight: 20 },
-  bubbleTextMine: { color: '#FFFFFF' },
-  bubbleTime: { fontSize: 10, color: '#6B7280', marginTop: 4, alignSelf: 'flex-end' },
-  bubbleTimeMine: { color: '#DBEAFE' },
-  inputRow: { flexDirection: 'row', gap: 8, padding: 12, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E5E7EB' },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, backgroundColor: '#F3F4F6', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#12163A' },
-  sendBtn: { backgroundColor: '#2444C8', borderRadius: 10, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: '#12163A' },
-  sendBtnText: { color: '#fff', fontWeight: '900', fontSize: 13 },
-  link: { color: '#2444C8', fontWeight: '800' },
+  messagesContent: { padding: 16, gap: 8 },
+  empty: { textAlign: 'center', color: colors.muted, marginTop: 40, fontSize: 13 },
+  bubble: { maxWidth: '82%', borderRadius: radius.lg, paddingHorizontal: 13, paddingVertical: 10 },
+  bubbleMine: { alignSelf: 'flex-end', backgroundColor: colors.blue, borderBottomRightRadius: 6 },
+  bubbleOther: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderBottomLeftRadius: 6,
+  },
+  bubbleText: { fontSize: 14, color: colors.ink, lineHeight: 20 },
+  bubbleTextMine: { color: colors.white },
+  bubbleTime: { fontSize: 10, color: colors.muted, marginTop: 4, alignSelf: 'flex-end' },
+  bubbleTimeMine: { color: 'rgba(255,255,255,0.75)' },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    padding: 12,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    backgroundColor: colors.paper,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  sendBtn: {
+    height: 44,
+    borderRadius: radius.md,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+    backgroundColor: colors.yellow,
+  },
+  sendBtnText: { color: colors.navy, fontWeight: '900', fontSize: 13 },
+  callBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    backgroundColor: colors.greenSoft,
+  },
+  callBtnText: { color: colors.green, fontSize: 11, fontWeight: '900' },
+  link: { color: colors.blue, fontWeight: '800' },
 })

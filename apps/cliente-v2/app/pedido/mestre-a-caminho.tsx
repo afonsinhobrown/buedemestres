@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, ActivityIndicator, ScrollView } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, Image, Linking, ActivityIndicator, ScrollView, SafeAreaView, StatusBar } from 'react-native'
 import { Alert } from '../../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useState, useEffect } from 'react'
@@ -8,6 +8,8 @@ import { parseGeoPoint, distanceMeters, type GeoPoint } from '../../lib/geo'
 
 import { apiFetch } from '@/lib/api'
 import { PaySuiteModal } from '../../components/PaySuiteModal'
+import { IconButton } from '@/components/v2'
+import { colors, radius, shadows } from '@/lib/theme'
 
 export default function MestreACaminhoScreen() {
   const params = useLocalSearchParams<{
@@ -230,10 +232,15 @@ export default function MestreACaminhoScreen() {
   }
 
   return (
+    <SafeAreaView style={styles.safeArea}>
+    <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       {/* Mapa de Acompanhamento */}
       <View style={styles.mapWrapper}>
         <MapaTracking provider={providerPoint} client={clientPoint} />
+        <View style={styles.mapBack}>
+          <IconButton icon="←" label="Voltar" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        </View>
         <View style={styles.mapOverlay}>
           <Text style={styles.mapOverlayText}>
             {jobStatus === 'a_preparar' ? 'Pagamento Retido · Mestre a preparar saída' :
@@ -358,7 +365,7 @@ export default function MestreACaminhoScreen() {
                 </TouchableOpacity>
               </View>
             )}
-            {addendumPagando && <ActivityIndicator color="#2444C8" />}
+            {addendumPagando && <ActivityIndicator color={colors.blue} />}
           </View>
         )}
 
@@ -416,21 +423,21 @@ export default function MestreACaminhoScreen() {
 
         {qrStartReady && (
           <TouchableOpacity
-            style={[styles.btnAcompanharServico, { backgroundColor: '#1D4ED8', borderColor: '#60A5FA' }]}
+            style={[styles.btnAcompanharServico, { backgroundColor: colors.blue }]}
             onPress={() => router.push({ pathname: '/scan-qr', params: { jobId: params.jobId, phase: 'start' } })}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnAcompanharServicoText}>📷 Ler QR de Início</Text>
+            <Text style={styles.btnAcompanharServicoText}>📷 Ler QR de início</Text>
           </TouchableOpacity>
         )}
 
         {qrFinishReady && (
           <TouchableOpacity
-            style={[styles.btnAcompanharServico, { backgroundColor: '#B45309', borderColor: '#F59E0B' }]}
+            style={[styles.btnAcompanharServico, { backgroundColor: colors.navy }]}
             onPress={() => router.push({ pathname: '/scan-qr', params: { jobId: params.jobId, phase: 'finish' } })}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnAcompanharServicoText}>📷 Ler QR de Conclusão</Text>
+            <Text style={styles.btnAcompanharServicoText}>📷 Ler QR de conclusão</Text>
           </TouchableOpacity>
         )}
 
@@ -440,7 +447,7 @@ export default function MestreACaminhoScreen() {
             onPress={() => router.push({ pathname: '/pedido/confirmar', params: { jobId: params.jobId } })}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnAcompanharServicoText}>🔧 Acompanhar Execução do Serviço →</Text>
+            <Text style={styles.btnAcompanharServicoText}>🔧 Acompanhar execução do serviço</Text>
           </TouchableOpacity>
         )}
 
@@ -450,7 +457,7 @@ export default function MestreACaminhoScreen() {
             onPress={() => router.push({ pathname: '/pedido/confirmar', params: { jobId: params.jobId } })}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnAcompanharServicoText}>✓ Verificar e Confirmar Conclusão →</Text>
+            <Text style={styles.btnAcompanharServicoText}>✓ Verificar e confirmar conclusão</Text>
           </TouchableOpacity>
         )}
 
@@ -460,7 +467,7 @@ export default function MestreACaminhoScreen() {
             onPress={() => router.push({ pathname: '/avaliar', params: { jobId: params.jobId } })}
             activeOpacity={0.8}
           >
-            <Text style={styles.btnAcompanharServicoText}>⭐ Avaliar o Mestre →</Text>
+            <Text style={styles.btnAcompanharServicoText}>⭐ Avaliar o mestre</Text>
           </TouchableOpacity>
         )}
 
@@ -469,7 +476,7 @@ export default function MestreACaminhoScreen() {
           onPress={() => router.push({ pathname: '/chat', params: { jobId: params.jobId } })}
           activeOpacity={0.8}
         >
-          <Text style={styles.btnChatText}>💬 Falar com o Mestre</Text>
+          <Text style={styles.btnChatText}>💬 Falar com o mestre</Text>
         </TouchableOpacity>
 
         <Text style={styles.aviso}>
@@ -484,72 +491,126 @@ export default function MestreACaminhoScreen() {
         title="Pagamento de Aditamento - PaySuite"
       />
     </ScrollView>
+    </SafeAreaView>
   )
 }
 
-const TINTA = '#1A1A2E'
-const PAPEL = '#F5F0E8'
-const AMARELO = '#F2C94C'
-const ZINCO = '#6B7280'
+const statusBox = {
+  borderRadius: radius.lg,
+  padding: 14,
+  marginBottom: 12,
+}
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#E8E4D8' },
+  safeArea: { flex: 1, backgroundColor: colors.paper },
+  container: { flex: 1, backgroundColor: colors.paper },
   scrollContent: { flexGrow: 1, paddingBottom: 24 },
-  mapWrapper: { position: 'relative', height: 180 },
-  mapOverlay: { position: 'absolute', top: 12, left: 12, right: 12, backgroundColor: 'rgba(245,240,232,0.92)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: 'rgba(26,26,46,0.15)' },
-  mapOverlayText: { color: TINTA, fontWeight: '900', fontSize: 13, textAlign: 'center' },
-  mapPlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D4CFB8', position: 'relative' },
-  mapPlaceholderText: { fontSize: 52, marginBottom: 6 },
-  mapPlaceholderSub: { fontSize: 16, color: TINTA, fontWeight: '800' },
-  mapPlaceholderHint: { fontSize: 12, color: ZINCO, marginTop: 4 },
-  mestrePlacaMap: {
-    position: 'absolute', top: '35%', left: '50%',
-    width: 48, height: 48, borderRadius: 8, backgroundColor: TINTA,
-    alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: AMARELO,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8,
+  mapWrapper: { position: 'relative', height: 220 },
+  mapBack: { position: 'absolute', top: 12, left: 12, zIndex: 5 },
+  mapOverlay: {
+    position: 'absolute',
+    top: 12,
+    left: 64,
+    right: 12,
+    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: colors.line,
+    ...shadows.card,
   },
-  mestrePlacaMapEmoji: { fontSize: 22 },
-  empresaBox: { backgroundColor: '#EFF6FF', borderWidth: 1.5, borderColor: '#3B82F6', borderRadius: 8, padding: 12, marginBottom: 10 },
-  empresaLabel: { color: '#1D4ED8', fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  empresaNome: { color: '#12163A', fontSize: 16, fontWeight: '900', marginTop: 2 },
-  empresaMestre: { color: '#1E40AF', fontSize: 12, marginTop: 2 },
-  reportarBtn: { paddingVertical: 8, alignItems: 'center', marginBottom: 10 },
-  reportarText: { color: '#B91C1C', fontSize: 11, fontWeight: '800' },
-  painel: { backgroundColor: PAPEL, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, borderTopWidth: 2, borderColor: TINTA },
-  dragHandle: { width: 40, height: 4, backgroundColor: '#D1D5DB', borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
-  prepararBox: { backgroundColor: '#EFF6FF', borderWidth: 1.5, borderColor: '#3B82F6', borderRadius: 8, padding: 12, marginBottom: 14 },
-  prepararBoxTitulo: { color: '#1D4ED8', fontWeight: '900', fontSize: 11, letterSpacing: 0.5, marginBottom: 2 },
-  prepararBoxTexto: { color: '#1E40AF', fontSize: 12, lineHeight: 16 },
-  aCaminhoBox: { backgroundColor: '#FEF3C7', borderWidth: 1.5, borderColor: '#F59E0B', borderRadius: 8, padding: 12, marginBottom: 14 },
-  aCaminhoBoxTitulo: { color: '#B45309', fontWeight: '900', fontSize: 11, letterSpacing: 0.5, marginBottom: 2 },
-  aCaminhoBoxTexto: { color: '#78350F', fontSize: 12, lineHeight: 16 },
-  chegouBox: { backgroundColor: '#ECFDF5', borderWidth: 1.5, borderColor: '#10B981', borderRadius: 8, padding: 12, marginBottom: 14 },
-  chegouBoxTitulo: { color: '#047857', fontWeight: '900', fontSize: 12, letterSpacing: 0.5, marginBottom: 2 },
-  chegouBoxTexto: { color: '#065F46', fontSize: 12, lineHeight: 16 },
-  addendumBox: { backgroundColor: '#FEF3C7', borderWidth: 1.5, borderColor: '#D97706', borderRadius: 8, padding: 12, marginBottom: 14 },
-  addendumTitulo: { color: '#92400E', fontWeight: '900', fontSize: 10, letterSpacing: 0.8, marginBottom: 4 },
-  addendumValor: { color: '#78350F', fontWeight: '900', fontSize: 22, marginBottom: 4 },
-  addendumDesc: { color: '#92400E', fontSize: 12, lineHeight: 16, marginBottom: 8 },
-  addendumPendente: { color: '#78350F', fontSize: 12, fontWeight: '700', marginBottom: 8 },
-  addendumOk: { color: '#166534', fontSize: 12, fontWeight: '900' },
-  addendumFalhou: { color: '#B91C1C', fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  mapOverlayText: { color: colors.ink, fontWeight: '900', fontSize: 12, textAlign: 'center' },
+  empresaBox: { ...statusBox, backgroundColor: colors.soft },
+  empresaLabel: { color: colors.blue, fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
+  empresaNome: { color: colors.ink, fontSize: 15, fontWeight: '900', marginTop: 2 },
+  empresaMestre: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  reportarBtn: { paddingVertical: 8, alignItems: 'center', marginBottom: 6 },
+  reportarText: { color: colors.red, fontSize: 11, fontWeight: '800' },
+  painel: {
+    marginTop: -20,
+    backgroundColor: colors.paper,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    padding: 18,
+    paddingBottom: 32,
+  },
+  dragHandle: { width: 40, height: 4, backgroundColor: colors.line, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
+  prepararBox: { ...statusBox, backgroundColor: colors.soft },
+  prepararBoxTitulo: { color: colors.blue, fontWeight: '900', fontSize: 11, letterSpacing: 0.4, marginBottom: 3 },
+  prepararBoxTexto: { color: colors.ink, fontSize: 12, lineHeight: 17 },
+  aCaminhoBox: { ...statusBox, backgroundColor: '#FFF4CC' },
+  aCaminhoBoxTitulo: { color: '#8A5A00', fontWeight: '900', fontSize: 11, letterSpacing: 0.4, marginBottom: 3 },
+  aCaminhoBoxTexto: { color: colors.ink, fontSize: 12, lineHeight: 17 },
+  chegouBox: { ...statusBox, backgroundColor: colors.greenSoft },
+  chegouBoxTitulo: { color: colors.green, fontWeight: '900', fontSize: 11, letterSpacing: 0.4, marginBottom: 3 },
+  chegouBoxTexto: { color: colors.ink, fontSize: 12, lineHeight: 17 },
+  addendumBox: {
+    ...statusBox,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.yellow,
+  },
+  addendumTitulo: { color: '#8A5A00', fontWeight: '900', fontSize: 10, letterSpacing: 0.8, marginBottom: 4 },
+  addendumValor: { color: colors.ink, fontWeight: '900', fontSize: 22, marginBottom: 4 },
+  addendumDesc: { color: colors.muted, fontSize: 12, lineHeight: 16, marginBottom: 8 },
+  addendumPendente: { color: colors.ink, fontSize: 12, fontWeight: '700', marginBottom: 8 },
+  addendumOk: { color: colors.green, fontSize: 12, fontWeight: '900' },
+  addendumFalhou: { color: colors.red, fontSize: 12, fontWeight: '700', marginBottom: 8 },
   addendumMethods: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  addendumMethodBtn: { flex: 1, backgroundColor: '#2444C8', borderRadius: 6, paddingVertical: 10, alignItems: 'center' },
-  addendumMethodText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
-  mestreRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
-  mestreAvatarImg: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: AMARELO, marginRight: 12, backgroundColor: '#334155' },
+  addendumMethodBtn: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: radius.md,
+    backgroundColor: colors.navy,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addendumMethodText: { color: colors.white, fontWeight: '900', fontSize: 12 },
+  mestreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    marginBottom: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  mestreAvatarImg: { width: 52, height: 52, borderRadius: 26, marginRight: 12, backgroundColor: colors.soft },
   mestreInfo: { flex: 1 },
-  mestreNome: { fontSize: 18, fontWeight: '900', color: TINTA, marginBottom: 2 },
-  mestreNota: { fontSize: 13, color: ZINCO, fontWeight: '600' },
-  etaCard: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 8, padding: 12, marginBottom: 14, borderWidth: 1, borderColor: '#E5E7EB' },
+  mestreNome: { fontSize: 17, fontWeight: '900', color: colors.ink, marginBottom: 2 },
+  mestreNota: { fontSize: 12, color: colors.muted, fontWeight: '700' },
+  etaCard: {
+    flexDirection: 'row',
+    padding: 14,
+    marginBottom: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
   etaItem: { flex: 1, alignItems: 'center' },
-  etaValor: { fontSize: 15, fontWeight: '900', color: TINTA, marginBottom: 2 },
-  etaLabel: { fontSize: 10, color: ZINCO, textTransform: 'uppercase', letterSpacing: 0.5 },
-  etaDivider: { width: 1, backgroundColor: '#E5E7EB' },
-  btnAcompanharServico: { backgroundColor: '#166534', borderRadius: 8, paddingVertical: 16, alignItems: 'center', borderWidth: 2, borderColor: '#4ADE80', marginBottom: 12 },
-  btnAcompanharServicoText: { color: '#fff', fontWeight: '900', fontSize: 14, textTransform: 'uppercase', letterSpacing: 0.5 },
-  btnChat: { backgroundColor: '#FFFFFF', borderRadius: 8, paddingVertical: 12, alignItems: 'center', borderWidth: 1.5, borderColor: '#12163A', marginBottom: 12 },
-  btnChatText: { color: '#12163A', fontWeight: '900', fontSize: 13 },
-  aviso: { fontSize: 11, color: ZINCO, textAlign: 'center', lineHeight: 16 },
+  etaValor: { fontSize: 15, fontWeight: '900', color: colors.ink, marginBottom: 2 },
+  etaLabel: { fontSize: 10, color: colors.muted, fontWeight: '700' },
+  etaDivider: { width: 1, backgroundColor: colors.line },
+  btnAcompanharServico: {
+    minHeight: 52,
+    borderRadius: radius.md,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  btnAcompanharServicoText: { color: colors.white, fontWeight: '900', fontSize: 14 },
+  btnChat: {
+    minHeight: 48,
+    borderRadius: radius.md,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  btnChatText: { color: colors.blue, fontWeight: '900', fontSize: 13 },
+  aviso: { fontSize: 11, color: colors.muted, textAlign: 'center', lineHeight: 16 },
 })
