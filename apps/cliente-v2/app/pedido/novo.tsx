@@ -62,7 +62,7 @@ type TotalInfo = {
 }
 
 export default function NovoPedidoImediatoScreen() {
-  const queryParams = useLocalSearchParams<{ categoria?: string }>()
+  const queryParams = useLocalSearchParams<{ categoria?: string; servico?: string }>()
   const profile = useAuthStore(s => s.profile)
   const loadProfile = useAuthStore(s => s.loadProfile)
 
@@ -199,6 +199,22 @@ export default function NovoPedidoImediatoScreen() {
       }
     }
   }, [queryParams.categoria])
+
+  // Serviço do catálogo escolhido na pesquisa: abre já no passo da descrição
+  useEffect(() => {
+    if (!queryParams.servico) return
+    let vivo = true
+    supabase
+      .from('service_catalog')
+      .select('id, slug, name, category_id, pricing_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
+      .eq('id', queryParams.servico)
+      .eq('active', true)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (vivo && data) selecionarServico(data as ServicoCatalogo)
+      })
+    return () => { vivo = false }
+  }, [queryParams.servico])
 
   const formatarPrecoServico = (servico: ServicoCatalogo) => {
     const mt = (valor: number) => `MT ${Number(valor).toLocaleString('pt-MZ')}`
