@@ -6,6 +6,12 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 10 Dez 2026 — pesquisa na app Cliente
+
+- O ecrã **Pesquisar** da cliente-v2 passou a procurar categorias e serviços do catálogo (commit `dc00441`). Não se pesquisa mestres por nome (decisão do Afonso).
+- Já está no site (bundle web). **Na app da Play Store só entra no próximo build do Cliente** (o build 9 ainda tem a pesquisa vazia).
+- Não testado com sessão iniciada: abrir um serviço a partir da pesquisa (`/pedido/novo?servico=<id>`) deve cair no passo da descrição com o serviço escolhido.
+
 ## Actualização 28 Nov 2026 — P0 de segurança fechados
 
 - **RLS/grants:** migration `0262_security_lockdown.sql` aplicada. As 83 tabelas da aplicação têm RLS; `anon` perdeu DML e acesso a tabelas sensíveis; as funções de dinheiro (`complete_payment`, `wallet_apply`, `purchase_boost`, `hold_job_payment`) deixaram de estar expostas a `anon`/`authenticated`.
