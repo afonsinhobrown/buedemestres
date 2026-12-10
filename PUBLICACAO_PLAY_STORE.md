@@ -14,10 +14,11 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 - **Ficha da loja:** completa nas duas. Ícone e gráfico de destaque rotulados como gerados por IA (o logo foi feito com IA); capturas não.
   - Ficheiros em `play-store-upload/graphics` e `play-store-upload/screenshots`.
 - **Testadores:** lista de e-mails "Testadores" (44), partilhada pelas duas apps. Feedback: tecnoincubadora.info@tecnoincubadora.org.
-- **Teste interno:** Cliente build 9; Pro build 12.
+- **Teste interno:** Cliente build 9; Pro build 13 (publicado a 10 Dez).
 - **Teste fechado (Alpha), todos os países, lista "Testadores":**
   - Cliente build 9 — **aprovado e activo** (10 Dez).
-  - Pro build 12 — **aprovado e activo** (10 Dez).
+  - Pro build 12 — aprovado e activo (10 Dez). **Pro build 13 enviado para revisão a 10 Dez.**
+- **Pro build 13 (commit `8f027ee`):** cadastro do mestre obrigatório para aceitar pedidos (dados pessoais, serviços que presta, documentos BI + selfie); escolha de serviços; "Carregar saldo" nas apps nativas abre https://buedemestres.vercel.app/pro/carteira/carregar. Migração `0295` aplicada no Supabase de produção pelo SQL Editor (a BD de `.env.local` é uma cópia antiga no Neon).
   - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
     - Cliente: https://play.google.com/apps/testing/mz.buedemestres.cliente.v2
     - Pro: https://play.google.com/apps/testing/mz.buedemestres.pro.v2
