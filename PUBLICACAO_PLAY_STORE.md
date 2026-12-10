@@ -22,7 +22,7 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
   - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
     - Cliente: https://play.google.com/apps/testing/mz.buedemestres.cliente.v2
     - Pro: https://play.google.com/apps/testing/mz.buedemestres.pro.v2
-  - A 10 Dez: 0 testadores aceitaram. A lista "Testadores" é provisória e vai ser trocada.
+  - A 10 Dez (tarde): **Cliente 7 testadores, Pro 5** a participar (precisam de 12 cada um). A lista "Testadores" é provisória e vai ser trocada.
 
 **Pro sem localização em segundo plano:** as versões 10 e 11 pediam `ACCESS_BACKGROUND_LOCATION` / serviço de localização em primeiro plano, o que obriga a uma declaração com vídeo. O código que usava isso nunca era chamado, por isso foi retirado: permissões bloqueadas em `app.json` e o `LocationTaskService` do expo-location removido pelo plugin `apps/pro-v2/plugins/withoutLocationService.js`. Se no futuro a Pro precisar de localização com a app fechada, será preciso repor isto e fazer a declaração na Play Console.
 
