@@ -10,7 +10,7 @@
 
 - Feito: migration 0296 aplicada na base de dados. Comissão 0%, sem saldo mínimo, sem dívida e sem plano pago obrigatório até 28 Fev 2027 23:59 (Maputo). A 1 Mar 2027 volta tudo sozinho (20% / 10% trial). Data em `app_settings.master_fees_free_until`.
 - App Pro: aviso "Grátis até 28 de Fevereiro de 2027" no início e nos planos. Já no site; nas lojas só com novo build da Pro.
-- Atenção: a migration 0295 (cadastro obrigatório) está na base de dados mas não ficou registada em `_migrations`; `npm run db:migrate:new` vai tentar aplicá-la outra vez. Registar à mão ou confirmar que é idempotente.
+- Resolvido: a migration 0295 (cadastro obrigatório) estava aplicada mas não registada em `_migrations`. Confirmado que todos os objectos existem e registada à mão; `db:migrate:new --dry-run` diz "Nada a aplicar".
 - Não testado: um serviço real de ponta a ponta durante o período grátis (pagamento → libertação sem débito no saldo).
 
 ## Actualização 10 Dez 2026 — visual v2 em todos os ecrãs da app Cliente
