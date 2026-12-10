@@ -1,6 +1,6 @@
 # Publicação na Google Play — passos finais
 
-**Actualizado:** 9 Dez 2026
+**Actualizado:** 10 Dez 2026
 
 ## Estado na Play Console (9 Dez 2026)
 
@@ -16,13 +16,17 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 - **Testadores:** lista de e-mails "Testadores" (44), partilhada pelas duas apps. Feedback: tecnoincubadora.info@tecnoincubadora.org.
 - **Teste interno:** Cliente build 9; Pro build 12.
 - **Teste fechado (Alpha), todos os países, lista "Testadores":**
-  - Cliente build 9 — **enviada para revisão da Google a 9 Dez**.
-  - Pro build 12 — **enviada para revisão da Google a 9 Dez**.
+  - Cliente build 9 — **aprovado e activo** (10 Dez).
+  - Pro build 12 — **aprovado e activo** (10 Dez).
+  - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
+    - Cliente: https://play.google.com/apps/testing/mz.buedemestres.cliente.v2
+    - Pro: https://play.google.com/apps/testing/mz.buedemestres.pro.v2
+  - A 10 Dez: 0 testadores aceitaram. A lista "Testadores" é provisória e vai ser trocada.
 
 **Pro sem localização em segundo plano:** as versões 10 e 11 pediam `ACCESS_BACKGROUND_LOCATION` / serviço de localização em primeiro plano, o que obriga a uma declaração com vídeo. O código que usava isso nunca era chamado, por isso foi retirado: permissões bloqueadas em `app.json` e o `LocationTaskService` do expo-location removido pelo plugin `apps/pro-v2/plugins/withoutLocationService.js`. Se no futuro a Pro precisar de localização com a app fechada, será preciso repor isto e fazer a declaração na Play Console.
 
 **Próximos passos:**
-1. Esperar pela aprovação da Google (até 7 dias).
+1. Trocar a lista de testadores (se for o caso) e enviar os links de convite.
 2. Os testadores aceitam o convite (link de opt-in do teste fechado) e instalam. Mínimo 12 testadores activos durante 14 dias seguidos, em cada app.
 3. Depois dos 14 dias: pedir acesso à produção no Painel de cada app.
 4. Antes de submeter qualquer coisa para revisão: confirmar com o Afonso.
