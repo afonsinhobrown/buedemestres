@@ -28,3 +28,11 @@ scripts/
 migrations/
 *.sql
 *.bat
+
+# Pastas nativas geradas localmente (prebuild antigo). O EAS gera-as de novo a
+# partir do app.json (targetSdk 36, plugins). Sem isto, o build usa a pasta
+# antiga com targetSdk 34 e a Play Console recusa o AAB.
+apps/cliente-v2/android/
+apps/cliente-v2/ios/
+apps/pro-v2/android/
+apps/pro-v2/ios/
