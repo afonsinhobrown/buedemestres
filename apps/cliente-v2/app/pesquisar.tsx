@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, ActivityIndicator } from 'react-native'
+import { formatarPrecoServico } from '@/lib/precoServico'
 import { router } from 'expo-router'
 import { Button, ScreenHeader, SectionHeader } from '@/components/v2'
 import { colors, radius, shadows } from '@/lib/theme'
@@ -59,13 +60,7 @@ const corresponde = (termos: string[], alvo: string) => {
   return termos.every((termo) => t.includes(termo))
 }
 
-const formatarPreco = (s: ServicoCatalogo) => {
-  const mt = (v: number) => `MT ${Number(v).toLocaleString('pt-MZ')}`
-  if (s.fixed_labor_amount != null) return mt(s.fixed_labor_amount)
-  if (s.min_labor != null && s.max_labor != null && s.min_labor !== s.max_labor) return `${mt(s.min_labor)} – ${mt(s.max_labor)}`
-  if (s.min_labor != null) return s.pricing_mode === 'hourly' ? `${mt(s.min_labor)} / hora` : mt(s.min_labor)
-  return 'Sob orçamento'
-}
+const formatarPreco = (s: ServicoCatalogo) => formatarPrecoServico(s)
 
 export default function PesquisarScreen() {
   const [query, setQuery] = useState('')

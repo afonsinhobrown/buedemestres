@@ -33,6 +33,9 @@ export default function MestreACaminhoScreen() {
   const [empresaInfo, setEmpresaInfo] = useState<{ trade_name: string; legal_name: string } | null>(null)
   const [mestreAtribuido, setMestreAtribuido] = useState<{ full_name: string; avatar_url: string | null } | null>(null)
   const [qrStartReady, setQrStartReady] = useState(false)
+  // on_site (mestre vem), remote (online), pickup (cliente vai ao mestre), delivery (estafeta)
+  const [modoExecucao, setModoExecucao] = useState<string>('on_site')
+  const [moradaMestre, setMoradaMestre] = useState<{ address: string | null; lat: number | null; lng: number | null } | null>(null)
   const [qrFinishReady, setQrFinishReady] = useState(false)
 
   const [mestreInfo, setMestreInfo] = useState({
@@ -93,9 +96,10 @@ export default function MestreACaminhoScreen() {
           if (job.request_id) {
             const { data: request } = await supabase
               .from('service_requests')
-              .select('location')
+              .select('location, fulfillment_mode')
               .eq('id', job.request_id)
               .maybeSingle()
+            if (request?.fulfillment_mode) setModoExecucao(request.fulfillment_mode)
             const point = parseGeoPoint(request?.location)
             if (point) setClientPoint(point)
           }
@@ -110,10 +114,15 @@ export default function MestreACaminhoScreen() {
           if (job.provider_id) {
             const { data: provider } = await supabase
               .from('provider_profiles')
-              .select('business_name, profiles:profile_id(full_name, avatar_url)')
+              .select('business_name, address, lat, lng, profiles:profile_id(full_name, avatar_url)')
               .eq('profile_id', job.provider_id)
               .maybeSingle()
             if (provider) {
+              setMoradaMestre({
+                address: (provider as any).address ?? null,
+                lat: (provider as any).lat != null ? Number((provider as any).lat) : null,
+                lng: (provider as any).lng != null ? Number((provider as any).lng) : null,
+              })
               setMestreAtribuido({
                 full_name:
                   (provider.profiles as any)?.full_name || provider.business_name || 'Mestre',
@@ -243,7 +252,9 @@ export default function MestreACaminhoScreen() {
         </View>
         <View style={styles.mapOverlay}>
           <Text style={styles.mapOverlayText}>
-            {jobStatus === 'a_preparar' ? 'Pagamento Retido · Mestre a preparar saída' :
+            {jobStatus === 'a_preparar' && modoExecucao === 'remote' ? 'Pagamento Retido · Serviço online' :
+             jobStatus === 'a_preparar' && modoExecucao === 'pickup' ? 'Pagamento Retido · Vai ter com o mestre' :
+             jobStatus === 'a_preparar' ? 'Pagamento Retido · Mestre a preparar saída' :
              jobStatus === 'en_route' ? `Mestre a caminho (${transporteDesc})` :
              jobStatus === 'arrived' ? 'Mestre chegou ao ponto de encontro!' :
              jobStatus === 'in_service' ? 'Serviço em execução' :
@@ -259,7 +270,36 @@ export default function MestreACaminhoScreen() {
         <View style={styles.dragHandle} />
 
         {/* Notificação de Estado */}
-        {jobStatus === 'a_preparar' && (
+        {jobStatus === 'a_preparar' && modoExecucao === 'remote' && (
+          <View style={styles.prepararBox}>
+            <Text style={styles.prepararBoxTitulo}>🔒 PAGAMENTO CONFIRMADO (ESCROW)</Text>
+            <Text style={styles.prepararBoxTexto}>
+              Este serviço é online. Combina com o mestre pelo chat a hora e a forma da sessão. O pagamento só é libertado quando confirmares que o serviço foi feito.
+            </Text>
+          </View>
+        )}
+
+        {jobStatus === 'a_preparar' && modoExecucao === 'pickup' && (
+          <View style={styles.prepararBox}>
+            <Text style={styles.prepararBoxTitulo}>🔒 PAGAMENTO CONFIRMADO · VAI TER COM O MESTRE</Text>
+            <Text style={styles.prepararBoxTexto}>
+              {moradaMestre?.address
+                ? `Morada do mestre: ${moradaMestre.address}.`
+                : 'Combina com o mestre pelo chat o local de entrega.'}{' '}
+              O mestre inicia o serviço quando chegares.
+            </Text>
+            {moradaMestre?.lat != null && moradaMestre?.lng != null && (
+              <TouchableOpacity
+                onPress={() => Linking.openURL(`https://maps.google.com/?q=${moradaMestre.lat},${moradaMestre.lng}`)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.prepararBoxTexto, { fontWeight: '900', marginTop: 8 }]}>🗺️ Abrir no mapa</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
+        {jobStatus === 'a_preparar' && modoExecucao !== 'remote' && modoExecucao !== 'pickup' && (
           <View style={styles.prepararBox}>
             <Text style={styles.prepararBoxTitulo}>🔒 PAGAMENTO CONFIRMADO (ESCROW)</Text>
             <Text style={styles.prepararBoxTexto}>
@@ -399,7 +439,8 @@ export default function MestreACaminhoScreen() {
           </View>
         </View>
 
-        {/* ETA */}
+        {/* ETA (só quando o mestre se desloca ao cliente) */}
+        {modoExecucao === 'on_site' && (
         <View style={styles.etaCard}>
           <View style={styles.etaItem}>
             <Text style={styles.etaValor}>
@@ -420,6 +461,7 @@ export default function MestreACaminhoScreen() {
             <Text style={styles.etaLabel}>Transporte</Text>
           </View>
         </View>
+        )}
 
         {qrStartReady && (
           <TouchableOpacity

@@ -3,6 +3,7 @@ import { Alert } from '../../lib/alertCompat'
 import { mostrarConfirmacao } from '@/lib/alerts'
 import { useState, useEffect, useRef } from 'react'
 import { router, useLocalSearchParams } from 'expo-router'
+import { formatarPrecoServico as formatarPrecoCatalogo, textoModoExecucao, semDeslocacao } from '@/lib/precoServico'
 import * as Location from 'expo-location'
 import { useAuthStore } from '@/lib/useAuthStore'
 import { validateAntiPhoneBypass } from '@/lib/antiPhoneBypass'
@@ -93,6 +94,7 @@ export default function NovoPedidoImediatoScreen() {
     name: string
     category_id: number
     pricing_mode: string
+    fulfillment_mode: string | null
     fixed_labor_amount: number | null
     min_labor: number | null
     max_labor: number | null
@@ -100,6 +102,8 @@ export default function NovoPedidoImediatoScreen() {
     description: string | null
   }
   const [servicosPreco, setServicosPreco] = useState<ServicoCatalogo[]>([])
+  const [servicoSel, setServicoSel] = useState<ServicoCatalogo | null>(null)
+  const [horas, setHoras] = useState(1)
 
   const [avarias, setAvarias] = useState<AvariaCatalogo[]>([])
   const [avariaId, setAvariaId] = useState<string | null>(null)
@@ -123,7 +127,7 @@ export default function NovoPedidoImediatoScreen() {
     let vivo = true
     supabase
       .from('service_catalog')
-      .select('id, slug, name, category_id, pricing_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
+      .select('id, slug, name, category_id, pricing_mode, fulfillment_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
       .eq('active', true)
       .not('min_labor', 'is', null)
       .order('category_id')
@@ -208,7 +212,7 @@ export default function NovoPedidoImediatoScreen() {
     let vivo = true
     supabase
       .from('service_catalog')
-      .select('id, slug, name, category_id, pricing_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
+      .select('id, slug, name, category_id, pricing_mode, fulfillment_mode, fixed_labor_amount, min_labor, max_labor, duration_min, description')
       .eq('id', queryParams.servico)
       .eq('active', true)
       .maybeSingle()
@@ -218,17 +222,7 @@ export default function NovoPedidoImediatoScreen() {
     return () => { vivo = false }
   }, [queryParams.servico])
 
-  const formatarPrecoServico = (servico: ServicoCatalogo) => {
-    const mt = (valor: number) => `MT ${Number(valor).toLocaleString('pt-MZ')}`
-    if (servico.fixed_labor_amount != null) return `${mt(servico.fixed_labor_amount)} (preço fixo)`
-    if (servico.min_labor != null && servico.max_labor != null && servico.min_labor !== servico.max_labor) {
-      return `${mt(servico.min_labor)} – ${mt(servico.max_labor)}`
-    }
-    if (servico.min_labor != null) {
-      return servico.pricing_mode === 'hourly' ? `${mt(servico.min_labor)} / hora` : `${mt(servico.min_labor)}`
-    }
-    return 'Orçamento'
-  }
+  const formatarPrecoServico = (servico: ServicoCatalogo) => formatarPrecoCatalogo(servico)
 
   const selecionarServico = (servico: ServicoCatalogo) => {
     const preco = formatarPrecoServico(servico)
@@ -237,6 +231,8 @@ export default function NovoPedidoImediatoScreen() {
     servicoValorRef.current = valor
     setAvariaId(null)
     setCatalogId(servico.id)
+    setServicoSel(servico)
+    setHoras(1)
     setCategoria({
       id: servico.category_id,
       slug: servico.slug,
@@ -255,6 +251,7 @@ export default function NovoPedidoImediatoScreen() {
   const selecionarAvaria = (avaria: AvariaCatalogo) => {
     setAvariaId(avaria.id)
     setCatalogId(null)
+    setServicoSel(null)
     setServicoValor(Number(avaria.price))
     servicoValorRef.current = Number(avaria.price)
     setDescricao(avaria.label.replace(/[0-9]/g, '').trim())
@@ -264,6 +261,7 @@ export default function NovoPedidoImediatoScreen() {
   const selecionarCategoriaManual = (cat: typeof CATEGORIAS_IMEDIATAS[0]) => {
     setAvariaId(null)
     setCatalogId(null)
+    setServicoSel(null)
     setServicoValor(0)
     servicoValorRef.current = 0
     setDescricao('')
@@ -480,21 +478,18 @@ export default function NovoPedidoImediatoScreen() {
         p_category_id: raiz,
         p_fault_id: avariaId,
         p_district_id: distritoId,
-        p_catalog_id: catalogId,
+        p_catalog: catalogId,
+        p_hours: horas,
+        p_urgency: urgencia,
       })
       .then(({ data }) => {
         if (!vivo || !data) return
-        const base = data as TotalInfo
-        const servico = Number(servicoValor) || Number(base.service_amount) || 0
-        setTotalInfo({
-          ...base,
-          service_amount: servico,
-          total_amount: servico + Number(base.travel_amount || 0),
-        })
+        // O servidor calcula serviço (× horas, × urgência escolhida) e deslocação.
+        setTotalInfo(data as TotalInfo)
       })
 
     return () => { vivo = false }
-  }, [categoria?.id, location?.coords.latitude, location?.coords.longitude, avariaId, catalogId, distritoId, servicoValor])
+  }, [categoria?.id, location?.coords.latitude, location?.coords.longitude, avariaId, catalogId, distritoId, horas, urgencia])
 
   const handleLocalizacao = async () => {
     const validation = validateAntiPhoneBypass(descricao)
@@ -635,6 +630,8 @@ export default function NovoPedidoImediatoScreen() {
         catalogId: catalogId || '',
         distritoId: distritoId ? String(distritoId) : '',
         servicoValor: String(servicoValor || 0),
+        horas: String(horas),
+        urgenciaEscolhida: urgencia ? '1' : '0',
         categoriaRootId: String(RAIZ_POR_CATEGORIA[categoria.id] || categoria.id),
       }
     })
@@ -779,7 +776,35 @@ export default function NovoPedidoImediatoScreen() {
             </View>
           )}
 
+          {servicoSel?.pricing_mode === 'hourly' && (
+            <View style={{ marginTop: 16 }}>
+              <Text style={styles.label}>Quantas horas?</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 6 }}>
+                <TouchableOpacity
+                  style={[styles.urgenciaCard, { flex: 0, paddingHorizontal: 18 }]}
+                  onPress={() => setHoras(h => Math.max(1, h - 1))}
+                  accessibilityLabel="Menos uma hora"
+                >
+                  <Text style={styles.urgenciaEmoji}>−</Text>
+                </TouchableOpacity>
+                <Text style={[styles.label, { fontSize: 18 }]}>{horas} {horas === 1 ? 'hora' : 'horas'}</Text>
+                <TouchableOpacity
+                  style={[styles.urgenciaCard, { flex: 0, paddingHorizontal: 18 }]}
+                  onPress={() => setHoras(h => Math.min(12, h + 1))}
+                  accessibilityLabel="Mais uma hora"
+                >
+                  <Text style={styles.urgenciaEmoji}>+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {textoModoExecucao(servicoSel?.fulfillment_mode) && (
+            <Text style={[styles.hint, { marginTop: 12 }]}>{textoModoExecucao(servicoSel?.fulfillment_mode)}</Text>
+          )}
+
           <Text style={[styles.label, { marginTop: 16 }]}>Urgência</Text>
+          <Text style={styles.hint}>Opcional. Sem escolha, o pedido é normal e não tem sobretaxa.</Text>
           <View style={styles.urgenciaRow}>
             {([
               { key: 'sos' as const, label: '🚨 SOS', sub: 'Agora mesmo', bg: colors.red, fg: colors.white },
@@ -937,10 +962,12 @@ export default function NovoPedidoImediatoScreen() {
                 <Text style={styles.totalLabel}>Serviço · {totalInfo.fault_label}</Text>
                 <Text style={styles.totalValue}>{formatMoney(totalInfo.service_amount)}</Text>
               </View>
-              <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Deslocação ({Number(totalInfo.distance_km || 0).toFixed(1)} km)</Text>
-                <Text style={styles.totalValue}>{formatMoney(totalInfo.travel_amount)}</Text>
-              </View>
+              {!semDeslocacao(servicoSel?.fulfillment_mode) && (
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Deslocação ({Number(totalInfo.distance_km || 0).toFixed(1)} km)</Text>
+                  <Text style={styles.totalValue}>{formatMoney(totalInfo.travel_amount)}</Text>
+                </View>
+              )}
               <View style={[styles.totalRow, styles.totalFinalRow]}>
                 <Text style={styles.totalFinalLabel}>Total</Text>
                 <Text style={styles.totalFinalValue}>{formatMoney(totalInfo.total_amount)}</Text>

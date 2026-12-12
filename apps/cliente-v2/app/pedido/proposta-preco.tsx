@@ -23,6 +23,9 @@ export default function PropostaPrecoScreen() {
   const [lines, setLines] = useState<{ descricao: string; valor: number }[]>([])
   const [total, setTotal] = useState<number>(0)
   const [taxaDiagnostico, setTaxaDiagnostico] = useState<number>(0)
+  // true quando o cliente escolheu pagar só a deslocação/diagnóstico.
+  const [pagarDiagnostico, setPagarDiagnostico] = useState(false)
+  const totalPropostaRef = useRef<number>(0)
   const [requestId, setRequestId] = useState<string>(params.jobId || '')
   const [totalReferencia, setTotalReferencia] = useState<{
     service_amount: number
@@ -321,12 +324,14 @@ export default function PropostaPrecoScreen() {
       const res = await apiFetch(`/api/payments/charge`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: target, amount: total, method })
+        body: JSON.stringify({ jobId: target, amount: total, method, diagnostic: pagarDiagnostico })
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.ok) {
         throw new Error(data?.error || 'Não foi possível iniciar o pagamento.')
       }
+      // O valor cobrado é sempre o do servidor.
+      if (Number(data.amount) > 0) setTotal(Number(data.amount))
 
       setModalPagamentoVisivel(false)
       setPagamentoPendente({ url: data.checkoutUrl ?? null, reference: data.reference })
@@ -495,61 +500,23 @@ export default function PropostaPrecoScreen() {
   }
 
   // 3. OPÇÃO: RESOLUÇÃO DE PROBLEMA DIFERENTE (Liquidar apenas deslocação/diagnóstico)
-  const handlePagarApenasDeslocacao = async () => {
-    try {
-      setIsSubmitting(true)
-      const target = actualJobId || params.jobId
-      const taxaDeslocacao = taxaDiagnostico > 0
-        ? taxaDiagnostico
-        : Number(totalReferencia?.travel_amount || 0)
+  const handlePagarApenasDeslocacao = () => {
+    const taxaDeslocacao = taxaDiagnostico > 0
+      ? taxaDiagnostico
+      : Number(totalReferencia?.travel_amount || 0)
 
-      if (!Number.isFinite(taxaDeslocacao) || taxaDeslocacao <= 0) {
-        Alert.alert('Taxa indisponível', 'Não foi possível calcular a taxa de deslocação configurada. Tenta novamente.')
-        setIsSubmitting(false)
-        return
-      }
-
-      if (proposalData?.id) {
-        await supabase
-          .from('job_price_proposals')
-          .update({
-            amount: taxaDeslocacao,
-            description: 'Taxa de Deslocação e Diagnóstico Presencial (Problema diferente do descrito)',
-            status: 'accepted'
-          })
-          .eq('id', proposalData.id)
-      }
-
-      await supabase
-        .from('jobs')
-        .update({
-          status: 'completed',
-          agreed_amount: taxaDeslocacao
-        })
-        .or(`id.eq.${target},request_id.eq.${target}`)
-
-      await supabase
-        .from('service_requests')
-        .update({
-          status: 'completed',
-          budget_max: taxaDeslocacao,
-          service_amount: 0,
-          fault_id: null,
-        })
-        .eq('id', requestId)
-
-      await supabase.rpc('close_negotiation', { p_job: target })
-
-      setModalNaoConcordoVisivel(false)
-      setTotal(taxaDeslocacao)
-      setMensagemSucesso('Taxa de Diagnóstico Liquidada')
-      setSubSucesso(`Pagaste apenas MT ${taxaDeslocacao.toLocaleString('pt-MZ')} pela deslocação e inspecção técnica do mestre no terreno. O pedido foi encerrado com sucesso.`)
-      setPagamentoFeito(true)
-    } catch (err: any) {
-      Alert.alert('Erro', err.message || 'Erro ao liquidar taxa de deslocação.')
-    } finally {
-      setIsSubmitting(false)
+    if (!Number.isFinite(taxaDeslocacao) || taxaDeslocacao <= 0) {
+      Alert.alert('Sem deslocação', 'Este serviço não tem deslocação a pagar. Podes cancelar sem custos.')
+      return
     }
+
+    // Pagamento real pelo mesmo fluxo (escrow): o servidor marca o pedido como
+    // "só deslocação/diagnóstico" e cobra a taxa configurada; o mestre vai ao local.
+    totalPropostaRef.current = pagarDiagnostico ? totalPropostaRef.current : total
+    setPagarDiagnostico(true)
+    setTotal(taxaDeslocacao)
+    setModalNaoConcordoVisivel(false)
+    setModalPagamentoVisivel(true)
   }
 
   const handleCancelarSemCustos = async () => {
@@ -740,7 +707,13 @@ export default function PropostaPrecoScreen() {
             {/* 1. CONCORDO */}
             <TouchableOpacity 
               style={styles.btnConcordo} 
-              onPress={() => setModalPagamentoVisivel(true)}
+              onPress={() => {
+                if (pagarDiagnostico) {
+                  setPagarDiagnostico(false)
+                  if (totalPropostaRef.current > 0) setTotal(totalPropostaRef.current)
+                }
+                setModalPagamentoVisivel(true)
+              }}
               disabled={isSubmitting}
               activeOpacity={0.8}
             >
@@ -846,16 +819,18 @@ export default function PropostaPrecoScreen() {
               Se o problema no terreno for diferente do que descreveu ou se não pretende avançar com a reparação completa, escolha como deseja proceder:
             </Text>
 
-            <TouchableOpacity 
-              style={styles.opcaoResolucaoCard}
-              onPress={handlePagarApenasDeslocacao}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.opcaoResolucaoTitulo}>⚡ 1. Pagar Apenas Deslocação & Diagnóstico (MT {Number(taxaDiagnostico).toLocaleString('pt-MZ')})</Text>
-              <Text style={styles.opcaoResolucaoTexto}>
-                Compensa o mestre pelo tempo e combustível gastos até ao local. O serviço é encerrado sem dívidas.
-              </Text>
-            </TouchableOpacity>
+            {taxaDiagnostico > 0 && (
+              <TouchableOpacity 
+                style={styles.opcaoResolucaoCard}
+                onPress={handlePagarApenasDeslocacao}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.opcaoResolucaoTitulo}>⚡ 1. Pagar Apenas Deslocação & Diagnóstico (MT {Number(taxaDiagnostico).toLocaleString('pt-MZ')})</Text>
+                <Text style={styles.opcaoResolucaoTexto}>
+                  O mestre vai ao local avaliar o problema e é pago só pela deslocação e diagnóstico. O valor fica retido até confirmares a visita.
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity 
               style={[styles.opcaoResolucaoCard, { backgroundColor: colors.soft }]}

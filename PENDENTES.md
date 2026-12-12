@@ -6,6 +6,20 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 12 Dez 2026 — preços e fluxo por tipo de serviço (0299)
+
+- **Erro crítico corrigido:** desde a 0279 (29 Nov) nenhum mestre conseguia enviar proposta (trigger de turnos gravava texto em `jobs.status`). Os pedidos de Dezembro acabaram cancelados por isso.
+- **O preço proposto pelo mestre passa a ser o cobrado.** `compute_service_total` usa a última proposta do mestre do job; antes, orçamentos cobravam só a deslocação.
+- **Valor do serviço calculado no servidor** (trigger `service_requests_pricing`): catálogo/avaria × horas. O cliente deixou de poder escrever `service_amount`, mudar o serviço depois de haver job, alterar o valor de propostas ou o `price_proposed` do job.
+- **Novas colunas em `service_requests`:** `catalog_id`, `hours`, `fulfillment_mode`, `urgency_chosen`, `diagnostic_only`.
+- **Por hora:** o cliente escolhe as horas (1–12). **Híbrido:** mostra a faixa; o mestre pode propor até ao máximo sem plano pago.
+- **Online / levar ao mestre / estafeta:** sem deslocação; online não exige mestre a 20 km; a app Pro mostra "Iniciar serviço" sem transporte nem chegada; a app Cliente mostra a morada do mestre (levar ao mestre) ou "combina pelo chat" (online).
+- **Urgência:** sem escolha não há sobretaxa (antes aplicava ×1,3 de "Hoje").
+- **"Pagar só deslocação/diagnóstico"** passa a ser pagamento real (escrow) via `/api/payments/charge` com `diagnostic: true`; antes fechava o pedido sem cobrar nada.
+- **Estimativa** no ecrã do pedido voltou a funcionar (parâmetro errado).
+- Bundles web publicados. **Nas lojas só com novos builds**; os builds antigos continuam a funcionar, mas o serviço do catálogo escolhido neles fica como "orçamento" (o mestre propõe o valor).
+- **Testado** numa transacção revertida na base real: preços por tipo, proposta 3000 → cobra 3000, bloqueios do cliente, diagnóstico. **Não testado:** pagamento real ponta a ponta com o código novo.
+
 ## Actualização 12 Dez 2026 — login das apps deixou de revelar e-mails
 
 - **Problema:** a RPC `resolve_login_email` estava aberta a `anon` e devolvia o e-mail de qualquer conta a partir do nome completo, do nome curto ou do telemóvel.

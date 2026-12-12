@@ -236,6 +236,16 @@ export default function ProACaminhoScreen() {
     }
   }, [params.jobId])
 
+  // Online, cliente vai ao mestre ou estafeta: não há deslocação nem chegada ao local.
+  const modoExecucao: string = jobData?.fulfillment_mode || 'on_site'
+  const semVisita = modoExecucao !== 'on_site'
+  const textoSemVisita =
+    modoExecucao === 'remote'
+      ? 'Serviço online: combina a sessão com o cliente pelo chat e inicia o serviço quando começares.'
+      : modoExecucao === 'pickup'
+        ? 'O cliente vem ter contigo. Inicia o serviço quando ele chegar com o artigo/veículo.'
+        : 'Serviço com recolha e entrega: inicia o serviço quando receberes o artigo.'
+
   const abrirMapas = () => {
     if (clientCoords) {
       Linking.openURL(`https://maps.google.com/?q=${clientCoords.lat},${clientCoords.lng}`)
@@ -455,7 +465,7 @@ export default function ProACaminhoScreen() {
   const handleIniciarTrabalho = () => {
     Alert.alert(
       'Iniciar trabalho',
-      'Confirmas que estás com o cliente e vais começar o serviço agora?',
+      semVisita ? 'Confirmas que vais começar o serviço agora?' : 'Confirmas que estás com o cliente e vais começar o serviço agora?',
       [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Sim, iniciar', onPress: iniciarTrabalho },
@@ -484,7 +494,7 @@ export default function ProACaminhoScreen() {
         
         <View style={[styles.badge, fase === 'selecionar_transporte' ? styles.badgeReady : fase === 'en_route' ? styles.badgeRoute : styles.badgeArrived]}>
           <Text style={styles.badgeText}>
-            {fase === 'selecionar_transporte' ? '🚗 Pronto para Partir' : fase === 'en_route' ? `${transporteActual.label.split(' ')[0]} A caminho` : '📍 Chegaste ao local'}
+            {fase === 'selecionar_transporte' && semVisita ? (modoExecucao === 'remote' ? '💻 Serviço online' : '🏪 Cliente vem até ti') : fase === 'selecionar_transporte' ? '🚗 Pronto para Partir' : fase === 'en_route' ? `${transporteActual.label.split(' ')[0]} A caminho` : '📍 Chegaste ao local'}
           </Text>
         </View>
       </View>
@@ -497,13 +507,32 @@ export default function ProACaminhoScreen() {
         </View>
       )}
 
-      <View style={styles.mapWrapper}>
-        <MapaTracking provider={providerCoords} client={clientCoords} />
-      </View>
+      {!semVisita && (
+        <View style={styles.mapWrapper}>
+          <MapaTracking provider={providerCoords} client={clientCoords} />
+        </View>
+      )}
       {locationError && <Text style={styles.locationError}>{locationError}</Text>}
 
+      {/* Serviços sem visita ao cliente: iniciar directamente */}
+      {fase === 'selecionar_transporte' && semVisita && (
+        <View style={styles.arrivedBox}>
+          <Text style={{ fontSize: 40, marginBottom: 8 }}>{modoExecucao === 'remote' ? '💻' : '🏪'}</Text>
+          <Text style={styles.arrivedTitle}>Pagamento confirmado</Text>
+          <Text style={styles.arrivedSub}>{textoSemVisita}</Text>
+          <TouchableOpacity
+            style={[styles.btnPrimary, { backgroundColor: '#2563EB', borderColor: '#60A5FA', marginTop: 16 }, isStarting && { opacity: 0.6 }]}
+            onPress={handleIniciarTrabalho}
+            disabled={isStarting}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.btnPrimaryText}>{isStarting ? 'A iniciar...' : '🔧 Iniciar Serviço →'}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* FASE 1: Escolha do Transporte Antes de Partir */}
-      {fase === 'selecionar_transporte' && (
+      {fase === 'selecionar_transporte' && !semVisita && (
         <View style={styles.transporteCard}>
           <Text style={styles.transporteLabel}>COMO TE VAIS DESLOCAR ATÉ AO CLIENTE?</Text>
           <View style={styles.transporteGrid}>
@@ -545,11 +574,13 @@ export default function ProACaminhoScreen() {
               </View>
             </View>
 
-            <Text style={styles.clienteRef}>
-              📍 {jobData?.location_note || jobData?.address || 'Localização GPS indicada pelo cliente'}
-            </Text>
+            {!semVisita && (
+              <Text style={styles.clienteRef}>
+                📍 {jobData?.location_note || jobData?.address || 'Localização GPS indicada pelo cliente'}
+              </Text>
+            )}
 
-            {clientCoords && (
+            {clientCoords && !semVisita && (
               <Text style={styles.coordsText}>
                 GPS: {clientCoords.lat.toFixed(5)}, {clientCoords.lng.toFixed(5)}
               </Text>
@@ -559,7 +590,7 @@ export default function ProACaminhoScreen() {
       </View>
 
       {/* FASE 1: Botão para Iniciar Deslocação */}
-      {fase === 'selecionar_transporte' && (
+      {fase === 'selecionar_transporte' && !semVisita && (
         <TouchableOpacity style={styles.btnIniciar} onPress={handleIniciarDeslocacao} activeOpacity={0.85}>
           <Text style={styles.btnIniciarText}>
             🚗 INICIAR DESLOCAÇÃO (ESTOU A CAMINHO) →

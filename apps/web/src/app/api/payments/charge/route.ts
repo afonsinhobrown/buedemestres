@@ -58,6 +58,25 @@ export async function POST(req: Request) {
       );
     }
 
+    // "Não concordo com o preço": o cliente paga só a deslocação/diagnóstico e
+    // o mestre vai ao local. Só o servidor pode marcar o pedido assim.
+    if (body.diagnostic === true) {
+      const { rows: feeRows } = await db.query<{ fee: string | null }>(
+        `select public.diagnostic_fee_for_request($1)::text as fee`,
+        [job.request_id || job.id]
+      );
+      if (!(Number(feeRows[0]?.fee || 0) > 0)) {
+        return NextResponse.json(
+          { ok: false, error: 'Este serviço não tem deslocação/diagnóstico a pagar.' },
+          { status: 409 }
+        );
+      }
+      await db.query(
+        `update service_requests set diagnostic_only = true, updated_at = now() where id = $1`,
+        [job.request_id || job.id]
+      );
+    }
+
     // Breakdown autoritativo: total = serviço + deslocação. Fora do sandbox o
     // valor vem sempre da BD (tabelas administradas em /precos); o amount
     // enviado pelo cliente é apenas uma referência para o modo de teste.

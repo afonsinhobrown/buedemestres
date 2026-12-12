@@ -17,6 +17,30 @@ export default function OfertaPedidoScreen() {
   const [respondido, setRespondido] = useState(false)
   const [aAceitar, setAAceitar] = useState(false)
   const barraAnim = useRef(new Animated.Value(1)).current
+  // Dados reais do pedido (urgência, modo de execução, horas).
+  const [pedido, setPedido] = useState<{
+    description: string | null
+    urgency: string | null
+    urgency_chosen: boolean | null
+    fulfillment_mode: string | null
+    hours: number | null
+  } | null>(null)
+
+  useEffect(() => {
+    if (!params.offerId) return
+    let vivo = true
+    supabase
+      .from('request_offers')
+      .select('service_requests(description, urgency, urgency_chosen, fulfillment_mode, hours)')
+      .eq('id', params.offerId)
+      .maybeSingle()
+      .then(({ data }) => {
+        const req = (data as any)?.service_requests
+        const r = Array.isArray(req) ? req[0] : req
+        if (vivo && r) setPedido(r)
+      })
+    return () => { vivo = false }
+  }, [params.offerId])
 
   // Contagem regressiva
   useEffect(() => {
@@ -98,6 +122,11 @@ export default function OfertaPedidoScreen() {
 
   const distKm = ((parseInt(params.distanciaM ?? '3000')) / 1000).toFixed(1)
   const etaMin = Math.round(parseInt(params.etaSeg ?? '480') / 60)
+  const modo = pedido?.fulfillment_mode || 'on_site'
+  const urgenciaLabel =
+    pedido && !pedido.urgency_chosen ? '🟢 Normal'
+    : (pedido?.urgency ?? 'sos') === 'sos' ? '🔴 SOS'
+    : '🟡 Hoje'
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
@@ -112,21 +141,23 @@ export default function OfertaPedidoScreen() {
       <View style={styles.card}>
         <Text style={styles.catEmoji}>{params.categoriaEmoji ?? '🔧'}</Text>
         <Text style={styles.catNome}>{params.categoriaNome ?? 'Mecânico'}</Text>
-        <Text style={styles.descricao}>{params.descricao ?? 'Motor não arranca. Bateria em dia.'}</Text>
+        <Text style={styles.descricao}>{pedido?.description || params.descricao || 'Sem descrição'}</Text>
 
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Text style={styles.metaValor}>{distKm} km</Text>
-            <Text style={styles.metaLabel}>Distância</Text>
+            <Text style={styles.metaValor}>
+              {modo === 'remote' ? '💻 Online' : modo === 'pickup' ? '🏪 Vem a ti' : `${distKm} km`}
+            </Text>
+            <Text style={styles.metaLabel}>{modo === 'on_site' ? 'Distância' : 'Local'}</Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaValor}>{etaMin} min</Text>
-            <Text style={styles.metaLabel}>Tempo chegada</Text>
+            <Text style={styles.metaValor}>{pedido?.hours ? `${pedido.hours} h` : modo === 'on_site' ? `${etaMin} min` : '—'}</Text>
+            <Text style={styles.metaLabel}>{pedido?.hours ? 'Duração' : 'Tempo chegada'}</Text>
           </View>
           <View style={styles.metaDivider} />
           <View style={styles.metaItem}>
-            <Text style={styles.metaValor}>🔴 SOS</Text>
+            <Text style={styles.metaValor}>{urgenciaLabel}</Text>
             <Text style={styles.metaLabel}>Urgência</Text>
           </View>
         </View>

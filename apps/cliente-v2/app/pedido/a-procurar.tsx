@@ -27,6 +27,8 @@ export default function AProcurarMestreScreen() {
     catalogId?: string
     distritoId?: string
     servicoValor?: string
+    horas?: string
+    urgenciaEscolhida?: string
     categoriaRootId?: string
   }>()
 
@@ -178,12 +180,16 @@ export default function AProcurarMestreScreen() {
           description: params.descricao || 'Pedido urgente de assistência',
           location_note: params.referencia || '',
           mode: 'on_demand',
+          // Sem escolha, o pedido continua imediato mas sem sobretaxa de urgência.
           urgency: params.urgencia === 'sos' || params.urgencia === 'today' ? params.urgencia : 'today',
+          urgency_chosen: params.urgencia === 'sos' || params.urgencia === 'today',
           location: `POINT(${lng} ${lat})`,
           search_radius_m: 5000,
           fault_id: params.faultId && String(params.faultId).trim() !== '' ? String(params.faultId) : null,
           district_id: Number(params.distritoId) > 0 ? Number(params.distritoId) : null,
-          service_amount: Number(params.servicoValor) > 0 ? Number(params.servicoValor) : 0,
+          // O valor do serviço é calculado no servidor a partir do catálogo/avaria.
+          catalog_id: params.catalogId && String(params.catalogId).trim() !== '' ? String(params.catalogId) : null,
+          hours: Number(params.horas) >= 1 ? Number(params.horas) : null,
         })
         .select()
         .single();
