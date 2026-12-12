@@ -33,6 +33,14 @@ Estas regras prevalecem sobre o descrito nas secções antigas quando houver con
 
 ---
 
+## Actualização 12 Dez 2026 — preços, ocorrências e banimento (`0299`–`0301`)
+
+13. **Preço:** o valor do serviço é calculado no servidor (catálogo/avaria × horas, × urgência só se escolhida). O valor cobrado é a última proposta do mestre; sem proposta, a tabela. Serviços online, levados ao mestre ou por estafeta não pagam deslocação.
+14. **Sem pagamento retido, o serviço não avança** (mestre não parte, não chega, não inicia, não termina).
+15. **Pagamento fora da plataforma** confirmado pela equipa → banimento das duas contas; se uma parte denunciou a proposta da outra, só a outra é banida.
+16. **Desistência do mestre:** antes de chegar → reembolso total + multa; depois de chegar → disputa, a equipa decide.
+17. **Reembolso decidido em disputa** movimenta dinheiro (PaySuite, com recurso à carteira se falhar).
+
 ## Índice
 
 1. [Visão geral](#1-visão-geral)

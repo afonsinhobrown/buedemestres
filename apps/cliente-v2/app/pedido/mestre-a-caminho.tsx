@@ -424,7 +424,7 @@ export default function MestreACaminhoScreen() {
           onPress={() => router.push({ pathname: '/reportar-mestre', params: { jobId: params.jobId } })}
           activeOpacity={0.8}
         >
-          <Text style={styles.reportarText}>⚠ Mestre diferente do atribuído? Reportar</Text>
+          <Text style={styles.reportarText}>⚠ Problema com o mestre? Reportar</Text>
         </TouchableOpacity>
 
         {/* Informações Reais do Mestre */}

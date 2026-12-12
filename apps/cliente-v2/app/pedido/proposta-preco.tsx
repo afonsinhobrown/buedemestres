@@ -742,6 +742,19 @@ export default function PropostaPrecoScreen() {
             >
               <Text style={styles.btnNaoConcordoText}>✕ Não concordo — problema diferente ou recusar</Text>
             </TouchableOpacity>
+
+            {/* Pagamento por fora: aviso e denúncia */}
+            <Text style={[styles.turnoTempo, { textAlign: 'center', marginTop: 12 }]}>
+              Paga só pela app. Pagamentos por fora levam ao banimento das duas contas.
+            </Text>
+            <TouchableOpacity
+              onPress={() => router.push({ pathname: '/reportar-mestre', params: { jobId: actualJobId || params.jobId, tipo: 'off_platform_payment' } })}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.turnoTempo, { textAlign: 'center', textDecorationLine: 'underline', marginTop: 4 }]}>
+                O mestre pediu para pagares por fora? Denuncia aqui
+              </Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -867,7 +880,7 @@ export default function PropostaPrecoScreen() {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>💳 Pagamento Seguro</Text>
             <Text style={styles.modalSub}>
-              Escolhe como queres pagar os MT {total.toLocaleString('pt-MZ')}. O valor fica retido (Escrow) e só é pago ao mestre no fim.
+              Escolhe como queres pagar os MT {total.toLocaleString('pt-MZ')}. O valor fica retido (Escrow) e só é pago ao mestre no fim. Nunca pagues ao mestre em mão: perdes a protecção e as duas contas são banidas.
             </Text>
 
             <TouchableOpacity style={styles.metodoBtn} onPress={() => handleConcordo('mpesa')} disabled={isSubmitting} activeOpacity={0.85}>

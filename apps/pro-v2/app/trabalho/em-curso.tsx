@@ -223,6 +223,18 @@ export default function EmCursoScreen() {
           {isFinishing ? 'A concluir...' : '✅ Confirmar que terminei o serviço'}
         </Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => router.push({ pathname: '/trabalho/ocorrencia', params: { jobId: jobId, modo: 'desistir', estado: 'in_service' } })}
+        style={{ paddingVertical: 10, marginTop: 8 }}
+      >
+        <Text style={{ color: '#FCA5A5', textAlign: 'center', fontSize: 12, fontWeight: '800' }}>✋ Não vou fazer este serviço</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => router.push({ pathname: '/trabalho/ocorrencia', params: { jobId: jobId, modo: 'reportar' } })}
+        style={{ paddingVertical: 10 }}
+      >
+        <Text style={{ color: '#94A3B8', textAlign: 'center', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' }}>Problema com o cliente ou pedido de pagamento por fora? Reportar</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }

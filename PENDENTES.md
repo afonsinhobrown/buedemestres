@@ -6,6 +6,22 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 12 Dez 2026 — ocorrências, banimento e desistência do mestre (0300/0301)
+
+- **Pagamento obrigatório pela app:** o mestre não consegue passar a "a caminho", "cheguei", "iniciar" ou "terminar" sem pagamento retido (`payment_required`).
+- **Denúncias dos dois lados** (`/api/reports/incident`, tabela `job_incidents`):
+  - **cliente:** não fez o serviço depois do diagnóstico, não apareceu, pediu pagamento por fora, veio outra pessoa, comportamento abusivo, outro;
+  - **mestre:** cliente quis pagar por fora, cliente ausente, recusou pagar pela app, comportamento abusivo, outro.
+  Cada denúncia abre ticket e avisa as duas partes. As queixas do cliente sobre um serviço pago (não fez, não apareceu, outra pessoa) **retêm o pagamento** até decisão.
+- **Mestre desiste** ("Não vou fazer este serviço", `/api/jobs/withdraw`):
+  - **antes de chegar:** reembolso total ao cliente pela PaySuite e multa ao mestre;
+  - **depois de chegar (diagnóstico feito):** o pagamento fica retido em disputa e a equipa decide.
+- **Suspeita automática:** o mesmo cliente e mestre com 2 ou mais serviços cancelados sem pagamento em 30 dias geram uma ocorrência "suspeita de pagamento por fora".
+- **Banimento** (`/ocorrencias` no painel): "Confirmar e banir ambos", "Banir só o denunciado", "Resolvida" ou "Arquivar". O banimento bloqueia o login nas apps e na web, revoga as sessões e despublica o mestre (`account_bans`, `ban_profile`/`unban_profile`). Desbloquear em `/utilizadores`.
+- **Corrigido:** "Reembolsar" numa disputa (tickets) passa a devolver o dinheiro (`refund_held_job_payment`, PaySuite); antes só mudava o estado.
+- **Em falta:** "pagar só a deslocação ao mestre e devolver o resto" numa disputa (reembolso parcial) ainda não existe; a equipa só pode libertar tudo ou reembolsar tudo.
+- **Testado** numa transacção revertida na base real (6 cenários). **Não testado:** fluxo real nas apps.
+
 ## Actualização 12 Dez 2026 — preços e fluxo por tipo de serviço (0299)
 
 - **Erro crítico corrigido:** desde a 0279 (29 Nov) nenhum mestre conseguia enviar proposta (trigger de turnos gravava texto em `jobs.status`). Os pedidos de Dezembro acabaram cancelados por isso.

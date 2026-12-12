@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View, Text, StyleSheet, TextInput, ScrollView, SafeAreaView, StatusBar } from 'react-native'
+import { View, Text, StyleSheet, TextInput, ScrollView, SafeAreaView, StatusBar, TouchableOpacity } from 'react-native'
 import { Alert } from '../lib/alertCompat'
 import { useLocalSearchParams, router } from 'expo-router'
 
@@ -7,9 +7,22 @@ import { apiFetch } from '@/lib/api'
 import { Button, ScreenHeader } from '@/components/v2'
 import { colors, radius, shadows } from '@/lib/theme'
 
+const TIPOS = [
+  { key: 'provider_abandoned', label: '🔧 Não fez o serviço depois do diagnóstico', hint: 'O pagamento fica retido até a equipa decidir.' },
+  { key: 'provider_no_show', label: '⏰ Não apareceu', hint: 'O pagamento fica retido até a equipa decidir.' },
+  { key: 'off_platform_payment', label: '💸 Pediu pagamento fora da app', hint: 'Pagamentos por fora levam ao banimento. Ao denunciar, a tua conta fica protegida.' },
+  { key: 'identity_mismatch', label: '🪪 Veio outra pessoa', hint: 'Quem chegou não é o mestre atribuído.' },
+  { key: 'abuse', label: '⚠️ Comportamento abusivo', hint: 'Ameaças, insultos ou falta de respeito.' },
+  { key: 'other', label: '📝 Outro problema', hint: '' },
+] as const
+
 export default function ReportarMestreScreen() {
-  const params = useLocalSearchParams<{ jobId?: string }>()
+  const params = useLocalSearchParams<{ jobId?: string; tipo?: string }>()
+  const [tipo, setTipo] = useState<string>(
+    TIPOS.some((t) => t.key === params.tipo) ? String(params.tipo) : 'provider_abandoned'
+  )
   const [reason, setReason] = useState('')
+  const [congelado, setCongelado] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [ticket, setTicket] = useState<string | null>(null)
 
@@ -20,13 +33,14 @@ export default function ReportarMestreScreen() {
     }
     try {
       setSubmitting(true)
-      const res = await apiFetch(`/api/reports/provider`, {
+      const res = await apiFetch(`/api/reports/incident`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId: params.jobId, reason: reason.trim() }),
+        body: JSON.stringify({ jobId: params.jobId, kind: tipo, description: reason.trim() }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data?.ok) throw new Error(data?.error || 'Não foi possível reportar.')
+      setCongelado(Boolean(data.paymentFrozen))
       setTicket(data.ticket ? String(data.ticket) : 'registado')
     } catch (err: any) {
       Alert.alert('Erro', err.message || 'Falha ao reportar.')
@@ -45,7 +59,9 @@ export default function ReportarMestreScreen() {
             </View>
             <Text style={styles.successTitle}>Reporte registado</Text>
             <Text style={styles.successText}>
-              A equipa de apoio vai analisar a situação e aplicar as penalizações previstas.
+              {congelado
+                ? 'O teu pagamento ficou retido. A equipa de apoio vai analisar e decidir o reembolso.'
+                : 'A equipa de apoio vai analisar a situação e aplicar as penalizações previstas.'}
             </Text>
             <View style={styles.ticketPill}>
               <Text style={styles.ticketText}>Ticket #{ticket}</Text>
@@ -61,22 +77,37 @@ export default function ReportarMestreScreen() {
     <SafeAreaView style={styles.safeArea}>
     <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-      <ScreenHeader title="Reportar mestre" />
+      <ScreenHeader title="Reportar problema" />
       <View style={styles.notice}>
         <Text style={styles.noticeText}>
-          Se quem chegou ao local não é o mestre atribuído, reporta. A substituição não autorizada é punível.
+          Paga sempre pela app: o dinheiro só chega ao mestre quando confirmas o serviço. Pagamentos por fora levam ao banimento das duas contas.
         </Text>
       </View>
 
       <View style={styles.card}>
         <Text style={styles.label}>O que aconteceu?</Text>
+        {TIPOS.map((t) => {
+          const ativo = tipo === t.key
+          return (
+            <TouchableOpacity
+              key={t.key}
+              onPress={() => setTipo(t.key)}
+              accessibilityState={{ selected: ativo }}
+              style={[styles.tipo, ativo && styles.tipoAtivo]}
+            >
+              <Text style={[styles.tipoTexto, ativo && styles.tipoTextoAtivo]}>{t.label}</Text>
+              {ativo && t.hint ? <Text style={styles.tipoHint}>{t.hint}</Text> : null}
+            </TouchableOpacity>
+          )
+        })}
+        <Text style={[styles.label, { marginTop: 12 }]}>Descreve a situação</Text>
         <TextInput
           style={styles.textarea}
           multiline
           numberOfLines={5}
           value={reason}
           onChangeText={setReason}
-          placeholder="Descreve o mestre que apareceu, horário e qualquer detalhe relevante..."
+          placeholder="O que aconteceu, a que horas, o que o mestre disse..."
           placeholderTextColor={colors.muted}
         />
         <Button
@@ -92,6 +123,18 @@ export default function ReportarMestreScreen() {
 }
 
 const styles = StyleSheet.create({
+  tipo: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    marginTop: 8,
+  },
+  tipoAtivo: { borderColor: colors.navy, backgroundColor: colors.paper },
+  tipoTexto: { color: colors.navy, fontSize: 13, fontWeight: '700' },
+  tipoTextoAtivo: { fontWeight: '900' },
+  tipoHint: { color: colors.muted, fontSize: 11, marginTop: 4, lineHeight: 15 },
   safeArea: { flex: 1, backgroundColor: colors.paper },
   scrollContent: { flexGrow: 1, padding: 18, paddingBottom: 32 },
   notice: {

@@ -115,16 +115,16 @@ export async function resolveDispute(ticketNumber: string, action: ResolutionAct
           ]
         )
       } else {
-        await client.query(
-          `update job_payments set status = 'refunded', refunded_at = now()
-            where job_id = $1 and status in ('disputed', 'held')`,
+        // Estorno real: cria job_refunds e devolve pela PaySuite (se falhar,
+        // o valor vai para a carteira do cliente). Antes só mudava o estado.
+        const { rows: refundRows } = await client.query<{ refund: { ok: boolean; error?: string } }>(
+          `select public.refund_held_job_payment($1, 'paysuite') as refund`,
           [job.id]
         )
-        await client.query(
-          `update job_addenda set status = 'refunded'
-            where job_id = $1 and status in ('disputed', 'held')`,
-          [job.id]
-        )
+        const refund = refundRows[0]?.refund
+        if (!refund?.ok) {
+          throw new Error(`Não foi possível reembolsar: ${refund?.error || 'erro desconhecido'}`)
+        }
         await client.query(
           `update jobs set status = 'cancelled', cancel_reason = 'disputa_reembolsada', updated_at = now()
             where id = $1`,

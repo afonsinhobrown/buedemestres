@@ -36,6 +36,14 @@ export async function setUtilizadorAtivo(profileId: string, active: boolean) {
         [profileId, active ? null : 'infinity']
       )
 
+      if (active) {
+        // Fecha banimentos em aberto (ex.: pagamento fora da plataforma).
+        await client.query(
+          `update account_bans set lifted_at = now(), lifted_by = $2 where profile_id = $1 and lifted_at is null`,
+          [profileId, session.userId]
+        )
+      }
+
       if (!active) {
         await client.query(`delete from auth.sessions where user_id = $1`, [profileId])
         await client.query(

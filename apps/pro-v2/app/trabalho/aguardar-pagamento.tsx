@@ -389,6 +389,12 @@ export default function AguardarPagamentoScreen() {
           </TouchableOpacity>
         </View>
       )}
+      <TouchableOpacity
+        onPress={() => router.push({ pathname: '/trabalho/ocorrencia', params: { jobId: jobId, modo: 'reportar' } })}
+        style={{ paddingVertical: 10 }}
+      >
+        <Text style={{ color: '#94A3B8', textAlign: 'center', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' }}>Problema com o cliente ou pedido de pagamento por fora? Reportar</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
 }

@@ -12,6 +12,7 @@ const ADMIN_NAV = [
   { href: '/pagamentos', label: 'Pagamentos' },
   { href: '/relatorios', label: 'Relatórios' },
   { href: '/tickets', label: 'Tickets' },
+  { href: '/ocorrencias', label: 'Ocorrências' },
 ]
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
