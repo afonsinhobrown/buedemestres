@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { verifySession } from '@/lib/session'
 import { revalidatePath } from 'next/cache'
 
-type ResolutionAction = 'release' | 'refund'
+type ResolutionAction = 'release' | 'refund' | 'split'
 
 export async function replyTicket(ticketNumber: string, body: string) {
   const session = await verifySession()
@@ -43,7 +43,7 @@ export async function replyTicket(ticketNumber: string, body: string) {
   }
 }
 
-export async function resolveDispute(ticketNumber: string, action: ResolutionAction) {
+export async function resolveDispute(ticketNumber: string, action: ResolutionAction, providerAmount?: number) {
   const session = await verifySession()
   if (!['admin', 'superadmin', 'finance', 'support'].includes(session.role || '')) {
     return { error: 'Sem permissão' }
@@ -114,6 +114,35 @@ export async function resolveDispute(ticketNumber: string, action: ResolutionAct
             JSON.stringify({ job_id: job.id, ticket: ticket.number, action }),
           ]
         )
+      } else if (action === 'split') {
+        // Divisão: o mestre recebe parte (ex.: deslocação/diagnóstico) e o
+        // resto volta ao cliente pela PaySuite (carteira se falhar).
+        const valor = Number(providerAmount)
+        if (!Number.isFinite(valor) || valor <= 0) throw new Error('Indica quanto o mestre recebe.')
+        const { rows: splitRows } = await client.query<{
+          r: { ok: boolean; error?: string; total?: number; provider_amount?: number; refund_amount?: number }
+        }>(`select public.settle_disputed_job_split($1, $2, 'paysuite') as r`, [job.id, valor])
+        const r = splitRows[0]?.r
+        if (!r?.ok) {
+          throw new Error(
+            r?.error === 'invalid_split'
+              ? `O valor do mestre tem de ficar entre 0 e o total (MT ${r.total}). Para tudo ou nada use as outras opções.`
+              : `Não foi possível dividir: ${r?.error || 'erro desconhecido'}`
+          )
+        }
+        await client.query(
+          `insert into notifications(profile_id, type, title, body, data)
+           values
+             ($1, 'dispute_resolved', 'Disputa resolvida', $4, $3::jsonb),
+             ($2, 'dispute_resolved', 'Disputa resolvida', $5, $3::jsonb)`,
+          [
+            job.provider_id,
+            job.client_id,
+            JSON.stringify({ job_id: job.id, ticket: ticket.number, action, ...r }),
+            `A equipa de apoio libertou MT ${r.provider_amount} para a tua carteira; o resto foi devolvido ao cliente.`,
+            `A equipa de apoio devolveu-te MT ${r.refund_amount}; o mestre recebeu MT ${r.provider_amount} pela parte feita.`,
+          ]
+        )
       } else {
         // Estorno real: cria job_refunds e devolve pela PaySuite (se falhar,
         // o valor vai para a carteira do cliente). Antes só mudava o estado.
@@ -162,7 +191,7 @@ export async function resolveDispute(ticketNumber: string, action: ResolutionAct
       await client.query(
         `insert into ticket_events(ticket_id, actor_id, type, meta)
          values ($1, $2, 'dispute_resolved', $3::jsonb)`,
-        [ticket.id, session.userId, JSON.stringify({ action })]
+        [ticket.id, session.userId, JSON.stringify({ action, providerAmount: providerAmount ?? null })]
       )
       await client.query(
         `insert into ticket_messages(ticket_id, author_id, body)
@@ -172,7 +201,9 @@ export async function resolveDispute(ticketNumber: string, action: ResolutionAct
           session.userId,
           action === 'release'
             ? 'Pagamento libertado ao mestre após análise da disputa.'
-            : 'Pagamento reembolsado ao cliente após análise da disputa.',
+            : action === 'split'
+              ? `Disputa dividida: MT ${providerAmount} ao mestre, o resto reembolsado ao cliente.`
+              : 'Pagamento reembolsado ao cliente após análise da disputa.',
         ]
       )
     })

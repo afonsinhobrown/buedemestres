@@ -40,7 +40,7 @@ export default function TrackingMap({ jobId, initialLat, initialLng }: { jobId: 
     const client = pusherClient;
 
     // Inscreve-se no canal exclusivo deste serviço
-    const channel = client.subscribe(`job-${jobId}`);
+    const channel = client.subscribe(`private-job-${jobId}`);
 
     // Fica à escuta de eventos 'location-update'
     channel.bind('location-update', (data: { lat: number, lng: number, status?: string }) => {
@@ -49,7 +49,7 @@ export default function TrackingMap({ jobId, initialLat, initialLng }: { jobId: 
     });
 
     return () => {
-      client.unsubscribe(`job-${jobId}`);
+      client.unsubscribe(`private-job-${jobId}`);
     };
   }, [jobId]);
 
