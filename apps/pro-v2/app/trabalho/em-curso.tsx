@@ -50,11 +50,11 @@ export default function EmCursoScreen() {
   const pedirAditamento = async () => {
     const amount = parseFloat(addendumValor);
     if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('Valor invÃ¡lido', 'Indica o valor adicional a cobrar ao cliente.');
+      Alert.alert('Valor inválido', 'Indica o valor adicional a cobrar ao cliente.');
       return;
     }
     if (addendumDescricao.trim().length < 3) {
-      Alert.alert('DescriÃ§Ã£o', 'Explica o trabalho adicional que encontraste.');
+      Alert.alert('Descrição', 'Explica o trabalho adicional que encontraste.');
       return;
     }
 
@@ -71,7 +71,7 @@ export default function EmCursoScreen() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || 'NÃ£o foi possÃ­vel pedir o aditamento.');
+        throw new Error(data?.error || 'Não foi possível pedir o aditamento.');
       }
       setAddendumAberto(false);
       setAddendumValor('');
@@ -136,33 +136,33 @@ export default function EmCursoScreen() {
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       <View style={styles.header}>
         <View style={styles.iconCircle}>
-          <Text style={{ fontSize: 36 }}>ðŸ› ï¸</Text>
+          <Text style={{ fontSize: 36 }}>🛠️</Text>
         </View>
-        <Text style={styles.title}>ServiÃ§o em ExecuÃ§Ã£o</Text>
+        <Text style={styles.title}>Serviço em Execução</Text>
         <Text style={styles.sub}>
-          O orÃ§amento foi acordado e o pagamento estÃ¡ retido com seguranÃ§a na plataforma.
+          O orçamento foi acordado e o pagamento está retido com segurança na plataforma.
         </Text>
       </View>
 
       <View style={styles.infoCard}>
-        <Text style={styles.infoTitle}>INSTRUÃ‡Ã•ES DA PLATAFORMA:</Text>
-        <Text style={styles.infoItem}>â€¢ Todo o processo Ã© acompanhado no sistema.</Text>
-        <Text style={styles.infoItem}>â€¢ Se surgirem peÃ§as extras, propÃµe um aditamento no sistema.</Text>
-        <Text style={styles.infoItem}>â€¢ Conclui o serviÃ§o para o cliente validar e libertar o pagamento retido.</Text>
+        <Text style={styles.infoTitle}>INSTRUÇÕES DA PLATAFORMA:</Text>
+        <Text style={styles.infoItem}>• Todo o processo é acompanhado no sistema.</Text>
+        <Text style={styles.infoItem}>• Se surgirem peças extras, propõe um aditamento no sistema.</Text>
+        <Text style={styles.infoItem}>• Conclui o serviço para o cliente validar e libertar o pagamento retido.</Text>
       </View>
 
       <View style={styles.addendumCard}>
-        <Text style={styles.addendumTitle}>ADITAMENTO DE ORÃ‡AMENTO</Text>
+        <Text style={styles.addendumTitle}>ADITAMENTO DE ORÇAMENTO</Text>
         {addendum ? (
           <Text style={styles.addendumStatus}>
             {addendum.status === 'held' || addendum.status === 'released'
-              ? `âœ“ Aditamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} pago e retido.`
+              ? `✓ Aditamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} pago e retido.`
               : addendum.status === 'failed'
-              ? `O aditamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} nÃ£o foi pago.`
-              : `â³ Ã€ espera do pagamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} pelo cliente.`}
+              ? `O aditamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} não foi pago.`
+              : `⏳ À espera do pagamento de MT ${Number(addendum.amount).toLocaleString('pt-MZ')} pelo cliente.`}
           </Text>
         ) : (
-          <Text style={styles.addendumStatus}>O trabalho Ã© maior do que foi descrito? Pede o valor adicional.</Text>
+          <Text style={styles.addendumStatus}>O trabalho é maior do que foi descrito? Pede o valor adicional.</Text>
         )}
 
         {(!addendum || addendum.status === 'failed') && !addendumAberto && (
@@ -210,7 +210,7 @@ export default function EmCursoScreen() {
         onPress={() => router.push({ pathname: '/chat', params: { jobId } })}
         activeOpacity={0.8}
       >
-        <Text style={styles.btnChatText}>ðŸ’¬ Falar com o Cliente</Text>
+        <Text style={styles.btnChatText}>💬 Falar com o Cliente</Text>
       </TouchableOpacity>
 
       <TouchableOpacity 
