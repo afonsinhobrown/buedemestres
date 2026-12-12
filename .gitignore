@@ -57,3 +57,8 @@ apk/
 *.aab
 dist/
 dist-web/
+# ficheiros locais que não pertencem ao projecto
+*.zip
+credential-*.json
+hs_err_pid*.log
+replay_pid*.log

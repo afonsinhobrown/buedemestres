@@ -26,23 +26,29 @@ export function emailSinteticoPorTelemovel(valor: string | null | undefined): st
 /**
  * O Supabase Auth só aceita e-mail no signInWithPassword. O login web aceita
  * também o nome curto e o telemóvel; esta RPC aplica a mesma regra às apps.
+ * A RPC só devolve o e-mail quando a senha está certa (migration 0297), para
+ * não revelar e-mails de outras contas. Tenta cada variante de senha indicada.
  */
-export async function resolverEmailLogin(identificador: string): Promise<string> {
+export async function resolverEmailLogin(identificador: string, senhas: string[]): Promise<string> {
   const bruto = identificador.trim().toLowerCase()
   if (!bruto) return bruto
 
-  try {
-    const { data, error } = await supabase.rpc('resolve_login_email', {
-      p_identifier: bruto,
-    })
-    if (!error && typeof data === 'string' && data.trim()) {
-      return data.trim().toLowerCase()
+  for (const senha of senhas) {
+    if (!senha) continue
+    try {
+      const { data, error } = await supabase.rpc('resolve_login_email', {
+        p_identifier: bruto,
+        p_password: senha,
+      })
+      if (!error && typeof data === 'string' && data.trim()) {
+        return data.trim().toLowerCase()
+      }
+    } catch {
+      // Se a RPC não estiver disponível, segue com o valor introduzido.
     }
-  } catch {
-    // Se a RPC não estiver disponível, segue com o valor introduzido.
   }
 
-  return bruto
+  return emailSinteticoPorTelemovel(bruto) ?? bruto
 }
 
 export function normalizarSenhaLogin(senha: string): string {

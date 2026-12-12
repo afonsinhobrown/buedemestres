@@ -72,8 +72,11 @@ export default function EntrarScreen() {
     let senhaLogin = senhaLimpa
     try {
       if (isLogin) {
-        emailLogin = await resolverEmailLogin(identificador)
         senhaLogin = normalizarSenhaLogin(senhaLimpa)
+        emailLogin = await resolverEmailLogin(identificador, [
+          senhaLogin,
+          senhaSemPrimeiraMaiuscula(senhaLogin) ?? '',
+        ])
         let { error } = await supabase.auth.signInWithPassword({
           email: emailLogin,
           password: senhaLogin,
