@@ -6,6 +6,16 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 12 Dez 2026 — simulação ponta a ponta (`pnpm flow:simulate`)
+
+- **Novo comando:** `pnpm flow:simulate` corre o fluxo inteiro na base real como cliente e mestre (mesmas permissões das apps) e como servidor, numa transacção desfeita no fim. 74 passos, todos ✅. Passar uma migration como 2.º argumento testa-a antes de aplicar.
+- **Cobre:** pedido → oferta → aceite → proposta → bloqueio sem pagamento → pagamento retido → a caminho → chegou → em curso → confirmação (24 h) → libertação (ganhos 100%, comissão do saldo) → avaliação → saque; fim do período grátis (comissão 10% trial/20% do saldo, bloqueio com saldo < 200); recusa da proposta; desistência antes/depois de chegar; disputa dividida; denúncia "não fez o serviço"; pagar só diagnóstico; serviço por hora.
+- **Corrigido (`0304`, aplicada):** o mestre conseguia dar por concluído um serviço em disputa; recusar a proposta deixava o pedido preso em "proposta enviada".
+- **`0305` (escrita e testada, falta aplicar):** pedidos sem mestre ficavam abertos para sempre (há um real desde 11 Dez, sem nenhuma oferta). Passam a fechar às 2 h e o cliente é avisado.
+- **⚠️ Nenhum mestre consegue aceitar pedidos hoje:** os 11 mestres publicados não têm o cadastro completo exigido pela `0295` (dados pessoais, serviços confirmados e documento BI/selfie). Recebem ofertas, mas o aceite é recusado com "Completa o teu cadastro". É preciso que completem o cadastro na app Pro.
+- **Preço da deslocação:** a regra da categoria Electricidade (`/precos`) tem base MT 400 e mínimo 350 — numa tomada de MT 250 a deslocação custa mais do que o serviço. Decisão comercial.
+- **Multa de desistência** (MT 150) aplica-se também no período grátis; sem saldo fica como dívida.
+
 ## Actualização 12 Dez 2026 — prazos e regra dos 15 minutos (0303)
 
 - **Erro corrigido:** `refund_held_job_payment_full` gravava texto no enum `escrow_status` e usava uma coluna inexistente (`job_addenda.refunded_at`). Por isso as regras "mestre não parte em 10 min" e "15 min" **nunca correram** e, havendo um serviço nesse estado, `/api/payments/status` falhava para toda a gente. Nenhum dinheiro foi mexido por elas até hoje.

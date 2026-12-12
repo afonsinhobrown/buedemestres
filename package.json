@@ -12,7 +12,8 @@
     "sim": "turbo run web --parallel --filter=cliente --filter=pro",
     "db:migrate:new": "node scripts/apply-new-migrations.mjs",
     "security:verify": "node scripts/verify-security.mjs",
-    "launch:verify": "node scripts/verify-launch.mjs"
+    "launch:verify": "node scripts/verify-launch.mjs",
+    "flow:simulate": "node scripts/simulate-flow.mjs .env.local"
   },
   "devDependencies": {
     "prettier": "^3.2.5",
