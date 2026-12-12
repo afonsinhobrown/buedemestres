@@ -1,10 +1,18 @@
 # Pendentes — Bué de Mestres
 
-**Actualizado:** 29 Nov 2026
+**Actualizado:** 12 Dez 2026
 
 > **Piloto: GO.** Ver `PILOTO_LANCAMENTO.md` e correr `pnpm launch:verify`.
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
+
+## Actualização 12 Dez 2026 — login das apps deixou de revelar e-mails
+
+- **Problema:** a RPC `resolve_login_email` estava aberta a `anon` e devolvia o e-mail de qualquer conta a partir do nome completo, do nome curto ou do telemóvel.
+- **Feito:** migrations 0297 e 0298 aplicadas. A nova `resolve_login_email(identificador, senha)` só devolve o e-mail (`auth.users.email`) se a senha estiver certa; 5 falhas/15 min por identificador ou 30/15 min por IP bloqueiam (registo em `login_attempts` com prefixo `rpc:`). A versão de 1 argumento (builds antigos) já não consulta contas: só converte telemóvel no e-mail sintético `tel-258…@sememail.buedemestres.com`.
+- **Triggers:** `anon`/`authenticated` deixaram de poder executar 3 funções de trigger SECURITY DEFINER. `pnpm security:verify` está todo a verde.
+- **Apps v2 (Cliente e Pro):** `resolverEmailLogin` envia a senha (e a variante sem maiúscula inicial). Já no código; **nas lojas só com novo build**. Até lá, nos builds actuais, o login por e-mail e por telemóvel (contas sem e-mail) continua a funcionar, mas o login por **nome curto** deixa de funcionar.
+- **Testado:** como `anon` pela API pública, nome curto → `null`; telemóvel → e-mail sintético; senha errada → `null`. Senha certa → e-mail, testado numa transacção revertida. Limite de 5 falhas confirmado. **Não testado:** login real na app com o novo código.
 
 ## Actualização 10 Dez 2026 — mestres grátis até 28 Fev 2027
 
