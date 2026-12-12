@@ -19,7 +19,7 @@
 - **Suspeita automática:** o mesmo cliente e mestre com 2 ou mais serviços cancelados sem pagamento em 30 dias geram uma ocorrência "suspeita de pagamento por fora".
 - **Banimento** (`/ocorrencias` no painel): "Confirmar e banir ambos", "Banir só o denunciado", "Resolvida" ou "Arquivar". O banimento bloqueia o login nas apps e na web, revoga as sessões e despublica o mestre (`account_bans`, `ban_profile`/`unban_profile`). Desbloquear em `/utilizadores`.
 - **Corrigido:** "Reembolsar" numa disputa (tickets) passa a devolver o dinheiro (`refund_held_job_payment`, PaySuite); antes só mudava o estado.
-- **Em falta:** "pagar só a deslocação ao mestre e devolver o resto" numa disputa (reembolso parcial) ainda não existe; a equipa só pode libertar tudo ou reembolsar tudo.
+- **Disputa com divisão** (`0302`, `settle_disputed_job_split`): no ticket, "Pagar parte e devolver o resto" — o mestre recebe o valor indicado (com comissão, zero no período grátis) e o resto volta ao cliente pela PaySuite (carteira se falhar). Testado numa transacção revertida.
 - **Testado** numa transacção revertida na base real (6 cenários). **Não testado:** fluxo real nas apps.
 
 ## Actualização 12 Dez 2026 — preços e fluxo por tipo de serviço (0299)
@@ -152,26 +152,22 @@
 1. **RLS/grants da base de dados** — ✅ **fechado** pela migration `0262` (83 tabelas com RLS, `anon` sem DML, funções de dinheiro revogadas). Excepção: `spatial_ref_sys` (metadata PostGIS, owned by `supabase_admin`).
 2. **Remover/rodar contas de teste** `@teste.com` e `password123` — ✅ **fechado** pela migration `0263`.
 3. **Remover o top-up automático da web** — ✅ **fechado**: `createTopUpPayment` deixa o pagamento `pending` até confirmação do admin.
-4. **Rate limiting** — ✅ login web protegido (`0264`); falta configurar os limites do Supabase Auth no dashboard e, se necessário, dos endpoints públicos.
+4. **Rate limiting** — ✅ login web protegido (`0264`) e login das apps (`0297`, 5 falhas/15 min). **Falta (dashboard Supabase):** rever os limites do Supabase Auth (Authentication → Rate Limits).
 
 ## P1 — fluxo novo
 
-5. Adaptar endpoints de pagamento para:
-   - deslocação (`job_charges kind='travel'`);
-   - diferença de reclassificação;
-   - PIN de conclusão;
-   - `settle_job` no release.
-6. Implementar reclassificação no local (criar/aceitar/recusar/segunda opinião).
-7. Implementar lotes de saque diários (`payout_batches`).
+5. ✅ **Coberto pelo fluxo actual** (decisão 12 Dez): a deslocação entra no total da proposta (`0299`), a conclusão usa QR (`job_qr_tokens`) em vez de PIN e o release faz o split. `job_charges` fica só para builds antigos.
+6. ✅ **Coberto:** a "reclassificação no local" é a proposta do mestre depois do diagnóstico (contra-proposta / recusar / pagar só diagnóstico). Trabalho extra → aditamento.
+7. ✅ **Não necessário:** os saques são enviados um a um e automaticamente (`payout_dispatch`); lotes diários só se a PaySuite o exigir.
 8. Activar catálogo e preços por categoria — ✅ painel `/precos` cria serviços, avarias e regras por área sem deploy (`0281`); preços fixos/horários entram activos conforme definido pelo admin.
 9. Preencher sintomas e regras de preço por categoria/distrito — ✅ regras por área configuráveis em `/precos`; validar em produção com o pedido piloto.
 10. Actualizar UI v2: sintomas, catálogo, orçamento, reclassificação, PIN.
 11. Migrar ecrãs secundários das v2 para o visual novo.
-12. Canais Pusher privados com autorização.
+12. ✅ Canais Pusher privados (`private-job-*`, `private-provider-*`) com `/api/pusher/auth`. O Pusher ainda não está configurado em produção (sem `PUSHER_*` na Vercel): sem ele, o mapa no site não actualiza em tempo real; as apps usam o Supabase.
 
 ## P2 — lançamento
 
-13. Criar projectos EAS e Firebase/FCM novos.
+13. ✅ Projectos EAS das v2 em `afonsinhobrown` (login desta máquina já é essa conta).
 14. Gerar APK universal/32-bit e builds de produção com keystore próprio.
 15. Preparar iOS/TestFlight (conta Apple Developer).
 16. Testes em telemóveis reais: GPS background, câmara/KYC, push, QR, pagamentos.
