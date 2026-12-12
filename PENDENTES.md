@@ -6,6 +6,14 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 12 Dez 2026 — prazos e regra dos 15 minutos (0303)
+
+- **Erro corrigido:** `refund_held_job_payment_full` gravava texto no enum `escrow_status` e usava uma coluna inexistente (`job_addenda.refunded_at`). Por isso as regras "mestre não parte em 10 min" e "15 min" **nunca correram** e, havendo um serviço nesse estado, `/api/payments/status` falhava para toda a gente. Nenhum dinheiro foi mexido por elas até hoje.
+- **Regra dos 15 min:** passa a valer só quando o mestre **chegou** e o cliente não aparece. O cliente recebe 80%; dos 20% retidos, a deslocação vai para os ganhos do mestre e o resto para a plataforma. "A caminho" fica com a regra das 2 h (disputa) e "à espera de confirmação" com as 24 h (libertação ao mestre).
+- **Regra dos 10 min** (pago e o mestre não parte): reembolso total ao cliente; a multa é a percentagem da comissão — zero no período grátis (antes 0,01 MT).
+- **Comissão (confirmado no código):** sai sempre do **saldo de operação** carregado pelo mestre, nunca do pagamento do cliente. O mestre recebe 100% do serviço em "ganhos". Saldo insuficiente → dívida, que bloqueia novos pedidos e é paga no carregamento seguinte. Até 28 Fev 2027: 0%.
+- **Testado** numa transacção revertida (chegou 20 min → cancela e paga deslocação; a caminho 20 min → intacto; 10 min → reembolso total sem multa no período grátis).
+
 ## Actualização 12 Dez 2026 — ocorrências, banimento e desistência do mestre (0300/0301)
 
 - **Pagamento obrigatório pela app:** o mestre não consegue passar a "a caminho", "cheguei", "iniciar" ou "terminar" sem pagamento retido (`payment_required`).
