@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator
 import { router, useFocusEffect } from 'expo-router'
 import { Button } from '../../components/v2'
 import { colors, radius } from '../../lib/theme'
-import { EMPTY_STATUS, fetchRegistrationStatus, RegistrationStatus } from '../../lib/registration'
+import { EMPTY_STATUS, fetchRegistrationStatus, RegistrationStatus, ultimoDiaOpcional } from '../../lib/registration'
 
 type Step = {
   key: 'personal' | 'services' | 'documents'
@@ -70,14 +70,16 @@ export default function CadastroScreen() {
 
       <Text style={styles.title}>O teu cadastro</Text>
       <Text style={styles.sub}>
-        Podes usar a app à vontade, mas só podes aceitar pedidos depois de completar os 3 passos.
+        {status.required === false
+          ? `Até ${ultimoDiaOpcional(status) ?? 'ao fim de fevereiro de 2027'} podes aceitar pedidos sem o cadastro completo. Depois disso, só com os 3 passos feitos.`
+          : 'Podes usar a app à vontade, mas só podes aceitar pedidos depois de completar os 3 passos.'}
       </Text>
 
       {loading ? (
         <ActivityIndicator color={colors.blue} style={{ marginTop: 24 }} />
       ) : (
         <>
-          {status.complete ? (
+          {status.registration_complete ? (
             <View style={[styles.banner, { backgroundColor: colors.greenSoft }]}>
               <Text style={[styles.bannerText, { color: colors.green }]}>
                 ✓ Cadastro completo. Já podes aceitar pedidos.

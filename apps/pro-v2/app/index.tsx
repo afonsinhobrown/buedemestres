@@ -17,6 +17,8 @@ import {
   fetchRegistrationStatus,
   isRegistrationError,
   promptCompleteRegistration,
+  maybeShowDailyRegistrationReminder,
+  ultimoDiaOpcional,
 } from '../lib/registration'
 
 const formatJobTitle = (title?: string, catId?: number) => {
@@ -41,6 +43,8 @@ const formatJobTitle = (title?: string, catId?: number) => {
 export default function ProHomeScreen() {
   const [isOnline, setIsOnline] = useState(false)
   const [cadastroIncompleto, setCadastroIncompleto] = useState(false)
+  const [cadastroObrigatorio, setCadastroObrigatorio] = useState(true)
+  const [cadastroAte, setCadastroAte] = useState<string | null>(null)
   const [gratisAte, setGratisAte] = useState<string | null>(null)
 
   // Mostra o aviso de cadastro sempre que o ecrã volta a ficar visível.
@@ -48,7 +52,11 @@ export default function ProHomeScreen() {
     useCallback(() => {
       let active = true
       fetchRegistrationStatus().then((s) => {
-        if (active && s) setCadastroIncompleto(!s.complete)
+        if (!active || !s) return
+        setCadastroIncompleto(!s.registration_complete)
+        setCadastroObrigatorio(s.required !== false)
+        setCadastroAte(ultimoDiaOpcional(s))
+        void maybeShowDailyRegistrationReminder(s)
       })
       return () => {
         active = false
@@ -767,8 +775,9 @@ export default function ProHomeScreen() {
           >
             <Text style={styles.cadastroTitle}>Completa o teu cadastro</Text>
             <Text style={styles.cadastroText}>
-              Podes ver os pedidos, mas só podes aceitá-los depois de enviares os teus dados, os
-              serviços que prestas e os documentos.
+              {cadastroObrigatorio
+                ? 'Podes ver os pedidos, mas só podes aceitá-los depois de enviares os teus dados, os serviços que prestas e os documentos.'
+                : `Já podes aceitar pedidos. Envia os teus dados, os serviços que prestas e os documentos${cadastroAte ? ` até ${cadastroAte}` : ''}: depois disso o cadastro passa a ser obrigatório.`}
             </Text>
             <Text style={styles.cadastroLink}>Completar agora ›</Text>
           </TouchableOpacity>

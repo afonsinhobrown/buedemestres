@@ -50,8 +50,9 @@ async function prepararMestre() {
   await q(`insert into provider_presence(provider_id) values ($1) on conflict do nothing`, [PROV]);
   await q(`update provider_presence set is_online=true, active_job_id=null, updated_at=now(), location=st_setsrid(st_makepoint($2,$3),4326)::geography, categories = array(select distinct unnest(coalesce(categories,'{}'::int[]) || array[$4::int, $5::int])) where provider_id=$1`, [PROV, LNG + 0.01, LAT, cat.category_id, catHora?.category_id ?? cat.category_id]);
   // Cadastro completo (só dentro da simulação): dados, serviços e documento.
-  await q(`update provider_profiles set personal_data_at=coalesce(personal_data_at,now()), services_confirmed_at=coalesce(services_confirmed_at,now()) where profile_id=$1`, [PROV]);
-  await q(`insert into verification_documents(provider_id, doc_type, front_path, selfie_path, status) select $1,'bi','sim/frente.jpg','sim/selfie.jpg','approved' where not exists (select 1 from verification_documents where provider_id=$1)`, [PROV]);
+  // SIM_CADASTRO_INCOMPLETO=1 testa o mestre tal como está (período grátis).
+  if (!process.env.SIM_CADASTRO_INCOMPLETO) await q(`update provider_profiles set personal_data_at=coalesce(personal_data_at,now()), services_confirmed_at=coalesce(services_confirmed_at,now()) where profile_id=$1`, [PROV]);
+  if (!process.env.SIM_CADASTRO_INCOMPLETO) await q(`insert into verification_documents(provider_id, doc_type, front_path, selfie_path, status) select $1,'bi','sim/frente.jpg','sim/selfie.jpg','approved' where not exists (select 1 from verification_documents where provider_id=$1)`, [PROV]);
   await q(`insert into provider_categories(provider_id, category_id) select $1, x from unnest(array[$2::int,$3::int]) x on conflict do nothing`, [PROV, cat.category_id, catHora?.category_id ?? cat.category_id]);
   await q(`insert into provider_services(provider_id, category_id, title, is_active) select $1, x, 'sim', true from unnest(array[$2::int,$3::int]) x where not exists (select 1 from provider_services where provider_id=$1 and category_id=x)`, [PROV, cat.category_id, catHora?.category_id ?? cat.category_id]);
   await q(`update service_requests set status='cancelled' where client_id=$1 and status not in ('cancelled','completed')`, [CLIENT]);
@@ -83,7 +84,7 @@ async function pedidoAteProposta(tag, proposta, extra = {}) {
   const job = await step(`${tag}: mestre aceita`, async () => {
     const r = await as(PROV, `select accept_offer($1) id`, [offer.id]);
     return { id: r[0].id };
-  });
+  }, extra.erroAceite);
   if (!job) return { req };
   if (proposta) {
     await step(`${tag}: mestre propõe MT ${proposta}`, async () => {
@@ -163,7 +164,8 @@ await step(`${T2}: mestre com saldo ${(await wallet(PROV)).bal} pode operar?`, a
 {
   await q(`update wallets set balance = 1000 where profile_id=$1`, [PROV]);
   const w1 = await wallet(PROV);
-  const { req: r2, job: j2 } = await pedidoAteProposta(T2, cat.preco + 200);
+  // Depois de Fev 2027 o cadastro volta a ser obrigatório para aceitar.
+  const { req: r2, job: j2 } = await pedidoAteProposta(T2, cat.preco + 200, process.env.SIM_CADASTRO_INCOMPLETO ? { erroAceite: 'registration_incomplete' } : {});
   if (j2) {
     await pagar(T2, r2, j2);
     for (const st of ['en_route', 'arrived', 'in_service', 'awaiting_confirmation']) await mover(T2, j2, st);

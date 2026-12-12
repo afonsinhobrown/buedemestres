@@ -6,15 +6,22 @@
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.
 
+## Actualização 12 Dez 2026 — mestres livres até ao fim de Fev 2027 (0306/0307)
+
+- **Decisão do Afonso:** até 28 Fev 2027 os mestres aceitam pedidos **sem o cadastro completo** e **não lhes é descontado nada** (comissão 0, multas 0). A partir de 1 Mar 2027 (`master_fees_free_until`) o cadastro volta a ser obrigatório para aceitar, sem intervenção.
+- **Antes disto, nenhum mestre conseguia aceitar** (os 11 publicados não tinham o cadastro completo da `0295`).
+- **Lembrete diário** às 9h de Maputo (cron `registration-reminder`): notificação + push "Completa o teu cadastro — Falta: …", só para quem tem o cadastro incompleto, no máximo uma por dia. Primeiro envio feito a 12 Dez (10 mestres).
+- **App Pro:** ao abrir, se houver lembrete de hoje por ler, pergunta **"Completar agora"** (abre o cadastro) ou **"Completar depois"**. O cartão no início diz até quando o cadastro é opcional. Já no site; **nos APK/loja só com novo build** — até lá recebem o lembrete por push e o aceite já funciona nos builds actuais (o servidor devolve "pode aceitar").
+- **Testado:** `SIM_CADASTRO_INCOMPLETO=1 pnpm flow:simulate migrations/…` — mestre real (cadastro incompleto) aceita todos os cenários; com a data depois de Fev é recusado; desistência sem multa.
+
 ## Actualização 12 Dez 2026 — simulação ponta a ponta (`pnpm flow:simulate`)
 
 - **Novo comando:** `pnpm flow:simulate` corre o fluxo inteiro na base real como cliente e mestre (mesmas permissões das apps) e como servidor, numa transacção desfeita no fim. 74 passos, todos ✅. Passar uma migration como 2.º argumento testa-a antes de aplicar.
 - **Cobre:** pedido → oferta → aceite → proposta → bloqueio sem pagamento → pagamento retido → a caminho → chegou → em curso → confirmação (24 h) → libertação (ganhos 100%, comissão do saldo) → avaliação → saque; fim do período grátis (comissão 10% trial/20% do saldo, bloqueio com saldo < 200); recusa da proposta; desistência antes/depois de chegar; disputa dividida; denúncia "não fez o serviço"; pagar só diagnóstico; serviço por hora.
 - **Corrigido (`0304`, aplicada):** o mestre conseguia dar por concluído um serviço em disputa; recusar a proposta deixava o pedido preso em "proposta enviada".
 - **`0305` (aplicada; cron `expire-unmatched-requests` a cada 5 min):** pedidos sem mestre ficavam abertos para sempre (há um real desde 11 Dez, sem nenhuma oferta). Passam a fechar às 2 h e o cliente é avisado.
-- **⚠️ Nenhum mestre consegue aceitar pedidos hoje:** os 11 mestres publicados não têm o cadastro completo exigido pela `0295` (dados pessoais, serviços confirmados e documento BI/selfie). Recebem ofertas, mas o aceite é recusado com "Completa o teu cadastro". É preciso que completem o cadastro na app Pro.
+- **Cadastro incompleto bloqueava todos os mestres** (`0295`). Resolvido pela `0306` (ver acima).
 - **Preço da deslocação:** a regra da categoria Electricidade (`/precos`) tem base MT 400 e mínimo 350 — numa tomada de MT 250 a deslocação custa mais do que o serviço. Decisão comercial.
-- **Multa de desistência** (MT 150) aplica-se também no período grátis; sem saldo fica como dívida.
 
 ## Actualização 12 Dez 2026 — prazos e regra dos 15 minutos (0303)
 

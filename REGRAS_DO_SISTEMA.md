@@ -40,6 +40,8 @@ Estas regras prevalecem sobre o descrito nas secções antigas quando houver con
 15. **Pagamento fora da plataforma** confirmado pela equipa → banimento das duas contas; se uma parte denunciou a proposta da outra, só a outra é banida.
 16. **Desistência do mestre:** antes de chegar → reembolso total + multa; depois de chegar → disputa, a equipa decide.
 17. **Reembolso decidido em disputa** movimenta dinheiro (PaySuite, com recurso à carteira se falhar).
+18. **Até 28 Fev 2027 (período grátis):** o mestre aceita pedidos sem cadastro completo, sem comissão e sem multas; recebe um lembrete diário para completar o cadastro. Depois disso o cadastro (dados, serviços, BI + selfie) é obrigatório para aceitar.
+19. **Prazos:** oferta 60 s; procura de mestre 2 h (depois o pedido fecha e o cliente é avisado); negociação 5 min por vez; mestre parte até 10 min após pagamento; cliente ausente com o mestre no local 15 min; serviço parado 2 h (antes de iniciar) / 6 h (em curso) → disputa; confirmação do cliente 24 h → libertação automática.
 
 ## Índice
 
