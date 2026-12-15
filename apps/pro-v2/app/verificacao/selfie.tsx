@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+﻿import { useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { Alert } from '../../lib/alertCompat';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { updateKycDraft } from '../../lib/kycDraft';
 
@@ -9,9 +10,38 @@ export default function VerificacaoSelfieScreen() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [saving, setSaving] = useState(false);
-  const cameraRef = useRef<any>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const cameraRef = useRef<CameraView>(null);
 
   if (!permission) return <View style={styles.container} />;
+
+  async function pickFromGallery() {
+    if (saving) return;
+    try {
+      setSaving(true);
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert('Permissão necessária', 'Permite o acesso à galeria para escolher a selfie.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [3, 4],
+        quality: 0.7,
+      });
+      if (result.canceled) return;
+      const uri = result.assets?.[0]?.uri;
+      if (!uri) throw new Error('Não foi possível obter a imagem.');
+      updateKycDraft({ selfieUri: uri });
+      router.push('/verificacao/confirmar-dados');
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível escolher a imagem.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (!permission.granted) {
     return (
@@ -20,12 +50,15 @@ export default function VerificacaoSelfieScreen() {
         <TouchableOpacity onPress={requestPermission} style={styles.btnPermissao}>
           <Text style={styles.btnPermissaoText}>Dar Permissão</Text>
         </TouchableOpacity>
+        <TouchableOpacity onPress={pickFromGallery} style={styles.btnSecundario} disabled={saving}>
+          <Text style={styles.btnSecundarioText}>Escolher da galeria</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   const takeSelfie = async () => {
-    if (!cameraRef.current || saving) return;
+    if (!cameraRef.current || saving || !cameraReady) return;
     try {
       setSaving(true);
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
@@ -33,20 +66,20 @@ export default function VerificacaoSelfieScreen() {
       updateKycDraft({ selfieUri: photo.uri });
       router.push('/verificacao/confirmar-dados');
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível capturar a selfie.');
+      Alert.alert('Erro', err?.message || 'Não foi possível capturar a selfie. Tenta novamente ou escolhe da galeria.');
     } finally {
       setSaving(false);
     }
   };
 
-  const CameraComponent = CameraView as any;
-
   return (
     <View style={styles.container}>
-      <CameraComponent 
+      <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFill} 
+        style={StyleSheet.absoluteFill}
         facing="front"
+        onCameraReady={() => setCameraReady(true)}
+        onMountError={(e: any) => setCameraError(e?.message || 'Não foi possível iniciar a câmara.')}
       >
         <View style={styles.topOverlay}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -56,23 +89,27 @@ export default function VerificacaoSelfieScreen() {
           <Text style={styles.subtitle}>
             Posicione o seu rosto dentro da oval e olhe directamente para a câmara.
           </Text>
+          {cameraError ? <Text style={styles.errorText}>{cameraError}</Text> : null}
+          {!cameraReady && !cameraError ? <Text style={styles.hintText}>A iniciar câmara...</Text> : null}
         </View>
 
-        {/* Oval Mask Mock */}
         <View style={styles.maskContainer}>
           <View style={styles.ovalMask} />
         </View>
 
         <View style={styles.bottomOverlay}>
-          <TouchableOpacity 
+          <TouchableOpacity
             onPress={takeSelfie}
-            disabled={saving}
-            style={[styles.captureBtn, { alignItems: 'center', justifyContent: 'center' }]}
+            disabled={saving || !cameraReady}
+            style={[styles.captureBtn, (!cameraReady || saving) && styles.captureBtnDisabled]}
           >
-            {saving && <ActivityIndicator color="#2563EB" />}
+            {saving ? <ActivityIndicator color="#2563EB" /> : null}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={pickFromGallery} disabled={saving} style={styles.galleryLink}>
+            <Text style={styles.galleryLinkText}>Escolher da galeria</Text>
           </TouchableOpacity>
         </View>
-      </CameraComponent>
+      </CameraView>
     </View>
   );
 }
@@ -103,6 +140,15 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
+  btnSecundario: {
+    marginTop: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  btnSecundarioText: {
+    color: '#2563EB',
+    fontWeight: '600',
+  },
   topOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -128,6 +174,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 16,
   },
+  errorText: {
+    color: '#FCA5A5',
+    textAlign: 'center',
+    marginTop: 12,
+    paddingHorizontal: 16,
+  },
+  hintText: {
+    color: 'rgba(255,255,255,0.7)',
+    textAlign: 'center',
+    marginTop: 12,
+  },
   maskContainer: {
     flex: 2,
     justifyContent: 'center',
@@ -144,7 +201,7 @@ const styles = StyleSheet.create({
   bottomOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingBottom: 48,
+    paddingBottom: 40,
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
@@ -155,5 +212,19 @@ const styles = StyleSheet.create({
     borderRadius: 40,
     borderWidth: 4,
     borderColor: '#D1D5DB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  captureBtnDisabled: {
+    opacity: 0.5,
+  },
+  galleryLink: {
+    marginTop: 16,
+    paddingVertical: 8,
+  },
+  galleryLinkText: {
+    color: '#fff',
+    textDecorationLine: 'underline',
   },
 });
+

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+﻿import { useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { Alert } from '../../lib/alertCompat'
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -10,6 +10,8 @@ export default function VerificacaoDocumentoScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [side, setSide] = useState<'frente' | 'verso'>('frente');
   const [saving, setSaving] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const cameraRef = useRef<CameraView>(null);
 
   if (!permission) {
@@ -28,7 +30,7 @@ export default function VerificacaoDocumentoScreen() {
   }
 
   const takePicture = async () => {
-    if (!cameraRef.current || saving) return;
+    if (!cameraRef.current || saving || !cameraReady) return;
     try {
       setSaving(true);
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
@@ -42,7 +44,7 @@ export default function VerificacaoDocumentoScreen() {
         router.push('/verificacao/selfie');
       }
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível capturar o documento.');
+      Alert.alert('Erro', err?.message || 'Não foi possível capturar o documento. Tenta novamente.');
     } finally {
       setSaving(false);
     }
@@ -50,10 +52,12 @@ export default function VerificacaoDocumentoScreen() {
 
   return (
     <View style={styles.container}>
-      <CameraView 
+      <CameraView
         ref={cameraRef}
-        style={StyleSheet.absoluteFill} 
+        style={StyleSheet.absoluteFill}
         facing="back"
+        onCameraReady={() => setCameraReady(true)}
+        onMountError={(e: any) => setCameraError(e?.message || 'Não foi possível iniciar a câmara.')}
       >
         <View style={styles.topOverlay}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
@@ -65,6 +69,8 @@ export default function VerificacaoDocumentoScreen() {
           <Text style={styles.subtitle}>
             Alinhe o seu documento dentro da moldura. Evite reflexos e certifique-se que o texto está nítido.
           </Text>
+          {cameraError ? <Text style={styles.errorText}>{cameraError}</Text> : null}
+          {!cameraReady && !cameraError ? <Text style={styles.hintText}>A iniciar câmara...</Text> : null}
         </View>
 
         <View style={styles.frameRow}>
@@ -76,8 +82,8 @@ export default function VerificacaoDocumentoScreen() {
         <View style={styles.bottomOverlay}>
           <TouchableOpacity
             onPress={takePicture}
-            disabled={saving}
-            style={styles.captureBtn}
+            disabled={saving || !cameraReady}
+            style={[styles.captureBtn, (!cameraReady || saving) && styles.captureBtnDisabled]}
           >
             {saving && <ActivityIndicator color="#2563EB" />}
           </TouchableOpacity>
@@ -103,7 +109,9 @@ const styles = StyleSheet.create({
   backButton: { marginBottom: 32 },
   backButtonText: { color: '#fff', fontSize: 18 },
   title: { color: '#fff', fontSize: 24, fontWeight: 'bold', textAlign: 'center', marginBottom: 8 },
-  subtitle: { color: 'rgba(255,255,255,0.8)', textAlign: 'center', marginBottom: 32, paddingHorizontal: 16 },
+  subtitle: { color: 'rgba(255,255,255,0.8)', textAlign: 'center', marginBottom: 16, paddingHorizontal: 16 },
+  errorText: { color: '#FCA5A5', textAlign: 'center', marginBottom: 16, paddingHorizontal: 16 },
+  hintText: { color: 'rgba(255,255,255,0.7)', textAlign: 'center', marginBottom: 16 },
   frameRow: { flex: 2, flexDirection: 'row' },
   frameSide: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   frame: { width: '85%', borderWidth: 2, borderColor: '#fff', borderRadius: 12 },
@@ -124,4 +132,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  captureBtnDisabled: { opacity: 0.5 },
 });
