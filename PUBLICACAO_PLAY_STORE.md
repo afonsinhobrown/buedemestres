@@ -22,7 +22,7 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 - **15 Dez: Cliente build 15 e Pro build 17 enviados para revisão** (teste fechado Alpha, targetSdk 36). Os builds 10/14 de 10 Dez tinham targetSdk 34 (o `.easignore` enviava as pastas `android/` antigas) e foram descartados; o rascunho do build 10 foi substituído. Plano EAS pago a 15 Dez.
   - Cliente 15: visual v2 em todos os ecrãs + pesquisa por serviços.
   - Pro 17: grátis para mestres até 28 Fev 2027; aceitar pedidos sem cadastro completo.
-- **Testadores a 15 Dez (Play Console):** Cliente 10, Pro 10 (precisam de 12 durante 14 dias). Lista "Testadores" com 63 e-mails a 15 Dez (novos: vozactiva5, info.amazinbox, eliasgodfreypedro, eufrednal, gomes.enosse, jjfagir, messiasd4 @gmail.com). ndlelene@gmail.com faz a Play Console recusar a gravação ("Não foi possível salvar as alterações"): ficou de fora até se confirmar o endereço.
+- **Testadores a 15 Dez (Play Console):** Cliente 10, Pro 10 (precisam de 12 durante 14 dias). Lista "Testadores" com 64 e-mails a 15 Dez (novos: vozactiva5, info.amazinbox, eliasgodfreypedro, eufrednal, gomes.enosse, jjfagir, messiasd4, jalabreu @gmail.com). ndlelene@gmail.com faz a Play Console recusar a gravação ("Não foi possível salvar as alterações"): ficou de fora até se confirmar o endereço.
 - A base de dados de `.env.local` é o Supabase de produção (`mhipgiiwcsuhtsnbpttv`), não uma cópia no Neon.
   - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
     - Cliente: https://play.google.com/apps/testing/mz.buedemestres.cliente.v2
