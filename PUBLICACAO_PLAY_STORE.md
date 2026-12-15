@@ -1,6 +1,6 @@
 # Publicação na Google Play — passos finais
 
-**Actualizado:** 10 Dez 2026
+**Actualizado:** 15 Dez 2026
 
 ## Estado na Play Console (9 Dez 2026)
 
@@ -22,6 +22,7 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 - **15 Dez: Cliente build 15 e Pro build 17 enviados para revisão** (teste fechado Alpha, targetSdk 36). Os builds 10/14 de 10 Dez tinham targetSdk 34 (o `.easignore` enviava as pastas `android/` antigas) e foram descartados; o rascunho do build 10 foi substituído. Plano EAS pago a 15 Dez.
   - Cliente 15: visual v2 em todos os ecrãs + pesquisa por serviços.
   - Pro 17: grátis para mestres até 28 Fev 2027; aceitar pedidos sem cadastro completo.
+- **15 Dez (tarde): Pro build 18 (versionCode 18, commit `6e01903`) concluído com sucesso** — fix da captura da selfie + fallback da galeria (`12ed062`). Build EAS: https://expo.dev/accounts/afonsinhobrown/projects/bue-de-mestres-pro-v2/builds/28d50bcf-150f-4f7d-8121-b843d457c63b (11m21s). **Ainda não enviado para Alpha:** `eas submit` falhou por falta de Google Service Account Key configurada no EAS (`Google Service Account Keys cannot be set up in --non-interactive mode`); o upload é manual. AAB descarregado para `play-store-upload/bue-de-mestres-pro-b18.aab`.
 - **Testadores a 15 Dez (Play Console):** Cliente 10, Pro 10 (precisam de 12 durante 14 dias). Lista "Testadores" com 64 e-mails a 15 Dez (novos: vozactiva5, info.amazinbox, eliasgodfreypedro, eufrednal, gomes.enosse, jjfagir, messiasd4, jalabreu @gmail.com). ndlelene@gmail.com faz a Play Console recusar a gravação ("Não foi possível salvar as alterações"): ficou de fora até se confirmar o endereço.
 - A base de dados de `.env.local` é o Supabase de produção (`mhipgiiwcsuhtsnbpttv`), não uma cópia no Neon.
   - Links de convite (o testador abre no telemóvel com a conta Google que está na lista, aceita e instala):
@@ -32,10 +33,11 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 **Pro sem localização em segundo plano:** as versões 10 e 11 pediam `ACCESS_BACKGROUND_LOCATION` / serviço de localização em primeiro plano, o que obriga a uma declaração com vídeo. O código que usava isso nunca era chamado, por isso foi retirado: permissões bloqueadas em `app.json` e o `LocationTaskService` do expo-location removido pelo plugin `apps/pro-v2/plugins/withoutLocationService.js`. Se no futuro a Pro precisar de localização com a app fechada, será preciso repor isto e fazer a declaração na Play Console.
 
 **Próximos passos:**
-1. Trocar a lista de testadores (se for o caso) e enviar os links de convite.
-2. Os testadores aceitam o convite (link de opt-in do teste fechado) e instalam. Mínimo 12 testadores activos durante 14 dias seguidos, em cada app.
-3. Depois dos 14 dias: pedir acesso à produção no Painel de cada app.
-4. Antes de submeter qualquer coisa para revisão: confirmar com o Afonso.
+1. **Pro build 18:** carregar `play-store-upload/bue-de-mestres-pro-b18.aab` na Play Console → Teste fechado (Alpha) → criar release → enviar para revisão → lançar para os testadores. (Alternativa para automatizar os próximos envios: configurar uma Google Service Account Key no EAS para o projeto Pro.)
+2. Trocar a lista de testadores (se for o caso) e enviar os links de convite.
+3. Os testadores aceitam o convite (link de opt-in do teste fechado) e instalam. Mínimo 12 testadores activos durante 14 dias seguidos, em cada app.
+4. Depois dos 14 dias: pedir acesso à produção no Painel de cada app.
+5. Antes de submeter qualquer coisa para revisão: confirmar com o Afonso.
 
 ## Feito
 
