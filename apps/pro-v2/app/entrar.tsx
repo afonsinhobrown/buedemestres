@@ -135,7 +135,7 @@ export default function ProEntrarScreen() {
           if (loginError) {
             Alert.alert(
               'Conta já existe',
-              'Já existe uma conta com este e-mail/telemóvel. Usa Entrar ou recupera a palavra-passe.'
+              'Já existe uma conta com este e-mail/telemóvel. A mesma conta serve nas duas apps Bué de Mestres. Usa Entrar com os mesmos dados ou recupera a palavra-passe.'
             )
             setIsLogin(true)
             return
