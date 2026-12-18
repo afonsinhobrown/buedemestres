@@ -1,8 +1,16 @@
+export type KycExtractedData = {
+  nome: string
+  numeroDoc: string
+  dataNascimento: string
+  dataValidade: string
+}
+
 export type KycDraft = {
   frontUri: string | null
   backUri: string | null
   selfieUri: string | null
   docNumber: string
+  extracted: KycExtractedData | null
 }
 
 let draft: KycDraft = {
@@ -10,6 +18,7 @@ let draft: KycDraft = {
   backUri: null,
   selfieUri: null,
   docNumber: '',
+  extracted: null,
 }
 
 export function getKycDraft(): KycDraft {
@@ -21,5 +30,11 @@ export function updateKycDraft(patch: Partial<KycDraft>) {
 }
 
 export function resetKycDraft() {
-  draft = { frontUri: null, backUri: null, selfieUri: null, docNumber: '' }
+  draft = {
+    frontUri: null,
+    backUri: null,
+    selfieUri: null,
+    docNumber: '',
+    extracted: null,
+  }
 }

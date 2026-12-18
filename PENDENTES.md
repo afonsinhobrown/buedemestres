@@ -2,6 +2,14 @@
 
 **Actualizado:** 12 Dez 2026
 
+## Actualização 18 Dez 2026 — KYC: OCR automático, envio corrigido e selfie mais rápida
+
+- **Confirmar dados deixou de ser manual:** ao abrir o ecrã depois da selfie, a app envia a fotografia da frente e do verso para `/api/kyc/ocr` (tesseract.js em português no servidor) e pré-preenche nome, número do BI, data de nascimento e validade. O mestre confirma ou corrige e submete; se a leitura falhar, os campos continuam editáveis.
+- **Erro “Network request failed” corrigido:** o envio para o bucket `verification-documents` deixou de usar `fetch(file://)`/Blob (que falha em React Native) e passa a ler o ficheiro em base64 com `expo-file-system` e enviar um `ArrayBuffer`.
+- **Selfie mais rápida:** a captura usa `skipProcessing` (sem descodificar/comprimir no disparo) e a compressão/redimensionamento para 1400px (`expo-image-manipulator`) é feita no envio, reduzindo também o tamanho das fotografias.
+- **Web Pro v2:** bundle em `apps/web/public/apps/pro-v2` actualizado. **Nas lojas é preciso novo build** (entra o módulo nativo `expo-image-manipulator`).
+
+
 > **Piloto: GO.** Ver `PILOTO_LANCAMENTO.md` e correr `pnpm launch:verify`.
 > O bloqueador de segurança está fechado; o que resta para o piloto são dependências de negócio (Resend, mestres, contas). As lojas são a fase seguinte.
 > **PaySuite validado:** pagamento real de 11 MT via e-Mola (`BMTOPMX0Y6GUGL7V2`) confirmado, carteira creditada e transacção registada. O webhook não chegou neste teste; a confirmação foi feita por `/api/payments/topup/status`. Validar o webhook no dashboard PaySuite.

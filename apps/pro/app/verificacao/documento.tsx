@@ -37,10 +37,10 @@ export default function VerificacaoDocumentoScreen() {
       if (!photo?.uri) throw new Error('Não foi possível capturar a imagem.');
 
       if (side === 'frente') {
-        updateKycDraft({ frontUri: photo.uri });
+        updateKycDraft({ frontUri: photo.uri, extracted: null });
         setSide('verso');
       } else {
-        updateKycDraft({ backUri: photo.uri });
+        updateKycDraft({ backUri: photo.uri, extracted: null });
         router.push('/verificacao/selfie');
       }
     } catch (err: any) {

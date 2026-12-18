@@ -61,7 +61,8 @@ export default function VerificacaoSelfieScreen() {
     if (!cameraRef.current || saving || !cameraReady) return;
     try {
       setSaving(true);
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.7 });
+      // Sem processamento pesado no momento do disparo: a compressão é feita no envio.
+      const photo = await cameraRef.current.takePictureAsync({ skipProcessing: true });
       if (!photo?.uri) throw new Error('Não foi possível capturar a selfie.');
       updateKycDraft({ selfieUri: photo.uri });
       router.push('/verificacao/confirmar-dados');
