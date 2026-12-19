@@ -56,8 +56,15 @@ export default async function NotificacoesPage() {
           rows.map((item) => {
             const data = item.data || {}
             const jobId = (data.job_id || data.jobId || data.requestId || data.request_id) as string | undefined
+            const offerId = (data.offerId || data.offer_id) as string | undefined
+            const isNewOrder = item.type === 'new_request' || item.type === 'new_offer'
+            const providerHref = isNewOrder
+              ? offerId
+                ? `/apps/pro-v2/oferta/${offerId}`
+                : '/apps/pro-v2'
+              : '/pro/trabalhos'
             const href = isProvider
-              ? '/pro/trabalhos'
+              ? providerHref
               : isStaff
                 ? '/tickets'
                 : jobId

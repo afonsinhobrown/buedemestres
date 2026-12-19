@@ -326,7 +326,10 @@ export default function ProHomeScreen() {
 
         setPendingJobs(visiveis)
         setNewRequest((current: any) => {
-          if (current) return current
+          if (current) {
+            const aindaVisivel = visiveis.find((r) => r.id === current.id)
+            if (aindaVisivel) return aindaVisivel
+          }
           return visiveis[0] || null
         })
       } catch (err) {

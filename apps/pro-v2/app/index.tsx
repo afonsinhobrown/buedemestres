@@ -383,7 +383,12 @@ export default function ProHomeScreen() {
 
         setPendingJobs(visiveis)
         setNewRequest((current: any) => {
-          if (current) return current
+          // Se o pedido actual deixou de estar aberto (cancelado, aceite por
+          // outro mestre, etc.) não pode continuar no cartão "NOVO PEDIDO".
+          if (current) {
+            const aindaVisivel = visiveis.find((r) => r.id === current.id)
+            if (aindaVisivel) return aindaVisivel
+          }
           return visiveis[0] || null
         })
       } catch (err) {

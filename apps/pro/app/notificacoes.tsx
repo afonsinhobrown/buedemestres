@@ -16,8 +16,23 @@ type Notification = {
 
 function notificationRoute(notification: Notification) {
   const data = notification.data || {}
+  const directRoute = [data.route, data.url].find(
+    (value): value is string => typeof value === 'string' && value.startsWith('/')
+  )
+
+  if (notification.type === 'new_request') {
+    return '/'
+  }
+  if (notification.type === 'new_offer') {
+    const offerId = data.offerId || data.offer_id
+    return offerId ? `/oferta/${offerId}` : '/'
+  }
+
   const jobId = data.job_id || data.jobId || data.requestId || data.request_id
-  if (!jobId) return '/trabalhos'
+  if (!jobId) {
+    if (directRoute && directRoute !== '/') return directRoute
+    return '/trabalhos'
+  }
 
   if (['price_agreed', 'payment_held', 'addendum_paid', 'payment_confirmed'].includes(notification.type)) {
     return { pathname: '/trabalho/aguardar-pagamento', params: { jobId } }
@@ -28,6 +43,7 @@ function notificationRoute(notification: Notification) {
   if (['job_finished', 'dispute_opened', 'dispute_resolved', 'addendum_requested'].includes(notification.type)) {
     return { pathname: '/trabalho/aguardar-pagamento', params: { jobId } }
   }
+  if (directRoute === '/') return '/'
   return '/trabalhos'
 }
 
