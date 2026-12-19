@@ -81,6 +81,17 @@ export default function ProHomeScreen() {
   const signOut = useAuthStore(s => s.signOut)
   const recusadosRef = useRef<Set<string>>(new Set())
   const deviceBlockedRef = useRef(false)
+  const pedidosVisiveisRef = useRef<Set<string>>(new Set())
+  const canceladosAvisadosRef = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    const ids = new Set<string>()
+    if (newRequest?.id) ids.add(String(newRequest.id))
+    for (const job of pendingJobs) {
+      if (job?.id) ids.add(String(job.id))
+    }
+    pedidosVisiveisRef.current = ids
+  }, [pendingJobs, newRequest])
 
   const handleSignOut = () => {
     Alert.alert('Terminar sessão', 'Queres sair da tua conta de mestre?', [
@@ -422,8 +433,21 @@ export default function ProHomeScreen() {
         { event: 'UPDATE', schema: 'public', table: 'service_requests' },
         (payload) => {
           if (payload.new.status !== 'open') {
+            const requestId = String(payload.new.id)
+            const estavaVisivel = pedidosVisiveisRef.current.has(requestId)
             setPendingJobs(prev => prev.filter(j => j.id !== payload.new.id))
             setNewRequest((curr: any) => (curr?.id === payload.new.id ? null : curr))
+            if (
+              estavaVisivel &&
+              payload.new.status === 'cancelled' &&
+              !canceladosAvisadosRef.current.has(requestId)
+            ) {
+              canceladosAvisadosRef.current.add(requestId)
+              Alert.alert(
+                'Pedido cancelado',
+                'Este pedido foi cancelado antes de o aceitares.'
+              )
+            }
           }
         }
       )
@@ -436,6 +460,28 @@ export default function ProHomeScreen() {
       supabase.removeChannel(channel)
     }
   }, [isOnline, providerProfile, categoryIds])
+
+  const avisarPedidoIndisponivel = async (requestId: string) => {
+    let estado: string | null = null
+    try {
+      const { data } = await supabase.rpc('get_request_status', { p_request: requestId })
+      estado = typeof data === 'string' ? data : null
+    } catch (err) {
+      console.warn('Erro ao verificar estado do pedido:', err)
+    }
+    if (estado === 'cancelled') {
+      Alert.alert('Pedido cancelado', 'Este pedido foi cancelado antes de o aceitares.')
+      return
+    }
+    if (estado === 'expired') {
+      Alert.alert('Pedido expirado', 'Este pedido já não está disponível.')
+      return
+    }
+    Alert.alert(
+      'Pedido já atribuído',
+      'Outro mestre respondeu primeiro. Este pedido já não está disponível.'
+    )
+  }
 
   const aceitarTrabalho = async (req: any) => {
     const requestId = typeof req === 'string' ? req : req.id
@@ -527,10 +573,7 @@ export default function ProHomeScreen() {
         recusadosRef.current.add(requestId)
         setNewRequest(null)
         setPendingJobs(prev => prev.filter(job => job.id !== requestId))
-        Alert.alert(
-          'Pedido já atribuído',
-          'Outro mestre respondeu primeiro. Este pedido já não está disponível.'
-        )
+        await avisarPedidoIndisponivel(requestId)
         return
       }
       if (offerMsg.includes('provider_busy')) {
@@ -558,14 +601,15 @@ export default function ProHomeScreen() {
       promptCompleteRegistration()
       return
     }
-    if (reqErr || !acceptedRequest || acceptedRequest.length === 0) {
+    if (reqErr) {
+      Alert.alert('Erro', reqErr.message || 'Não foi possível aceitar o pedido.')
+      return
+    }
+    if (!acceptedRequest || acceptedRequest.length === 0) {
       recusadosRef.current.add(requestId)
       setNewRequest(null)
       setPendingJobs(prev => prev.filter(job => job.id !== requestId))
-      Alert.alert(
-        'Pedido já atribuído',
-        'Outro mestre respondeu primeiro. Este pedido já não está disponível.'
-      )
+      await avisarPedidoIndisponivel(requestId)
       return
     }
 

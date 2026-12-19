@@ -7,7 +7,8 @@
 - **Relato:** o mestre `nachingweya` recebeu “Novo pedido de serviço”, mas a lista estava vazia.
 - **Causas:** o toque na notificação `new_request` abria `/trabalhos` (“Os meus trabalhos”, só serviços aceites) em vez do início com “Pedidos na tua área”; e as notificações de pedidos cancelados/aceites ficavam por ler (o pedido de 18 Dez foi cancelado 28 s depois de criado), mantendo o aviso no sino.
 - **Correcção (`0308`, aplicada):** ao sair de `open`, o pedido apaga as notificações `new_request`/`new_offer` ainda não lidas desse pedido; `notify_new_request` só avisa mestres sem serviço activo; limpeza das notificações antigas órfãs. A app Pro v2 abre o início `/` para `new_request` e a oferta `/oferta/[id]` para `new_offer`; o cartão “NOVO PEDIDO” deixa de ficar preso se o pedido fechar sem evento Realtime. Bundle web da Pro v2 actualizado.
-- **Testado:** migration aplicada com trigger validado em transacção revertida; typecheck das apps Pro v2, Pro e web. Não testado num pedido real ponta a ponta.
+- **Pedido cancelado antes de aceitar (`0309`, aplicada):** quando um pedido ainda aberto é cancelado, os mestres que receberam o aviso/oferta recebem “Pedido cancelado — O pedido foi cancelado antes de o aceitares.”; a app avisa também em tempo real se o cartão estava à vista e, ao tentar aceitar, distingue “Pedido cancelado” de “Pedido já atribuído” via `get_request_status`.
+- **Testado:** migrations aplicadas com triggers validados em transacção revertida; typecheck das apps Pro v2, Pro e web. Não testado num pedido real ponta a ponta.
 
 ## Actualização 18 Dez 2026 — KYC: OCR automático, envio corrigido e selfie mais rápida
 

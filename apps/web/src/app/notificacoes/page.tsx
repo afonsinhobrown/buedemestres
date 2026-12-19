@@ -57,7 +57,10 @@ export default async function NotificacoesPage() {
             const data = item.data || {}
             const jobId = (data.job_id || data.jobId || data.requestId || data.request_id) as string | undefined
             const offerId = (data.offerId || data.offer_id) as string | undefined
-            const isNewOrder = item.type === 'new_request' || item.type === 'new_offer'
+            const isNewOrder =
+              item.type === 'new_request' ||
+              item.type === 'new_offer' ||
+              item.type === 'request_cancelled'
             const providerHref = isNewOrder
               ? offerId
                 ? `/apps/pro-v2/oferta/${offerId}`
