@@ -59,12 +59,24 @@ export async function POST(req: Request) {
     const sandbox = await getSandboxSettings();
     const finalAmount = sandbox.active ? 11 : Number(addendum.amount);
 
+    // No fallback iOS o checkout redireciona nesta aba; volta ao ecrã do
+    // pedido para o cliente ver o estado do aditamento.
+    const origin = new URL(req.url).origin;
+    const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    const publicOrigin = isLocalOrigin
+      ? String(process.env.NEXT_PUBLIC_SITE_URL || process.env.PAYSUITE_WEBHOOK_URL || origin)
+          .replace(/\/api\/webhooks\/paysuite$/, '')
+          .replace(/\/$/, '')
+      : origin;
+    const returnUrl = `${publicOrigin}/apps/cliente-v2/pedido/mestre-a-caminho?jobId=${encodeURIComponent(addendum.job_id)}`;
+
     const charge = await createPaySuiteCharge({
       amountMZN: finalAmount,
       reference: addendum.provider_ref,
       method: mapMethod(method),
       description: `Bué de Mestres — aditamento ${addendum.provider_ref}`,
       webhookUrl: process.env.PAYSUITE_WEBHOOK_URL || undefined,
+      returnUrl,
     });
 
     await db.query(

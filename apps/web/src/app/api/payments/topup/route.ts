@@ -52,12 +52,22 @@ export async function POST(req: Request) {
 
     const chargedAmount = sandbox.active ? 11 : amount;
     const reference = buildTopupReference();
+    // O return_url tem de apontar para o site público: o fallback iOS do
+    // checkout redireciona nesta aba e deve voltar ao ecrã de carregamento.
+    const origin = new URL(req.url).origin;
+    const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    const publicOrigin = isLocalOrigin
+      ? String(process.env.NEXT_PUBLIC_SITE_URL || process.env.PAYSUITE_WEBHOOK_URL || origin)
+          .replace(/\/api\/webhooks\/paysuite$/, '')
+          .replace(/\/$/, '')
+      : origin;
     const charge = await createPaySuiteCharge({
       amountMZN: chargedAmount,
       reference,
       method: mapMethod(method),
       description: `Bué de Mestres — carregamento ${reference}`,
       webhookUrl: process.env.PAYSUITE_WEBHOOK_URL || undefined,
+      returnUrl: `${publicOrigin}/apps/pro-v2/carregar`,
     });
 
     await db.query(

@@ -1,6 +1,13 @@
 # Pendentes — Bué de Mestres
 
-**Actualizado:** 19 Dez 2026
+**Actualizado:** 20 Dez 2026
+
+## Actualização 20 Dez 2026 — checkout PaySuite em overlay no site (apps v2)
+
+- **Web Cliente v2 e Pro v2:** o checkout da PaySuite abre num overlay a ecrã inteiro com iframe, cabeçalho «Pagamento seguro» com «Abrir noutra página» e «Fechar», indicador de carregamento, aviso se demorar mais de 12 s e fecho com Escape. Quando a PaySuite regressa ao `return_url` do nosso site, o overlay fecha e a navegação passa para a janela principal.
+- **Sem prejuízo para iOS:** em iPhone/iPad (Safari, Chrome/Firefox iOS e WebViews WebKit), onde os iframes têm restrições de cookies/storage de terceiros que podem falhar M-Pesa/e-Mola, 3-D Secure e regressos, o checkout abre por redirecionamento direto na mesma aba (como no DoReMi). As apps nativas Android/iOS não mudam: mantêm a WebView/modal e o carregamento no site na Pro.
+- **API:** `/api/payments/topup` e `/api/payments/addendum/charge` passam a enviar `return_url` (ecrã de carregamento da Pro e ecrã do pedido do aditamento) para o regresso funcionar também no iOS.
+- **Bundles web actualizados** em `apps/web/public/apps/cliente-v2` e `apps/web/public/apps/pro-v2`; não é preciso novo build nas lojas. **Testado:** typecheck das 4 apps + web, lint e 32 testes; não testado em pagamento real.
 
 ## Actualização 19 Dez 2026 — notificação de novo pedido sem pedido na lista
 
