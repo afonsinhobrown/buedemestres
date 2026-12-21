@@ -14,11 +14,18 @@ export default async function ConfiguracoesPage() {
   if (!['admin', 'superadmin'].includes(session.role || '')) redirect('/entrar')
 
   const sandbox = await getSandboxSettings()
-  const plansRes = await db.query(
-    `select id, code, name, price, priority_hours, weekend_priority,
-            recurring_visibility, rating_boost
-       from plans order by sort_order`
-  )
+  const [plansRes, boostRes] = await Promise.all([
+    db.query(
+      `select id, code, name, price, priority_hours, weekend_priority,
+              recurring_visibility, rating_boost, is_active, audience, badge,
+              duration_days, sort_order
+         from plans order by sort_order, id`
+    ),
+    db.query(
+      `select type::text as type, days, price
+         from boost_prices order by type, days`
+    ),
+  ])
   const isSuperadmin = session.role === 'superadmin'
   // Taxas e regras financeiras são editáveis no painel por admin/superadmin.
   // A divisão de receita entre sócios só aparece para superadmin.
@@ -46,7 +53,11 @@ export default async function ConfiguracoesPage() {
         </p>
         <TaxasForm values={settings} isSuperadmin={isSuperadmin} />
       </div>
-      <ConfiguracoesForm sandbox={sandbox} plans={plansRes.rows as unknown as Plan[]} />
+      <ConfiguracoesForm
+        sandbox={sandbox}
+        plans={plansRes.rows as unknown as Plan[]}
+        boostPrices={boostRes.rows as unknown as { type: string; days: number; price: number }[]}
+      />
     </div>
   )
 }

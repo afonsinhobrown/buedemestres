@@ -11,7 +11,7 @@ import { Platform } from 'react-native'
  */
 export const DIGITAL_PURCHASES_ENABLED = Platform.OS === 'web'
 
-const WEB_ONLY_ROUTES = ['/planos', '/afiliados']
+const WEB_ONLY_ROUTES = ['/afiliados']
 
 export function isRouteAvailable(href: string): boolean {
   return DIGITAL_PURCHASES_ENABLED || !WEB_ONLY_ROUTES.includes(href)

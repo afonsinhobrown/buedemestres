@@ -204,14 +204,18 @@ export async function despacharNotificacoesPendentes(limit = 200) {
         set push_attempts = n.push_attempts + 1
        from pendentes p
       where n.id = p.id
-      returning n.id, n.profile_id, n.title, n.body, n.data, n.created_at, n.push_attempts`,
+      returning n.id, n.profile_id, n.type, n.title, n.body, n.data, n.created_at, n.push_attempts`,
     [limit, MAX_PUSH_ATTEMPTS]
   )
 
   let enviados = 0
   for (const notification of rows) {
     try {
-      const data = (notification.data || {}) as Record<string, unknown>
+      const data: Record<string, unknown> = {
+        ...((notification.data || {}) as Record<string, unknown>),
+        type: (notification as { type?: string }).type || undefined,
+        notification_id: notification.id,
+      }
       const url =
         typeof data.url === 'string'
           ? data.url

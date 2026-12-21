@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Slot, router, usePathname } from 'expo-router'
+import * as Notifications from 'expo-notifications'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { View, StyleSheet, AppState, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -20,7 +21,32 @@ const NAV_ITEMS: NavItem[] = [
 
 const MAIN_ROUTES = new Set(['/', '/trabalhos', '/carteira', '/perfil'])
 
+function routeFromPush(data: any): string | null {
+  const d = data || {}
+  const direct = [d.route, d.url].find(
+    (value: unknown): value is string => typeof value === 'string' && value.startsWith('/')
+  )
+  const type = String(d.type || '')
+  if (type === 'new_request') return '/'
+  const offerId = d.offerId || d.offer_id
+  if (offerId) return `/oferta/${encodeURIComponent(String(offerId))}`
+  const jobId = d.job_id || d.jobId || d.requestId || d.request_id
+  if (jobId) {
+    const id = encodeURIComponent(String(jobId))
+    if (['price_proposed', 'contra_proposta', 'negotiation_expired'].includes(type)) {
+      return `/trabalho/propor-preco?jobId=${id}`
+    }
+    if (['price_agreed', 'payment_held', 'addendum_paid', 'payment_confirmed'].includes(type)) {
+      return `/trabalho/aguardar-pagamento?jobId=${id}`
+    }
+    return '/trabalhos'
+  }
+  if (direct && direct !== '/notificacoes') return direct
+  return direct || '/trabalhos'
+}
+
 export default function RootLayout() {
+  const lastPushRef = useRef<string | null>(null)
   const initialize = useAuthStore((s) => s.initialize)
   const initialized = useAuthStore((s) => s.initialized)
   const session = useAuthStore((s) => s.session)
@@ -33,6 +59,22 @@ export default function RootLayout() {
   useEffect(() => {
     initialize()
   }, [initialize])
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return
+    const handleResponse = (response: Notifications.NotificationResponse | null) => {
+      if (!response) return
+      const identifier = response.notification.request.identifier
+      if (lastPushRef.current === identifier) return
+      lastPushRef.current = identifier
+      const data = response.notification.request.content.data || {}
+      const route = routeFromPush(data)
+      if (route) router.push(route as any)
+    }
+    const sub = Notifications.addNotificationResponseReceivedListener(handleResponse)
+    Notifications.getLastNotificationResponseAsync().then(handleResponse).catch(() => {})
+    return () => sub.remove()
+  }, [])
 
   useEffect(() => {
     if (!initialized) return
