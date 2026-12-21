@@ -62,6 +62,7 @@ export default function CarteiraScreen() {
   const [jobs, setJobs] = useState<JobRow[]>([])
   const [payouts, setPayouts] = useState<PayoutRow[]>([])
   const [requesting, setRequesting] = useState<string | null>(null)
+  const [withdrawingAll, setWithdrawingAll] = useState(false)
 
   const carregar = useCallback(async () => {
     if (!providerId) {
@@ -162,6 +163,11 @@ export default function CarteiraScreen() {
                   await carregar()
                   return
                 }
+                if (msg.includes('insufficient_funds')) {
+                  Alert.alert('Sem ganhos disponíveis', 'Os ganhos deste serviço já foram sacados.')
+                  await carregar()
+                  return
+                }
                 throw error
               }
               Alert.alert(
@@ -180,22 +186,90 @@ export default function CarteiraScreen() {
     )
   }
 
+  const pedirTudo = async () => {
+    if (!hasAccount) {
+      Alert.alert(
+        'Dados de pagamento',
+        'Antes de pedir o pagamento precisas de indicar os teus dados de e-Mola, M-Pesa ou banco.',
+        [
+          { text: 'Agora não', style: 'cancel' },
+          { text: 'Configurar', onPress: () => router.push('/dados-pagamento') },
+        ]
+      )
+      return
+    }
+    if (earnings <= 0) {
+      Alert.alert('Sem ganhos disponíveis', 'Não tens ganhos disponíveis para sacar.')
+      return
+    }
+
+    Alert.alert(
+      'Sacar tudo',
+      `Vais solicitar o pagamento de ${formatMoney(earnings)}. Os pedidos de saque são enviados em lote diário. Confirmas?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sacar',
+          onPress: async () => {
+            try {
+              setWithdrawingAll(true)
+              const { error } = await supabase.rpc('request_wallet_payout')
+              if (error) {
+                const msg = String(error.message || '')
+                if (msg.includes('payout_account_missing')) {
+                  Alert.alert(
+                    'Dados em falta',
+                    'Configura os teus dados de pagamento primeiro.',
+                    [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Configurar', onPress: () => router.push('/dados-pagamento') },
+                    ]
+                  )
+                  return
+                }
+                if (msg.includes('no_earnings')) {
+                  Alert.alert('Sem ganhos disponíveis', 'Não tens ganhos disponíveis para sacar.')
+                  await carregar()
+                  return
+                }
+                throw error
+              }
+              Alert.alert(
+                'Pedido enviado',
+                'O pedido de saque foi registado e será processado no próximo lote diário.'
+              )
+              await carregar()
+            } catch (err: any) {
+              Alert.alert('Erro', err.message || 'Não foi possível solicitar o pagamento.')
+            } finally {
+              setWithdrawingAll(false)
+            }
+          },
+        },
+      ]
+    )
+  }
+
   const resumo = jobs.reduce(
     (acc, job) => {
       const rawPayment = job.job_payments
       const payment = Array.isArray(rawPayment) ? rawPayment[0] : rawPayment
-      const payout = payouts.find((p) => p.job_id === job.id)
       const bruto = Number(payment?.amount || job.agreed_amount || 0)
-      const liquido = Number(payment?.provider_payout || 0)
       acc.faturacao += bruto
       // commission_from_wallet é a parte já debitada; somá-la duplicaria a comissão.
       acc.comissao += Number(payment?.commission_amount || 0)
-      if (payout?.status === 'completed') acc.pago += liquido
-      else acc.devido += liquido
       return acc
     },
     { faturacao: 0, comissao: 0, pago: 0, devido: 0 }
   )
+  resumo.pago = payouts
+    .filter((p) => p.status === 'completed')
+    .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+  resumo.devido =
+    earnings +
+    payouts
+      .filter((p) => p.status === 'pending' || p.status === 'processing')
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0)
 
   if (loading) {
     return (
@@ -247,6 +321,16 @@ export default function CarteiraScreen() {
               </Text>
             </View>
           </View>
+          <TouchableOpacity
+            style={[styles.withdrawAllBtn, (withdrawingAll || earnings <= 0) && { opacity: 0.5 }]}
+            onPress={pedirTudo}
+            disabled={withdrawingAll || earnings <= 0}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.withdrawAllText}>
+              {withdrawingAll ? 'A solicitar...' : 'Sacar tudo'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.accountRow}>
@@ -342,7 +426,9 @@ export default function CarteiraScreen() {
                           {payoutStatusLabel(payout.status).label}
                         </Text>
                       ) : released ? (
-                        <Text style={[styles.jobStatus, { color: colors.blue }]}>Por pagar</Text>
+                        <Text style={[styles.jobStatus, { color: colors.blue }]}>
+                          {earnings > 0 ? 'Por pagar' : 'Saque pedido'}
+                        </Text>
                       ) : (
                         <Text style={styles.jobStatus}>Aguarda confirmação</Text>
                       )}
@@ -354,7 +440,7 @@ export default function CarteiraScreen() {
                   {payout?.status === 'failed' && payout.failure_reason ? (
                     <Text style={styles.jobFailure}>{payout.failure_reason}</Text>
                   ) : null}
-                  {(!payout || payout.status === 'failed') && released && (
+                  {(!payout || payout.status === 'failed') && released && earnings > 0 && (
                     <TouchableOpacity
                       style={[styles.payBtn, requesting === job.id && { opacity: 0.6 }]}
                       onPress={() => pedirPagamento(job, payout?.status === 'failed')}
@@ -414,6 +500,14 @@ const styles = StyleSheet.create({
   },
   heroSmallLabel: { color: '#9DB4D4', fontSize: 8, fontWeight: '900', letterSpacing: 0.7 },
   heroSmallValue: { marginTop: 3, color: colors.white, fontSize: 14, fontWeight: '900' },
+  withdrawAllBtn: {
+    marginTop: 12,
+    paddingVertical: 11,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+  },
+  withdrawAllText: { color: colors.white, fontSize: 12, fontWeight: '900' },
   accountRow: {
     flexDirection: 'row',
     alignItems: 'center',
