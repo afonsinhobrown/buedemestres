@@ -28,10 +28,13 @@ type Notification = {
 function notificationRoute(notification: Notification) {
   const data = notification.data || {}
   const jobId = data.job_id || data.jobId || data.requestId || data.request_id
+  const directRoute = [data.route, data.url].find(
+    (value): value is string => typeof value === 'string' && value.startsWith('/')
+  )
   const addendumTypes = ['addendum_requested', 'addendum_failed', 'addendum_paid']
   const proposalTypes = ['price_proposed', 'contra_proposta', 'payment_failed', 'payment_confirmed']
 
-  if (!jobId) return '/pedidos'
+  if (!jobId) return directRoute || '/pedidos'
   if (addendumTypes.includes(notification.type)) {
     return { pathname: '/pedido/mestre-a-caminho', params: { jobId } }
   }
