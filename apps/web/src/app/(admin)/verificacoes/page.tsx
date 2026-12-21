@@ -1,20 +1,10 @@
-import { createClient } from '@supabase/supabase-js'
 import { db } from '@/lib/db'
 import { verifySession } from '@/lib/session'
+import { getSupabaseAdmin } from '@/lib/supabase-admin'
 import { VerificacoesList } from './VerificacoesList'
 import { TemporaryAccessList, type TemporaryAccessItem } from './TemporaryAccessList'
 import { Toaster } from 'sonner'
 import { redirect } from 'next/navigation'
-
-function deriveSupabaseUrl(): string | null {
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL) return process.env.NEXT_PUBLIC_SUPABASE_URL
-  if (process.env.SUPABASE_URL) return process.env.SUPABASE_URL
-  const databaseUrl = process.env.DATABASE_URL
-  if (!databaseUrl) return null
-  const match = databaseUrl.match(/postgres\.([a-z0-9]+)\./)
-  if (!match) return null
-  return `https://${match[1]}.supabase.co`
-}
 
 type VerificationRow = {
   id: string
@@ -32,13 +22,8 @@ type VerificationRow = {
 }
 
 async function withSignedUrls(rows: VerificationRow[]): Promise<VerificationRow[]> {
-  const url = deriveSupabaseUrl()
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !serviceKey) return rows
-
-  const supabase = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
+  const supabase = getSupabaseAdmin()
+  if (!supabase) return rows
 
   const paths = new Set<string>()
   const pathKeys = ['front_path', 'back_path', 'selfie_path'] as const

@@ -116,7 +116,8 @@ export function VerificacoesList({ items }: { items: Verification[] }) {
                   </div>
                 ) : (
                   <div className="bg-amber-50 text-amber-800 text-sm rounded-lg h-64 mb-4 flex items-center justify-center border border-amber-200 p-4 text-center">
-                    Documento indisponível. Configura SUPABASE_SERVICE_ROLE_KEY para gerar URLs assinadas.
+                    Documento indisponível. Configura a chave de serviço do Supabase no servidor
+                    (SUPABASE_SERVICE_ROLE_KEY ou SUPABASE_SECRET_KEY) para gerar URLs assinadas.
                   </div>
                 )}
                 {selected.back_path && (
@@ -126,7 +127,7 @@ export function VerificacoesList({ items }: { items: Verification[] }) {
                     </div>
                   ) : (
                     <div className="bg-amber-50 text-amber-800 text-sm rounded-lg h-64 flex items-center justify-center border border-amber-200 p-4 text-center">
-                      Verso indisponível sem SUPABASE_SERVICE_ROLE_KEY.
+                      Verso indisponível. Configura a chave de serviço do Supabase no servidor.
                     </div>
                   )
                 )}
@@ -140,7 +141,8 @@ export function VerificacoesList({ items }: { items: Verification[] }) {
                   </div>
                 ) : (
                   <div className="bg-amber-50 text-amber-800 text-sm rounded-lg h-64 mb-6 flex items-center justify-center border border-amber-200 p-4 text-center">
-                    Selfie indisponível. Configura SUPABASE_SERVICE_ROLE_KEY para gerar URLs assinadas.
+                    Selfie indisponível. Configura a chave de serviço do Supabase no servidor
+                    (SUPABASE_SERVICE_ROLE_KEY ou SUPABASE_SECRET_KEY) para gerar URLs assinadas.
                   </div>
                 )}
 
