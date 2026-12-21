@@ -8,9 +8,11 @@ interface AuthState {
   session: Session | null;
   user: User | null;
   providerProfile: any | null;
+  gender: string | null;
   initialized: boolean;
   setSession: (session: Session | null) => void;
   loadProfile: () => Promise<void>;
+  setGender: (gender: string) => Promise<void>;
   initialize: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -73,6 +75,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   user: null,
   providerProfile: null,
+  gender: null,
   initialized: false,
   setSession: (session) => {
     set({ session, user: session?.user || null });
@@ -83,7 +86,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const { data: { session } } = await supabase.auth.getSession();
       const authUser = session?.user;
       if (!authUser?.id) {
-        set({ providerProfile: null });
+        set({ providerProfile: null, gender: null });
         return;
       }
       const fullName = String(
@@ -91,7 +94,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       );
       const isProvider = await ensureProvider(authUser.id, fullName);
       if (!isProvider) {
-        set({ providerProfile: null });
+        set({ providerProfile: null, gender: null });
         return;
       }
       await ensureReferral(authUser.id, authUser.user_metadata?.referral_code);
@@ -101,11 +104,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .select('*, categories:primary_category_id(id, name, slug)')
         .eq('profile_id', authUser.id)
         .maybeSingle();
-      set({ providerProfile: provider || null });
+      const { data: profRow } = await supabase
+        .from('profiles')
+        .select('gender')
+        .eq('id', authUser.id)
+        .maybeSingle();
+      set({ providerProfile: provider || null, gender: (profRow as any)?.gender || null });
     } catch (e) {
       console.warn('Erro ao carregar perfil do mestre:', e);
       set({ providerProfile: null });
     }
+  },
+  setGender: async (gender: string) => {
+    const userId = get().user?.id;
+    if (!userId) return;
+    const { error } = await supabase.from('profiles').update({ gender }).eq('id', userId);
+    if (error) throw error;
+    set({ gender });
   },
   initialize: async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -133,6 +148,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     await unregisterPushToken();
     await supabase.auth.signOut();
-    set({ session: null, user: null, providerProfile: null });
+    set({ session: null, user: null, providerProfile: null, gender: null });
   },
 }));

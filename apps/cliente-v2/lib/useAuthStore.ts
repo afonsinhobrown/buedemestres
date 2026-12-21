@@ -8,6 +8,7 @@ export interface UserProfile {
   full_name: string;
   phone?: string | null;
   avatar_url?: string | null;
+  gender?: string | null;
   role: string;
 }
 
@@ -18,6 +19,7 @@ interface AuthState {
   initialized: boolean;
   setSession: (session: Session | null) => void;
   loadProfile: () => Promise<UserProfile | null>;
+  setGender: (gender: string) => Promise<void>;
   initialize: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -85,6 +87,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           full_name: created.full_name || fullName,
           phone: created.phone || null,
           avatar_url: created.avatar_url || null,
+          gender: created.gender || null,
           role: created.role || 'client',
         };
         set({ profile: prof });
@@ -97,6 +100,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         full_name: data.full_name || 'Cliente',
         phone: data.phone || null,
         avatar_url: data.avatar_url || null,
+        gender: data.gender || null,
         role: data.role || 'client',
       };
       set({ profile: prof });
@@ -107,6 +111,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ profile: null });
       return null;
     }
+  },
+
+  setGender: async (gender: string) => {
+    const profile = get().profile;
+    if (!profile) return;
+    const { error } = await supabase.from('profiles').update({ gender }).eq('id', profile.id);
+    if (error) throw error;
+    set({ profile: { ...profile, gender } });
   },
 
   initialize: async () => {

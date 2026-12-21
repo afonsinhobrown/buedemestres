@@ -12,6 +12,7 @@ import { loadSandboxSettings } from '../lib/sandbox'
 import { loadPlatformRates, ultimoDiaGratis } from '../lib/rates'
 import { getDeviceId } from '../lib/deviceId'
 import { obterLocalizacaoPresenca } from '../lib/presenceLocation'
+import { GenderPrompt } from '../components/GenderPrompt'
 import {
   ensureRegistrationComplete,
   fetchRegistrationStatus,
@@ -78,6 +79,8 @@ export default function ProHomeScreen() {
   const [sandbox, setSandbox] = useState<{ active: boolean; min: number; max: number } | null>(null)
   const user = useAuthStore(s => s.user)
   const storeProvider = useAuthStore(s => s.providerProfile)
+  const gender = useAuthStore(s => s.gender)
+  const setGender = useAuthStore(s => s.setGender)
   const signOut = useAuthStore(s => s.signOut)
   const recusadosRef = useRef<Set<string>>(new Set())
   const deviceBlockedRef = useRef(false)
@@ -1061,6 +1064,16 @@ export default function ProHomeScreen() {
           </View>
         )}
       </ScrollView>
+      <GenderPrompt
+        visible={!!user && !!providerProfile && gender === null}
+        onSelect={async (value) => {
+          try {
+            await setGender(value)
+          } catch (e: any) {
+            Alert.alert('Erro', e?.message || 'Não foi possível guardar o género.')
+          }
+        }}
+      />
     </SafeAreaView>
   )
 }

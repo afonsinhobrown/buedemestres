@@ -139,6 +139,7 @@ export async function saveCampaignTemplate(formData: FormData) {
     const audience = String(formData.get('audience') || '').trim()
     const categoryRaw = String(formData.get('category_id') || '').trim()
     const categoryId = categoryRaw ? Number(categoryRaw) : null
+    const targetGender = String(formData.get('target_gender') || '').trim()
     const title = String(formData.get('title') || '').trim()
     const body = String(formData.get('body') || '').trim()
     const route = String(formData.get('route') || '').trim() || null
@@ -154,6 +155,9 @@ export async function saveCampaignTemplate(formData: FormData) {
     if (!CAMPAIGN_AUDIENCE_VALUES.includes(audience)) return { error: 'Público-alvo inválido.' }
     if (categoryId !== null && (!Number.isInteger(categoryId) || categoryId <= 0)) {
       return { error: 'Categoria inválida.' }
+    }
+    if (targetGender && !['masculino', 'feminino', 'outro'].includes(targetGender)) {
+      return { error: 'Género inválido.' }
     }
     if (!title || !body) return { error: 'Preenche o título e o texto da proposta.' }
     if (route && !route.startsWith('/')) return { error: 'A rota deve começar por /.' }
@@ -177,6 +181,7 @@ export async function saveCampaignTemplate(formData: FormData) {
       name,
       audience,
       categoryId,
+      targetGender || null,
       title,
       body,
       route,
@@ -192,11 +197,11 @@ export async function saveCampaignTemplate(formData: FormData) {
     if (id) {
       const res = await db.query(
         `UPDATE campaign_templates
-            SET name = $1, audience = $2, category_id = $3, title = $4, body = $5,
-                route = $6, send_dow = $7, send_hour = $8, cooldown_hours = $9,
-                max_services = $10, min_inactive_days = $11, is_active = $12,
-                updated_at = now()
-          WHERE id = $13
+            SET name = $1, audience = $2, category_id = $3, target_gender = $4,
+                title = $5, body = $6, route = $7, send_dow = $8, send_hour = $9,
+                cooldown_hours = $10, max_services = $11, min_inactive_days = $12,
+                is_active = $13, updated_at = now()
+          WHERE id = $14
           RETURNING id`,
         [...params, id]
       )
@@ -204,9 +209,10 @@ export async function saveCampaignTemplate(formData: FormData) {
     } else {
       const res = await db.query<{ id: string }>(
         `INSERT INTO campaign_templates
-           (name, audience, category_id, title, body, route, send_dow, send_hour,
-            cooldown_hours, max_services, min_inactive_days, is_active, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           (name, audience, category_id, target_gender, title, body, route,
+            send_dow, send_hour, cooldown_hours, max_services, min_inactive_days,
+            is_active, created_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          RETURNING id`,
         [...params, session.userId]
       )
@@ -216,7 +222,7 @@ export async function saveCampaignTemplate(formData: FormData) {
     await db.query(
       `INSERT INTO audit_logs(actor_id, action, entity, entity_id, meta)
        VALUES ($1, 'save_campaign_template', 'campaign_templates', $2, $3::jsonb)`,
-      [session.userId, templateId, JSON.stringify({ name, audience, category_id: categoryId, title, send_dow: sendDow, send_hour: sendHour, is_active: isActive })]
+      [session.userId, templateId, JSON.stringify({ name, audience, category_id: categoryId, target_gender: targetGender || null, title, send_dow: sendDow, send_hour: sendHour, is_active: isActive })]
     )
 
     revalidatePath('/superadmin/promocoes')

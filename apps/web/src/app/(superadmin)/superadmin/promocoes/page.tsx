@@ -17,7 +17,7 @@ export default async function PromocoesPage() {
   const [templatesRes, categoriesRes, campanhas] = await Promise.all([
     db.query<CampaignTemplateRow>(
       `SELECT t.id, t.name, t.audience, t.category_id, c.name AS category_name,
-              t.title, t.body, t.route, t.send_dow, t.send_hour, t.cooldown_hours,
+              t.target_gender, t.title, t.body, t.route, t.send_dow, t.send_hour, t.cooldown_hours,
               t.max_services, t.min_inactive_days, t.is_active,
               (SELECT COUNT(*)::int FROM public.campaign_recipients(t.id, false)) AS recipients_count,
               (SELECT COUNT(*)::int FROM public.campaign_recipients(t.id, true)) AS recipients_force_count

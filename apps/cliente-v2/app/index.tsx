@@ -7,6 +7,7 @@ import { useAuthStore } from '@/lib/useAuthStore'
 import { supabase } from '@/lib/supabase'
 import { loadSandboxSettings } from '@/lib/sandbox'
 import { Alert } from '@/lib/alertCompat'
+import { GenderPrompt } from '@/components/GenderPrompt'
 
 const { width } = Dimensions.get('window')
 
@@ -20,6 +21,7 @@ const placasPrincipais = [
 export default function HomeScreen() {
   const profile = useAuthStore(s => s.profile)
   const loadProfile = useAuthStore(s => s.loadProfile)
+  const setGender = useAuthStore(s => s.setGender)
   const signOut = useAuthStore(s => s.signOut)
 
   const handleSignOut = () => {
@@ -454,6 +456,17 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
+
+      <GenderPrompt
+        visible={!!profile && !profile.gender}
+        onSelect={async (gender) => {
+          try {
+            await setGender(gender)
+          } catch (e: any) {
+            Alert.alert('Erro', e?.message || 'Não foi possível guardar o género.')
+          }
+        }}
+      />
 
       <Modal
         visible={modalPropostaVisivel}

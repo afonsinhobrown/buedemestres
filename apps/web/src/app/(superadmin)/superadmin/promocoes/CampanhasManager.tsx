@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   CAMPAIGN_AUDIENCES,
+  GENDER_OPTIONS,
   WEEKDAY_OPTIONS,
   type CampaignCategoryOption,
   type CampaignTemplateRow,
@@ -96,7 +97,7 @@ function TemplateForm({ template, categories }: FormProps) {
         </label>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <label className="text-sm text-gray-700">
           <span className="block font-semibold mb-1">Categoria (opcional)</span>
           <select
@@ -108,6 +109,21 @@ function TemplateForm({ template, categories }: FormProps) {
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.parent_name ? `${c.parent_name} › ${c.name}` : c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="text-sm text-gray-700">
+          <span className="block font-semibold mb-1">Género (opcional)</span>
+          <select
+            name="target_gender"
+            defaultValue={template?.target_gender || ''}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2"
+          >
+            {GENDER_OPTIONS.map((g) => (
+              <option key={g.value} value={g.value}>
+                {g.label}
               </option>
             ))}
           </select>

@@ -23,12 +23,22 @@ export const WEEKDAY_OPTIONS = [
   { value: '7', label: 'Domingo' },
 ] as const;
 
+export const GENDER_OPTIONS = [
+  { value: '', label: 'Qualquer género' },
+  { value: 'feminino', label: 'Feminino' },
+  { value: 'masculino', label: 'Masculino' },
+  { value: 'outro', label: 'Outro / prefiro não dizer' },
+] as const;
+
+export type CampaignGender = 'masculino' | 'feminino' | 'outro';
+
 export type CampaignTemplateRow = {
   id: string;
   name: string;
   audience: CampaignAudience;
   category_id: number | null;
   category_name: string | null;
+  target_gender: CampaignGender | null;
   title: string;
   body: string;
   route: string | null;
