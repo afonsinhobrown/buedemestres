@@ -22,6 +22,9 @@ Apps: **Bué de Mestres** (`mz.buedemestres.cliente.v2`) e **Bué de Mestres Pro
 - **15 Dez: Cliente build 15 e Pro build 17 enviados para revisão** (teste fechado Alpha, targetSdk 36). Os builds 10/14 de 10 Dez tinham targetSdk 34 (o `.easignore` enviava as pastas `android/` antigas) e foram descartados; o rascunho do build 10 foi substituído. Plano EAS pago a 15 Dez.
   - Cliente 15: visual v2 em todos os ecrãs + pesquisa por serviços.
   - Pro 17: grátis para mestres até 28 Fev 2027; aceitar pedidos sem cadastro completo.
+- **21 Dez: Cliente build 18 e Pro build 22 enviados para revisão** (Alpha, targetSdk 36, carregados à mão; código em `2c30699`): género no perfil, deep-link das notificações, negociação e confirmação de pagamentos; na Pro também carteira «Sacar tudo», planos/boosts com validade. Antes estavam activos o Cliente 17 e a Pro 21.
+- **Testadores a 21 Dez (Painel):** Cliente 12 há 6 dias; Pro 12 há 3 dias; SOLLO 12 há 10 dias; Ki Ki 9 (faltam 3 para começar a contar).
+- **Webhook PaySuite (21 Dez):** `https://buedemestres.vercel.app/api/webhooks/paysuite` responde e rejeita chamadas sem assinatura ("invalid signature"); `PAYSUITE_WEBHOOK_SECRET` existe em produção na Vercel. Falta confirmar no painel da PaySuite que o URL configurado é este.
 - **19 Dez: Pro build 21 enviado para revisão** (Alpha, targetSdk 36, carregado à mão): notificação de novo pedido abre o pedido certo (`62b5fab`); mestre vê pedido cancelado antes de aceitar (`d17a698`, 0309). A Pro 20 já estava aprovada e activa.
 - **18 Dez: Cliente build 17 e Pro build 20 enviados para revisão** (teste fechado Alpha, targetSdk 36, carregados à mão). Cliente 17: aviso «Conta já existe» (`d04f062`). Pro 20: OCR do BI, envio de documentos corrigido, selfie mais rápida (`9e6f392`). Antes disso estavam activos o Cliente 15 e a Pro 18.
 - **Testadores a 18 Dez (Painel):** Cliente 12 há 3 dias; Pro 12 há 1 dia. Faltam os 14 dias seguidos em cada uma.
