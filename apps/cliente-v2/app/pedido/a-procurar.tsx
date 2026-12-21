@@ -82,14 +82,9 @@ export default function AProcurarMestreScreen() {
   useEffect(() => {
     async function checkOnline() {
       const catId = parseInt(params.categoriaId || '2')
-      const { data } = await supabase
-        .from('provider_presence')
-        .select('provider_id')
-        .eq('is_online', true)
-        .contains('categories', [catId])
-      
-      if (data) {
-        setOnlineCount(data.length)
+      const { data } = await supabase.rpc('available_providers_count', { p_category: catId })
+      if (typeof data === 'number') {
+        setOnlineCount(data)
       }
     }
     checkOnline()
