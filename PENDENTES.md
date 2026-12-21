@@ -5,7 +5,7 @@
 ## Actualização 21 Dez 2026 — Cliente 18 e Pro 22 em revisão na Play Store
 
 - Builds `2c30699` enviados para revisão no teste fechado (Alpha) a 21 Dez.
-- **Depois da aprovação da Google** (notificação «A atualização do app foi publicada» na Play Console, para as duas apps): em `/superadmin/promocoes`, template «Atualização da app (novo build)» → **Enviar agora**. O Afonso já autorizou o envio, mas só depois de as duas versões estarem aprovadas.
+- **Aprovados e activos a 21 Dez** (Cliente 18, Pro 22). Campanha «Atualização da app (novo build)» enviada pelo Afonso em `/superadmin/promocoes` a 21 Dez: 29 utilizadores (elegíveis passaram de 29 para 0). O «Enviar agora» pede confirmação (`confirm()`), por isso tem de ser feito num browser normal.
 - Ki Ki tem 9 testadores; faltam 3 para começar os 14 dias.
 
 ## Actualização 20 Dez 2026 — checkout PaySuite em overlay no site (apps v2)
