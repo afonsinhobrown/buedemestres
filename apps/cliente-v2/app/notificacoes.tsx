@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   SafeAreaView,
   StatusBar,
+  Linking,
 } from 'react-native'
 import { router } from 'expo-router'
 import { supabase } from '@/lib/supabase'
@@ -117,6 +118,13 @@ export default function NotificacoesScreen() {
         .from('notifications')
         .update({ read_at: new Date().toISOString() })
         .eq('id', notification.id)
+    }
+    const external = [notification.data?.url, notification.data?.route].find(
+      (value): value is string => typeof value === 'string' && /^https?:\/\//i.test(value)
+    )
+    if (external) {
+      await Linking.openURL(external)
+      return
     }
     const route = notificationRoute(notification)
     router.push(route as any)

@@ -135,8 +135,12 @@ function TemplateForm({ template, categories }: FormProps) {
             name="route"
             defaultValue={template?.route || '/'}
             className="w-full rounded-lg border border-gray-300 px-3 py-2"
-            placeholder="/planos ou /pesquisar"
+            placeholder="/planos, /pesquisar ou app_update"
           />
+          <span className="block text-[11px] text-gray-500 mt-1">
+            Usa <code>app_update</code> para avisar de um novo build (abre a Play Store certa
+            para cliente/mestre). “Enviar agora” funciona mesmo com a proposta inativa.
+          </span>
         </label>
 
         <label className="text-sm text-gray-700">

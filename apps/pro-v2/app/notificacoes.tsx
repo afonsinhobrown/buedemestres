@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Linking } from 'react-native'
 import { router } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
@@ -102,6 +102,13 @@ export default function ProNotificacoesScreen() {
   const abrir = async (notification: Notification) => {
     if (!notification.read_at) {
       await supabase.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', notification.id)
+    }
+    const external = [notification.data?.url, notification.data?.route].find(
+      (value): value is string => typeof value === 'string' && /^https?:\/\//i.test(value)
+    )
+    if (external) {
+      await Linking.openURL(external)
+      return
     }
     router.push(notificationRoute(notification) as any)
   }

@@ -1,4 +1,5 @@
 export const CAMPAIGN_AUDIENCES = [
+  { value: 'todos_utilizadores', label: 'Todos os utilizadores (clientes e mestres ativos)' },
   { value: 'clientes_inativos', label: 'Clientes inativos (sem pedidos no período)' },
   { value: 'clientes_ativos', label: 'Clientes ativos (com pedidos no período)' },
   { value: 'clientes_recorrentes', label: 'Clientes recorrentes (2+ pedidos)' },

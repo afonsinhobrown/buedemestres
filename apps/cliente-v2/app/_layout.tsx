@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Slot, router, usePathname } from 'expo-router'
 import * as Notifications from 'expo-notifications'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { View, StyleSheet, AppState, Platform } from 'react-native'
+import { View, StyleSheet, AppState, Platform, Linking } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuthStore } from '@/lib/useAuthStore'
 import { registerPushToken } from '@/lib/push'
@@ -62,6 +62,13 @@ export default function RootLayout() {
       if (lastPushRef.current === identifier) return
       lastPushRef.current = identifier
       const data = response.notification.request.content.data || {}
+      const external = [data.url, data.route].find(
+        (value: unknown): value is string => typeof value === 'string' && /^https?:\/\//i.test(value)
+      )
+      if (external) {
+        Linking.openURL(external).catch(() => {})
+        return
+      }
       const route = routeFromPush(data)
       if (route) router.push(route as any)
     }
