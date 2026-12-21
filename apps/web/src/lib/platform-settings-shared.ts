@@ -229,7 +229,7 @@ export const FIELD_BY_KEY = new Map(SETTING_FIELDS.map((f) => [f.key, f]));
 
 export const DEFAULTS: Record<string, unknown> = {
   commission_rate: 0.2,
-  trial_commission_rate: 0.1,
+  trial_commission_rate: 0.2,
   trial_days: 15,
   trial_services: 5,
   loyalty_client_threshold: 11,

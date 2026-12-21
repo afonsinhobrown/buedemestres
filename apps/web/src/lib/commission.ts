@@ -5,7 +5,7 @@
 
 export const COMMISSION_DEFAULTS = {
   normal: 0.2,
-  trial: 0.1,
+  trial: 0.2,
 } as const;
 
 export function positiveRate(value: unknown, fallback: number): number {

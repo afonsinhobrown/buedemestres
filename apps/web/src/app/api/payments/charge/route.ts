@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { resolveCommissionRate } from '@/lib/commission';
 import { db } from '@/lib/db';
 import { buildPaymentReference, createPaySuiteCharge, type PaySuiteMethod } from '@/lib/paysuite';
 import { getSandboxSettings } from '@/lib/sandbox';
@@ -100,30 +99,14 @@ export async function POST(req: Request) {
     // O valor enviado pelo cliente nunca decide o preço fora do sandbox.
     const contractAmount = sandbox.active ? 11 : quotedTotal;
 
-    const [{ rows: providerRows }, { rows: providerCompleted }, { rows: clientCompleted }] = await Promise.all([
-      db.query<{ trial_ends_at: string | null }>(
-        `select trial_ends_at from provider_profiles where profile_id = $1 limit 1`,
-        [job.provider_id]
-      ),
-      db.query<{ count: string }>(
-        `select count(*)::text as count from jobs where provider_id = $1 and status = 'completed'`,
-        [job.provider_id]
-      ),
-      db.query<{ count: string }>(
-        `select count(*)::text as count from jobs where client_id = $1 and status = 'completed'`,
-        [job.client_id]
-      ),
-    ]);
-
-    const trialActive = Boolean(
-      providerRows[0]?.trial_ends_at && new Date(providerRows[0].trial_ends_at).getTime() > Date.now()
+    const { rows: clientCompleted } = await db.query<{ count: string }>(
+      `select count(*)::text as count from jobs where client_id = $1 and status = 'completed'`,
+      [job.client_id]
     );
-    const providerCount = Number(providerCompleted[0]?.count || 0);
     const clientCount = Number(clientCompleted[0]?.count || 0);
 
-    const trialEligible = trialActive && providerCount < rates.trialServices;
-    // Período grátis (até 28 Fev 2027): sem comissão para o mestre.
-    const commissionRate = rates.masterFeesWaived ? 0 : resolveCommissionRate(rates, trialEligible);
+    // Comissão de 20% em todos os pagamentos (sem trial nem período grátis).
+    const commissionRate = rates.commissionRate;
 
     const nextClientService = clientCount + 1;
     const clientDiscount =
@@ -227,7 +210,7 @@ export async function POST(req: Request) {
       discount,
       breakdown: pricingSnapshot,
       commissionRate,
-      trial: trialEligible,
+      trial: false,
       sandbox: sandbox.active,
     });
   } catch (error) {
