@@ -8,6 +8,7 @@ import { redirect } from 'next/navigation'
 
 type VerificationRow = {
   id: string
+  provider_id: string
   doc_type: string
   doc_number: string | null
   front_path: string
@@ -89,7 +90,7 @@ export default async function VerificacoesAdminPage() {
 
   const res = await db.query(`
     SELECT 
-      v.id, v.doc_type, v.doc_number, v.front_path, v.back_path, v.selfie_path, v.status, v.created_at,
+      v.id, v.provider_id, v.doc_type, v.doc_number, v.front_path, v.back_path, v.selfie_path, v.status, v.created_at,
       p.full_name as provider_name
     FROM verification_documents v
     JOIN profiles p ON p.id = v.provider_id

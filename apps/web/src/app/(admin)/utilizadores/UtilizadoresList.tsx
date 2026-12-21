@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { setUtilizadorAtivo } from './actions'
@@ -71,7 +72,9 @@ export function UtilizadoresList({ items }: { items: UtilizadorItem[] }) {
             return (
               <tr key={item.id} className="hover:bg-gray-50">
                 <td className="p-3">
-                  <p className="font-bold text-gray-900">{item.full_name}</p>
+                  <Link href={`/utilizadores/${item.id}`} className="font-bold text-gray-900 hover:underline">
+                    {item.full_name}
+                  </Link>
                   {item.role === 'provider' && item.business_name ? (
                     <p className="text-xs text-gray-500">{item.business_name}</p>
                   ) : null}

@@ -1,11 +1,13 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { reviewVerification } from './actions'
 import { toast } from 'sonner'
 
 type Verification = {
   id: string
+  provider_id: string
   provider_name: string
   doc_type: string
   doc_number: string | null
@@ -73,7 +75,11 @@ export function VerificacoesList({ items }: { items: Verification[] }) {
             <tbody className="divide-y divide-gray-100">
               {items.map(item => (
                 <tr key={item.id} className="hover:bg-gray-50 transition">
-                  <td className="p-4 font-semibold text-gray-900">{item.provider_name}</td>
+                  <td className="p-4 font-semibold text-gray-900">
+                    <Link href={`/utilizadores/${item.provider_id}`} className="hover:underline">
+                      {item.provider_name}
+                    </Link>
+                  </td>
                   <td className="p-4 text-gray-700">
                     <span className="uppercase bg-gray-200 px-2 py-1 rounded text-xs font-bold">{item.doc_type}</span>
                     <div className="text-xs text-gray-500 mt-1">{item.doc_number || 'Sem N.º'}</div>
