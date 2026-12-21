@@ -42,7 +42,7 @@ export default function AguardarPagamentoScreen() {
         // 1. Obter job mapeando ambos os IDs (job.id e job.request_id)
         const { data: job } = await supabase
           .from('jobs')
-          .select('id, request_id, status, price_proposed, price_estimate_min, agreed_amount, cancel_reason, turn_expires_at, turn_owner, negotiation_rounds')
+          .select('id, request_id, status, price_proposed, price_estimate_min, agreed_amount, cancel_reason, turn_expires_at, turn_owner, negotiation_rounds, client_id')
           .or(`id.eq.${jobId},request_id.eq.${jobId}`)
           .maybeSingle();
 
@@ -58,6 +58,13 @@ export default function AguardarPagamentoScreen() {
 
         // Relógio do turno actual
         setTurnoExpiraEm(job?.turn_expires_at ? new Date(job.turn_expires_at).getTime() : null);
+
+        // Pagamento retido => acordo fechado (fonte de verdade é o job pago)
+        if (job?.status === 'price_agreed' || job?.status === 'in_service' || job?.status === 'en_route') {
+          setStatus('held');
+          if (job.agreed_amount) setPropostaValor(Number(job.agreed_amount));
+          return;
+        }
 
         // 2. Verificar estado no service_request
         const { data: req } = await supabase
@@ -83,19 +90,22 @@ export default function AguardarPagamentoScreen() {
           .maybeSingle();
 
         if (prop) {
-          if (prop.amount && status !== 'puxado' && !job?.price_estimate_min) {
-            setPropostaValor(prop.amount);
-          }
           if (prop.status === 'accepted') {
             setStatus('held');
+            if (prop.amount) setPropostaValor(Number(prop.amount));
             return;
           } else if (prop.status === 'rejected') {
             setStatus('rejected');
             return;
-          } else if (prop.description && prop.description.includes('[ESTÁ PUXADO')) {
+          } else if (job?.client_id && prop.proposed_by === job.client_id) {
             setStatus('puxado');
             setFeedback(prop.description);
-            if (prop.amount) setContraPropostaValor(prop.amount);
+            if (prop.amount) setContraPropostaValor(Number(prop.amount));
+            return;
+          } else {
+            setStatus('pending');
+            setContraPropostaValor(0);
+            if (prop.amount) setPropostaValor(Number(prop.amount));
             return;
           }
         }
@@ -165,8 +175,6 @@ export default function AguardarPagamentoScreen() {
 
   const handleAceitarContraProposta = async () => {
     try {
-      const valorFinal = contraPropostaValor || propostaValor;
-
       const { data: job } = await supabase
         .from('jobs')
         .select('id, request_id, provider_id, client_id')
@@ -175,45 +183,57 @@ export default function AguardarPagamentoScreen() {
 
       const jId = job?.id || jobId;
       const rId = job?.request_id || jobId;
+      if (!job?.provider_id || !job?.client_id) {
+        throw new Error('Trabalho não encontrado.');
+      }
 
-      await supabase
+      // Usar sempre a contra-proposta mais recente do cliente (fonte de verdade).
+      const { data: latest } = await supabase
         .from('job_price_proposals')
-        .insert({
-          job_id: jId,
-          proposed_by: job?.provider_id,
-          amount: valorFinal,
-          description: `Acordo fechado: Mestre aceitou a contra-proposta de MT ${valorFinal}`,
-          status: 'pending'
-        });
+        .select('id, proposed_by, amount')
+        .or(`job_id.eq.${jId},job_id.eq.${rId}`)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
-      await supabase
-        .from('jobs')
-        .update({
-          status: 'price_proposed',
-          price_proposed: valorFinal,
-          price_estimate_min: null,
-          updated_at: new Date().toISOString()
-        })
-        .or(`id.eq.${jId},request_id.eq.${rId}`);
+      if (!latest || latest.proposed_by !== job.client_id) {
+        Alert.alert('Sem contra-proposta', 'O cliente não tem nenhuma contra-proposta pendente.');
+        return;
+      }
 
-      // O prestador só pode mudar o status: budget_max é do pedido do cliente
-      // (guard_service_requests_update bloqueia a escrita por prestadores).
-      await supabase
-        .from('service_requests')
-        .update({
-          status: 'price_proposed',
-          updated_at: new Date().toISOString()
-        })
-        .or(`id.eq.${rId},id.eq.${jId}`);
+      const valorFinal = Number(latest.amount);
+      if (!(valorFinal > 0)) {
+        Alert.alert('Valor inválido', 'A contra-proposta do cliente não tem valor válido.');
+        return;
+      }
 
-      // Passa o turno ao cliente (o cliente confirma e paga) com prazo
-      await supabase.rpc('set_negotiation_turn', {
-        p_job: jId,
-        p_owner: 'client',
-        p_is_counter: false
+      const { error: insertError } = await supabase.from('job_price_proposals').insert({
+        job_id: jId,
+        proposed_by: job.provider_id,
+        amount: valorFinal,
+        description: `Acordo fechado: Mestre aceitou a contra-proposta de MT ${valorFinal}`,
+        status: 'pending'
       });
 
+      if (insertError) {
+        const msg = String(insertError.message || '');
+        if (msg.includes('max_rounds_reached')) {
+          Alert.alert(
+            'Limite de negociação',
+            'Atingiu o número máximo de contra-propostas. Envia uma nova proposta final ou aguarda.'
+          );
+          return;
+        }
+        if (msg.includes('not_your_turn')) {
+          Alert.alert('Aguarda', 'Não é a tua vez de responder a esta negociação.');
+          return;
+        }
+        throw new Error(insertError.message || 'Não foi possível aceitar a contra-proposta.');
+      }
+
+      // O trigger da BD já actualizou o job, o pedido e o turno (cliente).
       setPropostaValor(valorFinal);
+      setContraPropostaValor(0);
       setStatus('pending');
       Alert.alert('Contra-proposta Aceite!', `Aceitaste o valor de MT ${valorFinal}. O cliente já pode efectuar o pagamento retido em segurança.`);
     } catch (e: any) {

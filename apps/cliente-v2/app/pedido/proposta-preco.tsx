@@ -199,11 +199,13 @@ export default function PropostaPrecoScreen() {
         // usada como cliente e mestre (testes), a proposta do mestre seria
         // confundida com uma contra-proposta do cliente.
         const turnOwner = jobMap?.turn_owner
-        const aguardar = turnOwner
-          ? turnOwner === 'provider'
-          : ultimaEhDoCliente && ultima?.status !== 'accepted'
+        const temAlgumaProposta = lista.length > 0
+        const aguardar = temAlgumaProposta && (
+          turnOwner ? turnOwner === 'provider' : ultimaEhDoCliente && ultima?.status !== 'accepted'
+        )
+        const ultimaDoCliente = lista.find((p) => p.proposed_by === clientId)
         setAguardandoMestre(aguardar)
-        setContraDeCliente(aguardar ? Number(ultima?.amount || 0) : 0)
+        setContraDeCliente(aguardar ? Number(ultimaDoCliente?.amount || ultima?.amount || 0) : 0)
         setSemOrcamentoMestre(!propostaMaster && !aguardar)
 
         // Relógio do turno actual e deteção de expiração
@@ -268,7 +270,10 @@ export default function PropostaPrecoScreen() {
           setVerificandoPagamento(false)
           setPaySuiteModalVisivel(false)
           if (proposalData?.id) {
-            await supabase.from('job_price_proposals').update({ status: 'accepted' }).eq('id', proposalData.id)
+            await supabase
+              .from('job_price_proposals')
+              .update({ status: pagarDiagnostico ? 'rejected' : 'accepted' })
+              .eq('id', proposalData.id)
           }
           setMensagemSucesso('Pagamento Confirmado e Retido!')
           setSubSucesso(`MT ${total.toLocaleString('pt-MZ')} retido em segurança (Escrow). O mestre já foi notificado e pode iniciar o trabalho.`)
@@ -521,7 +526,13 @@ export default function PropostaPrecoScreen() {
 
   const handleCancelarSemCustos = async () => {
     const target = actualJobId || params.jobId
-    if (proposalData?.id) {
+    if (actualJobId) {
+      await supabase
+        .from('job_price_proposals')
+        .update({ status: 'rejected' })
+        .eq('job_id', actualJobId)
+        .eq('status', 'pending')
+    } else if (proposalData?.id) {
       await supabase
         .from('job_price_proposals')
         .update({ status: 'rejected' })

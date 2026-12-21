@@ -47,6 +47,22 @@ export async function POST(req: Request) {
       );
     }
 
+    // Última proposta tem de ser do mestre: um contra-proposta do cliente
+    // ainda sem resposta não pode ser cobrada como se tivesse sido aceite.
+    const { rows: latestProposalRows } = await db.query<{ proposed_by: string }>(
+      `select proposed_by from job_price_proposals
+        where job_id = $1 or job_id = $2
+        order by created_at desc
+        limit 1`,
+      [job.id, job.request_id || job.id]
+    );
+    if (latestProposalRows[0]?.proposed_by === job.client_id) {
+      return NextResponse.json(
+        { ok: false, error: 'Aguarda a resposta do mestre à tua contra-proposta.' },
+        { status: 409 }
+      );
+    }
+
     const sandbox = await getSandboxSettings();
     const rates = await getPlatformRates();
 
