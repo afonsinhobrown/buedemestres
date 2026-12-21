@@ -25,14 +25,14 @@ test('a corrida confirmação/falha nunca desfaz um pagamento retido', () => {
   assert.equal(canConfirmPayment('held'), false)
 })
 
-test('um pagamento em processamento só falha após 2 minutos', () => {
+test('um pagamento em processamento só falha após 10 minutos', () => {
   const now = new Date('2026-11-29T12:00:00.000Z').getTime()
-  const created = new Date(now - 90_000).toISOString()
+  const created = new Date(now - 9 * 60_000).toISOString()
 
   assert.equal(canFailPaymentAfterGrace('pending_payment', created, now), false)
   assert.equal(
-    canFailPaymentAfterGrace('pending_payment', created, now + 31_000),
+    canFailPaymentAfterGrace('pending_payment', created, now + 60_000),
     true
   )
-  assert.equal(canFailPaymentAfterGrace('held', created, now + 120_000), false)
+  assert.equal(canFailPaymentAfterGrace('held', created, now + 600_000), false)
 })

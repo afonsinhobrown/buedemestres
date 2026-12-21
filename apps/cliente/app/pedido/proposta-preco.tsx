@@ -242,7 +242,7 @@ export default function PropostaPrecoScreen() {
       } catch {
         // rede instável — continua a tentar
       }
-      if (tries > 120) {
+      if (tries > 240) {
         clearInterval(timer)
         checkTimerRef.current = null
         setVerificandoPagamento(false)

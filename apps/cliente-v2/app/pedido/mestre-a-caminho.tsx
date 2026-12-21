@@ -231,7 +231,7 @@ export default function MestreACaminhoScreen() {
         } catch {
           // continua a tentar
         }
-        if (tries > 120) clearInterval(timer)
+        if (tries > 240) clearInterval(timer)
       }, 3000)
     } catch (err: any) {
       Alert.alert('Erro', err.message || 'Falha ao pagar o aditamento.')

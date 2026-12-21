@@ -97,7 +97,7 @@ export default function CarregarScreen() {
         } catch {
           // continua
         }
-        if (tries > 120) clearInterval(timer)
+        if (tries > 240) clearInterval(timer)
       }, 3000)
     } catch (err: any) {
       Alert.alert('Erro', err.message || 'Falha no carregamento.')

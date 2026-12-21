@@ -14,7 +14,7 @@ type PaymentRow = {
 /**
  * Marca um pagamento como falhado/cancelado. Só desce de 'pending_payment'
  * para 'failed' — nunca toca num pagamento já retido ou libertado.
- * Enquanto o pagamento está dentro da tolerância de 2 minutos, devolve
+ * Enquanto o pagamento está dentro da tolerância de 10 minutos, devolve
  * 'processing' e não altera o estado: PaySuite pode ainda confirmar.
  * Idempotente: pode ser chamado pelo polling, pelo webhook e pelo cliente.
  */

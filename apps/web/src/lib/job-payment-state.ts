@@ -23,8 +23,8 @@ export function canConfirmPayment(status: string): boolean {
   return status === 'pending_payment' || status === 'failed'
 }
 
-/** Um pagamento em processamento só pode falhar depois de 2 minutos. */
-export const PAYMENT_PROCESSING_GRACE_MINUTES = 2
+/** Um pagamento em processamento só pode falhar depois de 10 minutos. */
+export const PAYMENT_PROCESSING_GRACE_MINUTES = 10
 
 export function canFailPaymentAfterGrace(
   status: string,
