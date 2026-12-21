@@ -8,6 +8,7 @@ const NAV = [
   { href: '/superadmin/pagamentos-aprovacao', label: 'Pagamentos por Aprovação' },
   { href: '/superadmin/socios', label: 'Sócios' },
   { href: '/superadmin/promocoes', label: 'Promoções' },
+  { href: '/notificacoes-enviadas', label: 'Notificações enviadas' },
   { href: '/superadmin/equipa', label: 'Equipa' },
   { href: '/superadmin/aprovacoes', label: 'Aprovações' },
   { href: '/verificacoes', label: 'Verificações KYC' },

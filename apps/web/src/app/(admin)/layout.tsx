@@ -13,6 +13,7 @@ const ADMIN_NAV = [
   { href: '/relatorios', label: 'Relatórios' },
   { href: '/tickets', label: 'Tickets' },
   { href: '/ocorrencias', label: 'Ocorrências' },
+  { href: '/notificacoes-enviadas', label: 'Notificações enviadas' },
 ]
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
