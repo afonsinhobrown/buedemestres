@@ -33,10 +33,6 @@ body:has(.dx-page) .bdm-push {
   text-decoration: none;
 }
 
-.dx-iphone-bar:hover {
-  text-decoration: underline;
-}
-
 .dx-page.is-home .dx-app {
   flex: none;
   height: calc(100dvh - 72px);
@@ -109,7 +105,8 @@ body:has(.dx-page) .bdm-push {
   background: var(--surface);
 }
 
-.dx-app-card h3 {
+.dx-app-card h3,
+.dx-app-title {
   font: 800 20px/1.15 var(--display);
   font-stretch: 108%;
 }
@@ -167,6 +164,11 @@ body:has(.dx-page) .bdm-push {
 .dx-page a {
   color: inherit;
   text-decoration: none;
+}
+
+/* A regra acima ganhava à cor dos botões azuis. */
+.dx-page a.b1 {
+  color: var(--on-brand);
 }
 
 .dx-page button,

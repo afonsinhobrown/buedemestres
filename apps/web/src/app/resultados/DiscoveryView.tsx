@@ -276,7 +276,6 @@ export default function DiscoveryView({
         <Link href="/iphone" className="dx-iphone-bar">
           <DeviceMobile size={24} weight="fill" aria-hidden="true" />
           Tens iPhone? Instala a app aqui
-          <ArrowRight size={18} weight="bold" aria-hidden="true" />
         </Link>
       )}
       <header className="dx-topbar">
