@@ -35,8 +35,8 @@ export async function POST(request: Request) {
   await db.query(
     `insert into push_subscriptions(profile_id, platform, endpoint, p256dh, auth, user_agent)
      values ($1, 'web', $2, $3, $4, $5)
-     on conflict (profile_id, endpoint)
-     do update set p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, updated_at = now()`,
+     on conflict (profile_id, platform)
+     do update set endpoint = excluded.endpoint, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, updated_at = now()`,
     [session.userId, endpoint, p256dh, auth, request.headers.get('user-agent') || null]
   )
 

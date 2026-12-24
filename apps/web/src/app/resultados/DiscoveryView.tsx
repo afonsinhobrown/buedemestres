@@ -7,6 +7,7 @@ import {
   CaretLeft,
   CaretRight,
   Crosshair,
+  DeviceMobile,
   List,
   MagnifyingGlass,
   MapPin,
@@ -271,6 +272,13 @@ export default function DiscoveryView({
 
   return (
     <div className={`dx-page${home ? ' is-home' : ''}`}>
+      {home && (
+        <Link href="/iphone" className="dx-iphone-bar">
+          <DeviceMobile size={24} weight="fill" aria-hidden="true" />
+          Tens iPhone? Instala a app aqui
+          <ArrowRight size={18} weight="bold" aria-hidden="true" />
+        </Link>
+      )}
       <header className="dx-topbar">
         <Link href="/" className="dx-brand" aria-label="Bué de Mestres — início">
           <span className="dx-brand-mark" aria-hidden="true">

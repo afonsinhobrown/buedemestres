@@ -1,0 +1,27 @@
+{
+  "id": "/apps/cliente-v2",
+  "name": "Bué de Mestres",
+  "short_name": "Bué Mestres",
+  "description": "Encontra um mestre perto de ti.",
+  "lang": "pt",
+  "start_url": "/apps/cliente-v2",
+  "scope": "/apps/cliente-v2",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#12163A",
+  "icons": [
+    {
+      "src": "/apps/cliente-v2/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/apps/cliente-v2/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

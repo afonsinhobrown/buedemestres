@@ -2,6 +2,13 @@
 
 **Actualizado:** 21 Dez 2026
 
+## Actualização 24 Dez 2026 — iPhone sem App Store (PWA)
+
+- **Cliente v2 e Pro v2** instalam-se pelo Safari («Adicionar ao ecrã principal»), com ícone, ecrã inteiro e Web Push. Fontes em `apps/*-v2/public`, `lib/push.web.ts` e `components/PwaBanner.web.tsx`.
+- **Site:** botão «Tens iPhone? Instala a app aqui» no topo da página inicial e página `/iphone` para partilhar.
+- **Limites:** push só com iOS 16.4+ e app instalada; a base guarda uma subscrição web por perfil, por isso só o último aparelho/app web usado recebe os avisos.
+- **Testado:** build, typecheck e Chromium em modo iPhone (guia, service worker, abertura do ecrã certo). **Não testado:** iPhone real e entrega real de push.
+
 ## Actualização 21 Dez 2026 — Cliente 18 e Pro 22 em revisão na Play Store
 
 - Builds `2c30699` enviados para revisão no teste fechado (Alpha) a 21 Dez.

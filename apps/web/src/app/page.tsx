@@ -14,6 +14,8 @@ const ANDROID_PRO =
   'https://github.com/afonsinhobrown/buedemestres/releases/download/apps-latest/bue-de-mestres-pro.apk'
 
 export const metadata: Metadata = {
+  // O manifest global é o do painel de gestão; aqui instalaria o ícone errado.
+  manifest: null,
   title: 'Bué de Mestres — Encontrar mestres perto de ti',
   description:
     'Precisas de um mestre? Encontra mecânicos, electricistas, canalizadores, explicadores e outros profissionais verificados perto de ti, em Moçambique.',
@@ -49,8 +51,8 @@ export default async function HomePage() {
               Leva o Bué de Mestres contigo
             </h2>
             <p className="mut">
-              No Android instala o APK. No iPhone ou no computador usa a versão web —
-              não precisas de instalar nada.
+              No Android instala o APK. No iPhone instala pelo Safari, sem App Store.
+              No computador usa a versão web.
             </p>
           </div>
 
@@ -65,6 +67,9 @@ export default async function HomePage() {
                 <a className="btn b1" href={ANDROID_CLIENTE} download>
                   Baixar APK (Android)
                 </a>
+                <Link className="btn b1" href="/iphone">
+                  Instalar no iPhone
+                </Link>
                 <Link className="btn b2" href="/apps/cliente-v2">
                   Abrir no navegador
                 </Link>
@@ -81,6 +86,9 @@ export default async function HomePage() {
                 <a className="btn b1" href={ANDROID_PRO} download>
                   Baixar APK (Android)
                 </a>
+                <Link className="btn b1" href="/iphone">
+                  Instalar no iPhone
+                </Link>
                 <Link className="btn b2" href="/apps/pro-v2">
                   Abrir no navegador
                 </Link>

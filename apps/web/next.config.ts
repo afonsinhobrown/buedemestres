@@ -39,6 +39,17 @@ const nextConfig: NextConfig = {
       { source: '/apps/pro/:path*', destination: '/apps/pro-v2/:path*', permanent: false },
     ];
   },
+  // O âmbito das apps não termina em "/" (o Next remove a barra), por isso o
+  // service worker precisa de autorização explícita para o cobrir.
+  async headers() {
+    return ['cliente-v2', 'pro-v2'].map((app) => ({
+      source: `/apps/${app}/sw.js`,
+      headers: [
+        { key: 'Service-Worker-Allowed', value: `/apps/${app}` },
+        { key: 'Cache-Control', value: 'no-cache' },
+      ],
+    }));
+  },
   async rewrites() {
     return [
       {

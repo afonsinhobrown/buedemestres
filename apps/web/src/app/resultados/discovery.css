@@ -20,6 +20,23 @@ body:has(.dx-page) .bdm-push {
   top: 0;
 }
 
+.dx-iphone-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--amarelo);
+  color: var(--tinta);
+  font: 800 18px/1.2 var(--display);
+  text-decoration: none;
+}
+
+.dx-iphone-bar:hover {
+  text-decoration: underline;
+}
+
 .dx-page.is-home .dx-app {
   flex: none;
   height: calc(100dvh - 72px);
