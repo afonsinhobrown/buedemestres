@@ -16,11 +16,11 @@ begin
   )
   values
     (v_instance, v_cliente, 'authenticated', 'authenticated', 'cliente@teste.com',
-     crypt('password123', gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
+     crypt(gen_random_uuid()::text, gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
      now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
      jsonb_build_object('sub', v_cliente::text, 'email', 'cliente@teste.com', 'email_verified', true, 'phone_verified', false, 'full_name', 'Cliente Teste')),
     (v_instance, v_mestre, 'authenticated', 'authenticated', 'mestre@teste.com',
-     crypt('password123', gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
+     crypt(gen_random_uuid()::text, gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
      now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
      jsonb_build_object('sub', v_mestre::text, 'email', 'mestre@teste.com', 'email_verified', true, 'phone_verified', false, 'full_name', 'Mestre Teste'))
   on conflict (id) do nothing;

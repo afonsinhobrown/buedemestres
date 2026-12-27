@@ -51,7 +51,7 @@ begin
     )
     values (
       v_instance, v_id, 'authenticated', 'authenticated', v_row.email,
-      crypt('password123', gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
+      crypt(gen_random_uuid()::text, gen_salt('bf', 10)), now(), '', '', '', '', '', '', '', '', 0,
       now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
       jsonb_build_object(
         'sub', v_id::text,
