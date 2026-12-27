@@ -53,7 +53,10 @@ export async function GET(req: Request) {
 
     const charge = await getPaySuiteChargeByReference(addendum.provider_ref);
     if (charge.paid) {
-      await confirmAddendumByReference(addendum.provider_ref);
+      const result = await confirmAddendumByReference(addendum.provider_ref);
+      if (result === 'credited') {
+        return NextResponse.json({ ok: true, status: 'refunded', paid: false, failed: true, addendum });
+      }
       return NextResponse.json({ ok: true, status: 'held', paid: true, failed: false, addendum });
     }
     if (charge.failed) {

@@ -25,6 +25,14 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // Sessão recusada pela base de dados (conta suspensa ou palavra-passe
+  // mudada): apagar a cookie e deixar ver a página de entrada.
+  if (pathname === '/entrar' && req.nextUrl.searchParams.get('sessao') === 'terminada') {
+    const response = NextResponse.next()
+    response.cookies.delete('bdm_session')
+    return response
+  }
+
   // Redirecionar para /painel se já autenticado e tenta aceder a página de auth
   if (isAuthRoute && isAuthenticated) {
     return NextResponse.redirect(new URL('/painel', req.nextUrl))

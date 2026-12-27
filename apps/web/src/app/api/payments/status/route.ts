@@ -46,7 +46,10 @@ export async function GET(req: Request) {
 
     const charge = await getPaySuiteChargeByReference(pay.provider_ref);
     if (charge.paid) {
-      await confirmJobPaymentByReference(pay.provider_ref);
+      const result = await confirmJobPaymentByReference(pay.provider_ref);
+      if (result === 'credited') {
+        return NextResponse.json({ ok: true, status: 'refunded', paid: false, failed: true });
+      }
       return NextResponse.json({ ok: true, status: 'held', paid: true, failed: false });
     }
     if (charge.failed) {

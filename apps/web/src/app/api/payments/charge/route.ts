@@ -1,11 +1,19 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { buildPaymentReference, createPaySuiteCharge, type PaySuiteMethod } from '@/lib/paysuite';
+import {
+  buildPaymentReference,
+  createPaySuiteCharge,
+  getPaySuiteChargeByReference,
+  type PaySuiteMethod,
+} from '@/lib/paysuite';
+import { confirmJobPaymentByReference } from '@/lib/job-payment';
 import { getSandboxSettings } from '@/lib/sandbox';
 import { getPlatformRates } from '@/lib/rates';
 import { requireJobAccess } from '@/lib/api-auth';
 
 export const dynamic = 'force-dynamic';
+
+const ALREADY_PAID = 'O teu pagamento já foi recebido. Actualiza o pedido.';
 
 function mapMethod(method?: string): PaySuiteMethod | undefined {
   if (method === 'mpesa') return 'mpesa';
@@ -45,6 +53,25 @@ export async function POST(req: Request) {
         { ok: false, error: 'Agora não é a tua vez de pagar. Aguarda a resposta do mestre.' },
         { status: 409 }
       );
+    }
+
+    // Nunca abrir outra cobrança por cima de um pagamento já feito.
+    const { rows: currentRows } = await db.query<{ status: string; provider_ref: string | null }>(
+      `select status::text as status, provider_ref from job_payments where job_id = $1 limit 1`,
+      [job.id]
+    );
+    const current = currentRows[0];
+    if (current && ['held', 'released', 'disputed'].includes(current.status)) {
+      return NextResponse.json({ ok: false, error: ALREADY_PAID }, { status: 409 });
+    }
+    if (current?.provider_ref && ['pending_payment', 'failed'].includes(current.status)) {
+      const previous = await getPaySuiteChargeByReference(current.provider_ref);
+      if (previous.paid) {
+        const result = await confirmJobPaymentByReference(current.provider_ref);
+        if (result !== 'credited') {
+          return NextResponse.json({ ok: false, error: ALREADY_PAID }, { status: 409 });
+        }
+      }
     }
 
     // Última proposta tem de ser do mestre: um contra-proposta do cliente
@@ -174,45 +201,66 @@ export async function POST(req: Request) {
       returnUrl,
     });
 
-    await db.query(
-      `update jobs
-          set agreed_amount = $2,
-              price_proposed = $2,
-              status = case when status = 'cancelled' then 'price_proposed' else status end,
-              cancel_reason = null,
-              turn_owner = 'client',
-              turn_expires_at = now() + interval '15 minutes',
-              negotiation_state = 'pagamento_em_curso',
-              last_activity_at = now(),
-              travel_fee = $3,
-              pricing_snapshot = coalesce(pricing_snapshot, '{}'::jsonb) || $4::jsonb,
-              updated_at = now()
-        where id = $1`,
-      [job.id, contractAmount, travelAmount, JSON.stringify(pricingSnapshot)]
-    );
+    const stored = await db.transaction(async (client) => {
+      const saved = await client.query(
+        `insert into job_payments
+           (job_id, client_id, provider_id, amount, commission_rate, commission_amount,
+            provider_payout, method, status, provider_ref,
+            labor_amount, parts_amount, travel_credit, pricing_snapshot)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,'pending_payment',$9,$10,0,$11,$12)
+         on conflict (job_id) do update set
+           amount = excluded.amount,
+           commission_rate = excluded.commission_rate,
+           commission_amount = excluded.commission_amount,
+           provider_payout = excluded.provider_payout,
+           method = excluded.method,
+           status = 'pending_payment',
+           provider_ref = excluded.provider_ref,
+           labor_amount = excluded.labor_amount,
+           parts_amount = excluded.parts_amount,
+           travel_credit = excluded.travel_credit,
+           provider_payment_id = null,
+           held_at = null,
+           refunded_at = null,
+           created_at = now(),
+           -- O checkout anterior continua pagável: guardar a referência para
+           -- reconhecer o dinheiro se o cliente pagar esse.
+           pricing_snapshot = excluded.pricing_snapshot || jsonb_build_object(
+             'previous_refs',
+             coalesce(job_payments.pricing_snapshot->'previous_refs', '{}'::jsonb)
+               || case when job_payments.status in ('pending_payment', 'failed')
+                            and job_payments.provider_ref is not null
+                       then jsonb_build_object(job_payments.provider_ref, job_payments.amount)
+                       else '{}'::jsonb end
+           )
+         where job_payments.status not in ('held', 'released', 'disputed')`,
+        [job.id, job.client_id, job.provider_id, chargedAmount, storedCommissionRate, commission, payout,
+         paymentMethodColumn(method), charge.reference, serviceAmount, travelAmount,
+         JSON.stringify(pricingSnapshot)]
+      );
+      if (saved.rowCount === 0) return false;
 
-    await db.query(
-      `insert into job_payments
-         (job_id, client_id, provider_id, amount, commission_rate, commission_amount,
-          provider_payout, method, status, provider_ref,
-          labor_amount, parts_amount, travel_credit, pricing_snapshot)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,'pending_payment',$9,$10,0,$11,$12)
-       on conflict (job_id) do update set
-         amount = excluded.amount,
-         commission_rate = excluded.commission_rate,
-         commission_amount = excluded.commission_amount,
-         provider_payout = excluded.provider_payout,
-         method = excluded.method,
-         status = 'pending_payment',
-         provider_ref = excluded.provider_ref,
-         labor_amount = excluded.labor_amount,
-         parts_amount = excluded.parts_amount,
-         travel_credit = excluded.travel_credit,
-         pricing_snapshot = excluded.pricing_snapshot`,
-      [job.id, job.client_id, job.provider_id, chargedAmount, storedCommissionRate, commission, payout,
-       paymentMethodColumn(method), charge.reference, serviceAmount, travelAmount,
-       JSON.stringify(pricingSnapshot)]
-    );
+      await client.query(
+        `update jobs
+            set agreed_amount = $2,
+                price_proposed = $2,
+                status = case when status = 'cancelled' then 'price_proposed' else status end,
+                cancel_reason = null,
+                turn_owner = 'client',
+                turn_expires_at = now() + interval '15 minutes',
+                negotiation_state = 'pagamento_em_curso',
+                last_activity_at = now(),
+                travel_fee = $3,
+                pricing_snapshot = coalesce(pricing_snapshot, '{}'::jsonb) || $4::jsonb,
+                updated_at = now()
+          where id = $1`,
+        [job.id, contractAmount, travelAmount, JSON.stringify(pricingSnapshot)]
+      );
+      return true;
+    });
+    if (!stored) {
+      return NextResponse.json({ ok: false, error: ALREADY_PAID }, { status: 409 });
+    }
 
     return NextResponse.json({
       ok: true,

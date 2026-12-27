@@ -4,7 +4,7 @@ import {
   createPaySuiteRefund,
   getPaySuitePaymentIdByReference,
   getPaySuiteRefundByPaymentId,
-  PaySuiteApiError,
+  isDefinitiveRejection,
 } from '@/lib/paysuite';
 
 export const dynamic = 'force-dynamic';
@@ -62,6 +62,10 @@ export async function POST(req: Request) {
 }
 
 async function dispatchRefund(refund: RefundRow, origin: string): Promise<'sent' | 'skipped' | 'failed'> {
+  // Um estorno em processamento já foi enviado: reenviá-lo pagava a dobrar.
+  // Só a reconciliação, o webhook ou a equipa o podem fechar.
+  if (refund.status !== 'pending') return 'skipped';
+
   let paymentId = refund.payment_id;
 
   if (!paymentId) {
@@ -81,11 +85,14 @@ async function dispatchRefund(refund: RefundRow, origin: string): Promise<'sent'
     return 'failed';
   }
 
-  const claimed = await db.query<{ claim_job_refund: string }>(
-    `select claim_job_refund($1, $2)`,
+  // claim_job_refund() devolve 'processing' também a quem chega em segundo;
+  // só quem muda a linha de 'pending' é que pode enviar.
+  const claimed = await db.query(
+    `update job_refunds set status = 'processing', payment_id = $2, failure_reason = null
+      where id = $1 and status = 'pending' returning id`,
     [refund.id, paymentId]
   );
-  if (claimed.rows[0]?.claim_job_refund !== 'processing') return 'skipped';
+  if (claimed.rowCount === 0) return 'skipped';
 
   try {
     await createPaySuiteRefund({
@@ -96,10 +103,9 @@ async function dispatchRefund(refund: RefundRow, origin: string): Promise<'sent'
     });
     return 'sent';
   } catch (error) {
-    const retriable = error instanceof PaySuiteApiError && error.status >= 500;
-    if (retriable) return 'failed';
     const message = error instanceof Error ? error.message : 'Falha ao enviar o estorno';
     console.error('[refunds] dispatch failed', message);
+    if (!isDefinitiveRejection(error)) return 'failed';
     await failRefund(refund.id, message);
     return 'failed';
   }

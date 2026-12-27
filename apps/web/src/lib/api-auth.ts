@@ -2,7 +2,7 @@ import 'server-only'
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { db } from '@/lib/db'
-import { decrypt } from '@/lib/session'
+import { decrypt, validateSessionPayload } from '@/lib/session'
 import type { SessionPayload } from '@/types/database'
 
 const SUPABASE_URL =
@@ -77,9 +77,9 @@ export async function getApiActor(request: Request): Promise<ApiActor | null> {
   const cookieStore = await cookies()
   const sessionToken = cookieStore.get('bdm_session')?.value
   if (sessionToken) {
-    const payload = await decrypt(sessionToken)
-    if (payload?.userId) {
-      return { userId: payload.userId, role: payload.role, source: 'web' }
+    const session = await validateSessionPayload(await decrypt(sessionToken))
+    if (session) {
+      return { userId: session.userId, role: session.role, source: 'web' }
     }
   }
 

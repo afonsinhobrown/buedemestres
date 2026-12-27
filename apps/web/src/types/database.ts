@@ -101,4 +101,6 @@ export interface SessionPayload {
   mfaVerified?: boolean
   mfaRequired?: boolean
   mustChangePassword?: boolean
+  /** Hora de emissão do JWT (segundos), posta pela biblioteca. */
+  iat?: number
 }

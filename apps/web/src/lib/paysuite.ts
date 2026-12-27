@@ -28,6 +28,21 @@ export class PaySuiteApiError extends Error {
   }
 }
 
+/**
+ * Diz se a PaySuite recusou mesmo o pedido (nada foi enviado). Um timeout, uma
+ * falha de rede ou um erro 5xx NÃO são recusa: o dinheiro pode ter saído, por
+ * isso o envio fica «em processamento» até haver resposta certa.
+ */
+export function isDefinitiveRejection(error: unknown): boolean {
+  return (
+    error instanceof PaySuiteApiError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 408 &&
+    error.status !== 409
+  );
+}
+
 const ESTADOS_PAGOS = new Set(['paid', 'pago', 'succeeded', 'success', 'completed', 'confirmed']);
 const ESTADOS_FALHADOS = new Set(['failed', 'falhou', 'cancelled', 'canceled', 'expired', 'declined', 'rejected']);
 
@@ -55,7 +70,7 @@ export function buildPaymentReference(): string {
 
 function apiToken(): string {
   const token = process.env.PAYSUITE_API_TOKEN;
-  if (!token) throw new Error('PAYSUITE_API_TOKEN em falta no ambiente.');
+  if (!token) throw new PaySuiteApiError('PAYSUITE_API_TOKEN em falta no ambiente.', 401);
   return token;
 }
 

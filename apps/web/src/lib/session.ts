@@ -82,35 +82,54 @@ export async function deleteSession(): Promise<void> {
   store.delete(SESSION_COOKIE)
 }
 
+/** Segundos de margem entre o relógio do servidor web e o da base de dados. */
+const PASSWORD_CHANGE_MARGIN_S = 60
+
+/**
+ * Confirma na base de dados o que a cookie diz: a conta tem de estar activa, o
+ * papel é o actual (não o do dia da entrada) e uma mudança de palavra-passe
+ * termina as sessões abertas antes dela.
+ */
+export async function validateSessionPayload(
+  payload: SessionPayload | null
+): Promise<SessionPayload | null> {
+  if (!payload?.userId) return null
+
+  const { rows } = await db.query<{
+    is_active: boolean
+    role: SessionPayload['role']
+    password_changed: string | null
+  }>(
+    `select p.is_active, p.role, extract(epoch from up.updated_at) as password_changed
+       from profiles p
+       left join user_passwords up on up.profile_id = p.id
+      where p.id = $1
+      limit 1`,
+    [payload.userId]
+  )
+  const profile = rows[0]
+  if (!profile?.is_active) return null
+
+  const issuedAt = Number(payload.iat ?? 0)
+  if (Number(profile.password_changed ?? 0) > issuedAt + PASSWORD_CHANGE_MARGIN_S) return null
+
+  return { ...payload, role: profile.role }
+}
+
 /** Verifica sessão e devolve o payload; redireciona para /entrar se inválida */
 export const verifySession = cache(async (): Promise<SessionPayload> => {
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
-  const payload = await decrypt(token)
-  if (!payload?.userId) redirect('/entrar')
-
-  const { rows } = await db.query<{ is_active: boolean }>(
-    'select is_active from profiles where id = $1 limit 1',
-    [payload.userId]
-  )
-  if (!rows[0]?.is_active) {
-    // A cookie permanece, mas todas as verificações voltam a rejeitar o perfil.
-    redirect('/entrar')
-  }
-
-  return payload
+  const session = await validateSessionPayload(await decrypt(token))
+  // `sessao=terminada` diz ao proxy para apagar a cookie; sem isso ele
+  // devolvia o utilizador a /painel e ficava em ciclo.
+  if (!session) redirect(token ? '/entrar?sessao=terminada' : '/entrar')
+  return session
 })
 
 /** Devolve o payload sem redirecionar (páginas públicas) */
 export const getOptionalSession = cache(async (): Promise<SessionPayload | null> => {
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
-  const payload = await decrypt(token)
-  if (!payload?.userId) return null
-
-  const { rows } = await db.query<{ is_active: boolean }>(
-    'select is_active from profiles where id = $1 limit 1',
-    [payload.userId]
-  )
-  return rows[0]?.is_active ? payload : null
+  return validateSessionPayload(await decrypt(token))
 })

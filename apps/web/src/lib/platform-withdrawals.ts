@@ -1,5 +1,6 @@
+import type { PoolClient } from 'pg';
 import { db } from '@/lib/db';
-import { createPaySuitePayout, getPaySuitePayoutByReference, type PaySuitePayoutMethod } from '@/lib/paysuite';
+import { createPaySuitePayout, getPaySuitePayoutByReference, isDefinitiveRejection, type PaySuitePayoutMethod } from '@/lib/paysuite';
 
 type Partner = {
   id: string;
@@ -94,14 +95,22 @@ export async function updatePlatformSettings(input: {
   });
 }
 
-export async function getRevenueSummary() {
-  const [{ rows: revenueRows }, { rows: consumedRows }] = await Promise.all([
-    db.query<{ total: string }>(`select coalesce(sum(amount),0) as total from platform_revenue`),
-    db.query<{ consumed: string }>(
-      `select coalesce(sum(available_revenue),0) as consumed from platform_withdrawals
-        where status in ('pending_approval','processing','completed')`
-    ),
-  ]);
+export async function getRevenueSummary(executor: Pick<PoolClient, 'query'> | typeof db = db) {
+  const run = executor as typeof db;
+  const { rows: revenueRows } = await run.query<{ total: string }>(
+    `select coalesce(sum(amount),0) as total from platform_revenue`
+  );
+  const { rows: consumedRows } = await run.query<{ consumed: string }>(
+    // Numa distribuição «failed», o que já saiu (ou pode ter saído) para
+    // algum sócio continua gasto: só o resto volta a estar disponível.
+    `select coalesce(sum(
+              case when w.status = 'failed'
+                   then (select coalesce(sum(p.amount),0) from partner_payouts p
+                          where p.withdrawal_id = w.id and p.status <> 'failed')
+                   else w.available_revenue end),0) as consumed
+       from platform_withdrawals w
+      where w.status in ('pending_approval','processing','completed','failed')`
+  );
   const total = Number(revenueRows[0]?.total || 0);
   const consumed = Number(consumedRows[0]?.consumed || 0);
   const available = Math.max(0, round2(total - consumed));
@@ -110,22 +119,26 @@ export async function getRevenueSummary() {
 
 export async function createPlatformWithdrawal(requestedBy: string) {
   const settings = await getPlatformSettings();
-  const summary = await getRevenueSummary();
-  if (summary.available <= 0) throw new Error('Não há receita disponível para distribuir.');
+  const id = await db.transaction(async (client) => {
+    // Uma distribuição de cada vez: dois pedidos juntos usavam a mesma receita.
+    await client.query(`select pg_advisory_xact_lock(hashtext('platform_withdrawal'))`);
+    const summary = await getRevenueSummary(client);
+    if (summary.available <= 0) throw new Error('Não há receita disponível para distribuir.');
 
-  const available = summary.available;
-  const distributed = round2(available * settings.withdrawPct);
-  const retained = round2(available - distributed);
-  const status = settings.approvalRequired ? 'pending_approval' : 'processing';
+    const available = summary.available;
+    const distributed = round2(available * settings.withdrawPct);
+    const retained = round2(available - distributed);
+    const status = settings.approvalRequired ? 'pending_approval' : 'processing';
 
-  const { rows } = await db.query<{ id: string }>(
-    `insert into platform_withdrawals(
-       available_revenue, withdraw_pct, retain_pct, distributed_amount, retained_amount,
-       status, approval_required, requested_by
-     ) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
-    [available, settings.withdrawPct, settings.retainPct, distributed, retained, status, settings.approvalRequired, requestedBy]
-  );
-  const id = rows[0].id;
+    const { rows } = await client.query<{ id: string }>(
+      `insert into platform_withdrawals(
+         available_revenue, withdraw_pct, retain_pct, distributed_amount, retained_amount,
+         status, approval_required, requested_by
+       ) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+      [available, settings.withdrawPct, settings.retainPct, distributed, retained, status, settings.approvalRequired, requestedBy]
+    );
+    return rows[0].id;
+  });
   if (!settings.approvalRequired) {
     await processPlatformWithdrawal(id);
   }
@@ -201,7 +214,14 @@ export async function processPlatformWithdrawal(withdrawalId: string, origin?: s
     return { partner, amount };
   });
 
-  await db.transaction(async (client) => {
+  const created = await db.transaction(async (client) => {
+    // Duas aprovações ao mesmo tempo não podem criar os pagamentos a dobrar.
+    await client.query(`select id from platform_withdrawals where id = $1 for update`, [withdrawalId]);
+    const { rows: already } = await client.query(
+      `select 1 from partner_payouts where withdrawal_id = $1 limit 1`,
+      [withdrawalId]
+    );
+    if (already.length > 0) return false;
     for (const { partner, amount } of payouts) {
       if (amount <= 0) continue;
       await client.query(
@@ -224,7 +244,9 @@ export async function processPlatformWithdrawal(withdrawalId: string, origin?: s
       `update platform_withdrawals set status = 'processing', processed_at = now() where id = $1`,
       [withdrawalId]
     );
+    return true;
   });
+  if (!created) return;
 
   await dispatchPartnerPayouts(withdrawalId, origin);
 }
@@ -293,7 +315,14 @@ async function dispatchPartnerPayouts(withdrawalId: string, origin?: string) {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Falha no envio';
-      await markPartnerPayoutFailed(payout.id, message);
+      if (isDefinitiveRejection(error)) {
+        await markPartnerPayoutFailed(payout.id, message);
+      } else {
+        await db.query(
+          `update partner_payouts set failure_reason = $2 where id = $1 and status = 'processing'`,
+          [payout.id, `Por verificar na PaySuite: ${message}`]
+        );
+      }
     }
   }
 
@@ -316,7 +345,7 @@ export async function confirmPartnerPayoutByReference(reference: string): Promis
   if (!payout) return 'not_found';
   if (payout.status === 'completed') return 'already';
   await db.query(
-    `update partner_payouts set status = 'completed', completed_at = now() where id = $1`,
+    `update partner_payouts set status = 'completed', completed_at = now(), failure_reason = null where id = $1`,
     [payout.id]
   );
   await refreshWithdrawalStatus(payout.withdrawal_id);
