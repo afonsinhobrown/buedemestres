@@ -48,8 +48,8 @@ export default async function ConfiguracoesPage() {
       <div className="mb-10">
         <h2 className="text-2xl font-bold text-gray-900 mb-1">Taxas e regras financeiras</h2>
         <p className="text-gray-500 mb-6">
-          Valores editáveis sem deploy. Aplicam-se de imediato a comissões, multas, escrow, saques e,
-          apenas para superadmin, à divisão da receita entre sócios.
+          Valores editáveis sem deploy. Aplicam-se de imediato a comissões, multas, escrow e,
+          apenas para superadmin, à aprovação dos saques e à divisão da receita entre sócios.
         </p>
         <TaxasForm values={settings} isSuperadmin={isSuperadmin} />
       </div>

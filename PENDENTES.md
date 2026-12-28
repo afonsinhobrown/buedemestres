@@ -1,6 +1,13 @@
 # Pendentes — Bué de Mestres
 
-**Actualizado:** 21 Dez 2026
+**Actualizado:** 28 Dez 2026
+
+## Actualização 28 Dez 2026 — saques só com o superadmin
+
+- `/api/payouts/dispatch` aceitava `admin`, `finance` e o segredo do worker sem passar pela aprovação; agora só aceita `superadmin`. O worker continua em `/dispatch-pending`, que respeita a aprovação.
+- Em `/configuracoes`, só o superadmin vê e altera «Exigir aprovação dos saques».
+- **Antes de activar a chave de payouts da PaySuite:** confirmar que a aprovação está ligada e que não há saques por verificar; comparar o extracto da PaySuite de 26 Dez 22h13 a 27 Dez 16h43 (o servidor não encontrava tabelas da base) com pedidos e carregamentos; depois testar um saque pequeno.
+- `tests/commission.test.ts` falha por estar desactualizado: espera 10% no trial, mas o código usa 20% desde `d694e01`.
 
 ## Actualização 24 Dez 2026 — iPhone sem App Store (PWA)
 
@@ -194,7 +201,7 @@
 - `/precos` passou a criar/editar/desactivar serviços em `service_catalog`, criar/editar/eliminar regras de preço por área, criar/editar/eliminar avarias em `service_faults` e alterar a regra global de deslocação. Todas as alterações ficam em `audit_logs`.
 - Preços deixaram de vir de texto livre: `compute_service_total()` é chamado por `charge`, proposta do mestre e ecrã de pagamento; os números `250`/`800`/`150`/`950` saíram das apps v2.
 - Taxa de diagnóstico sai de `diagnostic_fee_for_request()` (regra configurável). No fluxo “problema diferente”, o pedido fica `service_amount=0`/`fault_id=null` e o pagamento entra no escrow normal.
-- `/configuracoes`: o papel `admin` já pode alterar comissões, trial, multas, escrow, estornos e saques; a divisão de receita entre sócios continua só para superadmin (tanto na UI como na validação da Server Action).
+- `/configuracoes`: o papel `admin` já pode alterar comissões, trial, multas, escrow e estornos (saques só superadmin desde 28 Dez); a divisão de receita entre sócios continua só para superadmin (tanto na UI como na validação da Server Action).
 - **Pendente de validação em produção:** criar uma regra de preço por área em `/precos`, confirmar a estimativa no cliente, a proposta do mestre e o pagamento MT 11 em sandbox; confirmar que um `admin` (não superadmin) consegue guardar taxas.
 - **Limitação conhecida:** regras `kind='service'` com `catalog_id` afectam a estimativa; o total final do pedido usa `fault_id`/área/categoria porque `service_requests` não guarda `catalog_id`. Para preço fixo por serviço no cobrança, usar regra por área+categoria/ávria.
 

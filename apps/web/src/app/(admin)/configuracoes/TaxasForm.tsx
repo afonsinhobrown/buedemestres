@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import {
   SETTING_FIELDS,
   SETTING_GROUPS,
+  canEditSettingGroup,
   type SettingField,
   type SettingValue,
 } from '@/lib/platform-settings-shared'
@@ -18,8 +19,8 @@ export function TaxasForm({
   isSuperadmin: boolean
 }) {
   const [saving, setSaving] = useState(false)
-  const grupos = SETTING_GROUPS.filter((grupo) => isSuperadmin || grupo.id !== 'socios')
-  const campos = SETTING_FIELDS.filter((campo) => isSuperadmin || campo.group !== 'socios')
+  const grupos = SETTING_GROUPS.filter((grupo) => canEditSettingGroup(grupo.id, isSuperadmin))
+  const campos = SETTING_FIELDS.filter((campo) => canEditSettingGroup(campo.group, isSuperadmin))
 
   async function save(formData: FormData) {
     setSaving(true)

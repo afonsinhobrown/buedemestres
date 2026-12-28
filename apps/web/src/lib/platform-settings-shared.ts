@@ -258,3 +258,10 @@ export type SettingValue = number | boolean | string;
 export function isSettingField(key: string): boolean {
   return FIELD_BY_KEY.has(key);
 }
+
+/** Desligar a aprovação envia saques sozinho: só o superadmin mexe nestes grupos. */
+const SUPERADMIN_GROUPS: ReadonlySet<string> = new Set(['saques', 'socios']);
+
+export function canEditSettingGroup(group: string, isSuperadmin: boolean): boolean {
+  return isSuperadmin || !SUPERADMIN_GROUPS.has(group);
+}

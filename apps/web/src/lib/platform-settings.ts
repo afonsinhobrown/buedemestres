@@ -12,6 +12,7 @@ export {
   FIELD_BY_KEY,
   SETTING_FIELDS,
   SETTING_GROUPS,
+  canEditSettingGroup,
   isSettingField,
   type SettingField,
   type SettingGroup,
