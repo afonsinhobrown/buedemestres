@@ -35,6 +35,7 @@ const TYPE_LABELS: Record<string, string> = {
   payment_released: 'Pagamento libertado',
   payment_confirmed: 'Pagamento confirmado',
   payment_failed: 'Pagamento falhou',
+  payout_requested: 'Pedido de saque recebido',
   payout_completed: 'Transferência concluída',
   payout_failed: 'Transferência falhou',
   service_started: 'Serviço iniciado',

@@ -1,6 +1,13 @@
 import type { PoolClient } from 'pg';
 import { db } from '@/lib/db';
-import { createPaySuitePayout, getPaySuitePayoutByReference, isDefinitiveRejection, type PaySuitePayoutMethod } from '@/lib/paysuite';
+import {
+  createPaySuitePayout,
+  getPaySuitePayoutByReference,
+  isDefinitiveRejection,
+  PaySuiteApiError,
+  type PaySuitePayoutMethod,
+} from '@/lib/paysuite';
+import { groupByDestination, isPlatformFault } from '@/lib/payout-rules';
 
 type PayoutRow = {
   id: string;
@@ -65,76 +72,27 @@ function resolveBeneficiary(
   return { error: 'Método de pagamento não suportado' };
 }
 
-export type DispatchResult = 'sent' | 'skipped' | 'failed' | 'unknown';
-
-/**
- * Envia um pedido de saque para a PaySuite. Idempotente: só processa payouts
- * em `pending`; uma segunda chamada devolve skipped.
- */
-export async function dispatchPayout(payoutId: string, origin?: string): Promise<DispatchResult> {
-  const { rows } = await db.query<PayoutRow>(
-    `select id, provider_id, amount, method, msisdn, status, provider_ref,
-            account_name, bank_name, account_number
-       from payouts where id = $1 limit 1`,
-    [payoutId]
-  );
-  const payout = rows[0];
-  if (!payout || payout.status !== 'pending') return 'skipped';
-
-  const resolved = resolveBeneficiary(
-    payout.method,
-    payout.msisdn,
-    payout.account_name,
-    payout.account_number
-  );
-  if ('error' in resolved) {
-    await markPayoutFailed(payout, resolved.error);
-    return 'failed';
-  }
-
-  const reference = newPayoutReference();
-
-  const claim = await db.query(
-    `update payouts set status = 'processing', provider_ref = $2
-      where id = $1 and status = 'pending' returning id`,
-    [payout.id, reference]
-  );
-  if (claim.rowCount === 0) return 'skipped';
-
-  try {
-    await createPaySuitePayout({
-      amountMZN: Number(payout.amount),
-      reference,
-      method: resolved.method,
-      beneficiary: resolved.beneficiary,
-      description: `Saque Bué de Mestres — ${payout.id}`,
-      webhookUrl: webhookUrlFor(origin),
-    });
-    return 'sent';
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Falha ao enviar o pagamento';
-    console.error('[payouts] dispatch failed', message);
-    if (!isDefinitiveRejection(error)) {
-      // Sem resposta certa o dinheiro pode ter saído: fica em processamento e
-      // só volta à carteira se a PaySuite (ou a equipa) disser que falhou.
-      await db.query(
-        `update payouts set failure_reason = $2 where id = $1 and status = 'processing'`,
-        [payout.id, `Por verificar na PaySuite: ${message}`]
-      );
-      return 'unknown';
-    }
-    await failPayoutByReference(reference, message);
-    return 'failed';
-  }
-}
-
 export type BatchDispatchSummary = {
   skipped: boolean;
   batches: number;
   sent: number;
   failed: number;
   unknown: number;
+  /** Saques que continuam pendentes por falta de tempo ou por falha da plataforma. */
+  remaining: number;
+  /** Motivo da PaySuite quando a falha é da plataforma (chave ou saldo). */
+  blocked: string | null;
 };
+
+/** Cada chamada à PaySuite pode levar 15 s; parar antes do limite de 60 s. */
+const SEND_BUDGET_MS = 40_000;
+
+const PAYOUT_COLUMNS = `p.id, p.provider_id, p.amount, p.method, p.msisdn, p.status, p.provider_ref,
+            p.account_name, p.bank_name, p.account_number`;
+
+function emptySummary(): BatchDispatchSummary {
+  return { skipped: false, batches: 0, sent: 0, failed: 0, unknown: 0, remaining: 0, blocked: null };
+}
 
 /**
  * Lote diário: agrupa os saques pendentes do mesmo mestre (mesmos dados de
@@ -142,25 +100,27 @@ export type BatchDispatchSummary = {
  * (hora local de Maputo >= app_settings.payout_batch_hour).
  */
 export async function dispatchPendingPayoutBatches(origin?: string): Promise<BatchDispatchSummary> {
-  const summary: BatchDispatchSummary = { skipped: false, batches: 0, sent: 0, failed: 0, unknown: 0 };
-
-  const hourRes = await db.query<{ hour: number; batch_hour: number | null }>(
+  const hourRes = await db.query<{ hour: number; batch_hour: number | null; blocked: boolean }>(
     `select extract(hour from (now() at time zone 'Africa/Maputo'))::int as hour,
-            (select (value #>> '{}')::numeric from app_settings where key = 'payout_batch_hour' limit 1) as batch_hour`
+            (select (value #>> '{}')::numeric from app_settings where key = 'payout_batch_hour' limit 1) as batch_hour,
+            exists (select 1 from payout_batches
+                     where status = 'failed' and failure_reason like 'Plataforma:%'
+                       and created_at > now() - interval '1 hour') as blocked`
   );
   const currentHour = Number(hourRes.rows[0]?.hour ?? 0);
   const configuredHour = Number(hourRes.rows[0]?.batch_hour);
   const batchHour = Number.isFinite(configuredHour) && configuredHour >= 0 && configuredHour <= 23
     ? Math.floor(configuredHour)
     : 18;
-  if (currentHour < batchHour) {
-    summary.skipped = true;
-    return summary;
+  // Depois de uma falha da plataforma, tentar só de hora a hora.
+  if (currentHour < batchHour || hourRes.rows[0]?.blocked) {
+    return { ...emptySummary(), skipped: true };
   }
 
-  const { rows: pendingRows } = await db.query<PayoutRow>(
-    `select p.id, p.provider_id, p.amount, p.method, p.msisdn, p.status, p.provider_ref,
-            p.account_name, p.bank_name, p.account_number
+  // Só contam os lotes feitos a partir da hora do lote: um envio manual de
+  // manhã não pode adiar para amanhã um saque pedido à tarde.
+  const { rows } = await db.query<PayoutRow>(
+    `select ${PAYOUT_COLUMNS}
        from payouts p
       where p.status = 'pending'
         and not exists (
@@ -169,32 +129,36 @@ export async function dispatchPendingPayoutBatches(origin?: string): Promise<Bat
              and pb.status <> 'failed'
              and (pb.created_at at time zone 'Africa/Maputo')::date
                  = (now() at time zone 'Africa/Maputo')::date
+             and extract(hour from (pb.created_at at time zone 'Africa/Maputo')) >= $1
         )
       order by p.created_at asc
-      limit 500`
+      limit 500`,
+    [batchHour]
   );
+  return sendPayouts(rows, origin);
+}
 
-  if (pendingRows.length === 0) return summary;
+/** Envio pela equipa: só os saques escolhidos, para a conta que o mestre indicou. */
+export async function dispatchSelectedPayouts(ids: string[], origin?: string): Promise<BatchDispatchSummary> {
+  const { rows } = await db.query<PayoutRow>(
+    `select ${PAYOUT_COLUMNS}
+       from payouts p
+      where p.status = 'pending' and p.id = any($1::uuid[])
+      order by p.created_at asc`,
+    [ids]
+  );
+  return sendPayouts(rows, origin);
+}
 
-  const groups = new Map<string, PayoutRow[]>();
-  for (const row of pendingRows) {
-    const key = [
-      row.provider_id,
-      row.method,
-      row.msisdn || '',
-      row.account_name || '',
-      row.bank_name || '',
-      row.account_number || '',
-    ].join('|');
-    const list = groups.get(key);
-    if (list) list.push(row);
-    else groups.set(key, [row]);
-  }
+async function sendPayouts(pendingRows: PayoutRow[], origin?: string): Promise<BatchDispatchSummary> {
+  const summary = emptySummary();
+  const startedAt = Date.now();
 
-  let processedGroups = 0;
-  for (const group of groups.values()) {
-    if (processedGroups >= 20) break;
-    processedGroups += 1;
+  for (const group of groupByDestination(pendingRows)) {
+    if (summary.blocked || Date.now() - startedAt > SEND_BUDGET_MS) {
+      summary.remaining += group.length;
+      continue;
+    }
 
     const first = group[0];
     const resolved = resolveBeneficiary(first.method, first.msisdn, first.account_name, first.account_number);
@@ -230,7 +194,7 @@ export async function dispatchPendingPayoutBatches(origin?: string): Promise<Bat
           where id = any($1::uuid[])`,
         [locked.map((row) => row.id), batchId]
       );
-      return { batchId, amount };
+      return { batchId, amount, count: locked.length };
     });
 
     if (!claim) continue;
@@ -257,12 +221,57 @@ export async function dispatchPendingPayoutBatches(origin?: string): Promise<Bat
         summary.unknown += 1;
         continue;
       }
+      if (error instanceof PaySuiteApiError && isPlatformFault(error.status, message)) {
+        await returnBatchToPending(claim.batchId, message);
+        summary.blocked = message;
+        summary.remaining += claim.count;
+        continue;
+      }
       await failPayoutBatchByReference(reference, message);
       summary.failed += 1;
     }
   }
 
   return summary;
+}
+
+/** A PaySuite recusou por causa da plataforma: os saques voltam a ficar pendentes. */
+async function returnBatchToPending(batchId: string, message: string) {
+  await db.transaction(async (client) => {
+    await client.query(
+      `update payout_batches set status = 'failed', failure_reason = $2 where id = $1`,
+      [batchId, `Plataforma: ${message}`]
+    );
+    await client.query(
+      `update payouts set status = 'pending', batch_id = null
+        where batch_id = $1 and status = 'processing'`,
+      [batchId]
+    );
+  });
+}
+
+/** Avisa o mestre, uma vez por pedido, de que recebe em 24 horas no máximo. */
+export async function notifyPayoutRequests(): Promise<number> {
+  return db.transaction(async (client) => {
+    // O pedido e o cron podem chamar o worker ao mesmo tempo.
+    await client.query(`select pg_advisory_xact_lock(hashtext('payout_requested_notice'))`);
+    const result = await client.query(
+      `insert into notifications(profile_id, type, title, body, data)
+       select p.provider_id, 'payout_requested', 'Pedido de saque recebido',
+              'Recebemos o teu pedido de MT ' || p.amount
+                || '. O pagamento é feito em 24 horas, no máximo, para a conta que indicaste.',
+              jsonb_build_object('payout_id', p.id, 'route', '/carteira')
+         from payouts p
+        where p.status in ('pending', 'processing')
+          and p.created_at > now() - interval '1 hour'
+          and not exists (
+            select 1 from notifications n
+             where n.profile_id = p.provider_id and n.type = 'payout_requested'
+               and n.data->>'payout_id' = p.id::text
+          )`
+    );
+    return result.rowCount ?? 0;
+  });
 }
 
 async function markPayoutFailed(payout: PayoutRow, reason: string) {
@@ -283,8 +292,8 @@ async function markPayoutFailed(payout: PayoutRow, reason: string) {
        values ($1, 'payout_failed', 'Pagamento não enviado', $2, $3::jsonb)`,
       [
         payout.provider_id,
-        `O saque de MT ${payout.amount} falhou. O valor foi devolvido à tua carteira.`,
-        JSON.stringify({ payout_id: payout.id }),
+        `O saque de MT ${payout.amount} falhou e o valor voltou à tua carteira. Confirma os teus dados de pagamento, corrige-os se for preciso e pede de novo.`,
+        JSON.stringify({ payout_id: payout.id, route: '/carteira' }),
       ]
     );
   });
@@ -338,7 +347,7 @@ export async function confirmPayoutByReference(reference: string): Promise<'conf
       [
         payout.provider_id,
         `O saque de MT ${payout.amount} foi enviado para os teus dados de pagamento.`,
-        JSON.stringify({ payout_id: payout.id, reference }),
+        JSON.stringify({ payout_id: payout.id, reference, route: '/carteira' }),
       ]
     );
     return 'confirmed' as const;
@@ -381,7 +390,7 @@ export async function confirmPayoutByReference(reference: string): Promise<'conf
       [
         batch.provider_id,
         `O saque de MT ${batch.amount} foi enviado para os teus dados de pagamento.`,
-        JSON.stringify({ batch_id: batch.id, reference }),
+        JSON.stringify({ batch_id: batch.id, reference, route: '/carteira' }),
       ]
     );
     return 'confirmed' as const;
@@ -432,8 +441,8 @@ export async function failPayoutBatchByReference(
          values ($1, 'payout_failed', 'Pagamento não enviado', $2, $3::jsonb)`,
         [
           batch.provider_id,
-          `O saque de MT ${batch.amount} falhou. O valor foi devolvido à tua carteira.`,
-          JSON.stringify({ batch_id: batch.id, reference }),
+          `O saque de MT ${batch.amount} falhou e o valor voltou à tua carteira. Confirma os teus dados de pagamento, corrige-os se for preciso e pede de novo.`,
+          JSON.stringify({ batch_id: batch.id, reference, route: '/carteira' }),
         ]
       );
     }
@@ -468,8 +477,8 @@ export async function failPayoutByReference(
        values ($1, 'payout_failed', 'Pagamento não enviado', $2, $3::jsonb)`,
       [
         payout.provider_id,
-        `O saque de MT ${payout.amount} falhou. O valor foi devolvido à tua carteira.`,
-        JSON.stringify({ payout_id: payout.id, reference }),
+        `O saque de MT ${payout.amount} falhou e o valor voltou à tua carteira. Confirma os teus dados de pagamento, corrige-os se for preciso e pede de novo.`,
+        JSON.stringify({ payout_id: payout.id, reference, route: '/carteira' }),
       ]
     );
     return 'failed' as const;
@@ -509,7 +518,7 @@ export async function rejectPayout(
       [
         payout.provider_id,
         `O saque de MT ${payout.amount} não foi aprovado. O valor foi devolvido à tua carteira.`,
-        JSON.stringify({ payout_id: payout.id }),
+        JSON.stringify({ payout_id: payout.id, route: '/carteira' }),
       ]
     );
     return 'rejected' as const;

@@ -10,6 +10,7 @@ const ADMIN_NAV = [
   { href: '/precos', label: 'Preços' },
   { href: '/configuracoes', label: 'Configurações' },
   { href: '/pagamentos', label: 'Pagamentos' },
+  { href: '/saques', label: 'Saques dos mestres' },
   { href: '/relatorios', label: 'Relatórios' },
   { href: '/tickets', label: 'Tickets' },
   { href: '/ocorrencias', label: 'Ocorrências' },

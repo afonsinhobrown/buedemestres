@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { dispatchPendingPayoutBatches, reconcileProcessingPayouts } from '@/lib/payouts';
+import { dispatchPendingPayoutBatches, notifyPayoutRequests, reconcileProcessingPayouts } from '@/lib/payouts';
 import { reconcileProcessingPartnerPayouts } from '@/lib/platform-withdrawals';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 60;
 
 /**
  * Worker de saques. Chamado automaticamente pelo pg_cron (x-push-secret).
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
     `select value from app_settings where key = 'payout_require_approval' limit 1`
   );
   const requireApproval = cfg[0]?.value === true || String(cfg[0]?.value) === 'true';
+
+  await notifyPayoutRequests().catch((error) => console.error('[payouts] aviso de pedido falhou', error));
 
   let batches = 0;
   let sent = 0;

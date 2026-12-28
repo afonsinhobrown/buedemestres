@@ -1,7 +1,12 @@
 import { db } from '@/lib/db'
 import { verifySession } from '@/lib/session'
 import { redirect } from 'next/navigation'
-import { approvePayoutAction, rejectPayoutAction, resolveUnknownTransferAction, togglePayoutApproval } from './actions'
+import { Toaster } from 'sonner'
+import { canSendPayouts } from '@/lib/payout-rules'
+import { resolveUnknownTransferAction, togglePayoutApproval } from './actions'
+import { PayoutsPendentes } from './PayoutsPendentes'
+
+export const maxDuration = 60
 
 function money(value: unknown) {
   return Number(value || 0).toLocaleString('pt-MZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -16,13 +21,14 @@ function methodLabel(method: string, msisdn: string | null, bank: string | null,
 
 export default async function PagamentosAprovacaoPage() {
   const session = await verifySession()
-  if (!['superadmin', 'finance'].includes(session.role || '')) redirect('/entrar')
+  if (!canSendPayouts(session.role)) redirect('/entrar')
 
   const [{ rows: settingRows }, { rows: payoutRows }, { rows: unknownRows }] = await Promise.all([
     db.query<{ value: unknown }>(`select value from app_settings where key = 'payout_require_approval' limit 1`),
     db.query(
-      `select p.id, p.amount, p.method, p.msisdn, p.account_name, p.bank_name, p.account_number,
-              p.status, p.created_at, pr.full_name as provider_name, pr.email as provider_email
+      `select p.id, p.provider_id, p.amount, p.method, p.msisdn, p.account_name, p.bank_name, p.account_number,
+              p.status, p.created_at, p.created_at < now() - interval '24 hours' as overdue,
+              pr.full_name as provider_name, pr.email as provider_email
          from payouts p
          join profiles pr on pr.id = p.provider_id
         where p.status in ('pending', 'processing')
@@ -55,6 +61,7 @@ export default async function PagamentosAprovacaoPage() {
 
   return (
     <div className="p-8 max-w-6xl mx-auto bg-gray-50 min-h-screen">
+      <Toaster position="top-right" richColors closeButton duration={15000} />
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Pagamentos por Aprovação</h1>
         <p className="text-gray-500">
@@ -71,11 +78,11 @@ export default async function PagamentosAprovacaoPage() {
             </p>
             <p className="text-sm text-gray-600 mt-2 max-w-2xl">
               {requireApproval
-                ? 'Os pedidos ficam pendentes até a equipa aprovar. Ao aprovar, o sistema envia o valor para os dados do mestre.'
+                ? 'Os pedidos ficam pendentes até a equipa enviar. Os mestres foram informados de que recebem em 24 horas, no máximo.'
                 : 'O mestre pede e o sistema paga automaticamente (via PaySuite), sem intervenção humana.'}
             </p>
           </div>
-          <form action={togglePayoutApproval}>
+          {session.role === 'superadmin' && <form action={togglePayoutApproval}>
             <input type="hidden" name="enabled" value={requireApproval ? 'false' : 'true'} />
             <button
               type="submit"
@@ -87,7 +94,7 @@ export default async function PagamentosAprovacaoPage() {
             >
               {requireApproval ? 'Desativar (pagar automaticamente)' : 'Ativar (exigir aprovação)'}
             </button>
-          </form>
+          </form>}
         </div>
       </div>
 
@@ -139,56 +146,20 @@ export default async function PagamentosAprovacaoPage() {
         </div>
       )}
 
-      <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
-          <h2 className="text-lg font-bold text-gray-900">Pedidos pendentes</h2>
-          <span className="text-sm font-semibold text-gray-500">{pending.length}</span>
-        </div>
-        {pending.length === 0 ? (
-          <p className="p-8 text-center text-gray-400">Sem pedidos à espera de aprovação.</p>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {pending.map((p) => (
-              <div key={p.id} className="p-5 flex items-center justify-between gap-4 flex-wrap">
-                <div>
-                  <p className="font-bold text-gray-900">{p.provider_name || 'Mestre'}</p>
-                  <p className="text-xs text-gray-500">{p.provider_email || '—'}</p>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {methodLabel(p.method, p.msisdn, p.bank_name, p.account_number)}
-                    {p.account_name ? ` · titular: ${p.account_name}` : ''}
-                  </p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    Pedido em {new Date(p.created_at).toLocaleString('pt-MZ')}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-2xl font-black text-gray-900">{money(p.amount)} MT</p>
-                </div>
-                <div className="flex gap-2">
-                  <form action={approvePayoutAction}>
-                    <input type="hidden" name="payoutId" value={p.id} />
-                    <button
-                      type="submit"
-                      className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-emerald-700"
-                    >
-                      Aprovar e pagar
-                    </button>
-                  </form>
-                  <form action={rejectPayoutAction}>
-                    <input type="hidden" name="payoutId" value={p.id} />
-                    <button
-                      type="submit"
-                      className="bg-red-50 text-red-700 border border-red-200 px-4 py-2 rounded-lg font-bold text-sm hover:bg-red-100"
-                    >
-                      Rejeitar
-                    </button>
-                  </form>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <PayoutsPendentes
+        items={pending.map((p) => ({
+          id: p.id,
+          providerId: p.provider_id,
+          name: p.provider_name || 'Mestre',
+          email: p.provider_email,
+          destination: `${methodLabel(p.method, p.msisdn, p.bank_name, p.account_number)}${
+            p.account_name ? ` · titular: ${p.account_name}` : ''
+          }`,
+          amount: Number(p.amount),
+          requestedAt: new Date(p.created_at).toLocaleString('pt-MZ', { timeZone: 'Africa/Maputo' }),
+          overdue: p.overdue,
+        }))}
+      />
 
       {processing.length > 0 && (
         <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden mt-6">

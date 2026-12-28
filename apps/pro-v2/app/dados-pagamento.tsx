@@ -98,7 +98,7 @@ export default function DadosPagamentoScreen() {
       </TouchableOpacity>
       <Text style={styles.title}>Dados de Pagamento</Text>
       <Text style={styles.sub}>
-        É para aqui que o valor dos serviços concluídos será enviado. O valor é calculado pelo sistema.
+        É para aqui que o valor dos serviços concluídos será enviado. O valor é calculado pelo sistema e pago em 24 horas, no máximo, depois do pedido. Só tu podes alterar estes dados.
       </Text>
 
       <Text style={styles.label}>MÉTODO</Text>

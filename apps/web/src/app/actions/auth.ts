@@ -316,7 +316,7 @@ export async function loginAction(
   if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) redirect(redirectTo)
   if (user.role === 'superadmin') redirect('/superadmin')
   if (user.role === 'admin') redirect('/tickets')
-  if (user.role === 'finance') redirect('/pagamentos')
+  if (user.role === 'finance') redirect('/saques')
   if (user.role === 'support' || user.role === 'moderator') redirect('/tickets')
   if (user.role === 'provider') redirect('/pro/trabalhos')
   redirect('/painel')

@@ -2,10 +2,14 @@
 
 **Actualizado:** 28 Dez 2026
 
-## Actualização 28 Dez 2026 — saques só com o superadmin
+## Actualização 28 Dez 2026 — saques em grupo, com conta fixada pelo mestre
 
-- `/api/payouts/dispatch` aceitava `admin`, `finance` e o segredo do worker sem passar pela aprovação; agora só aceita `superadmin`. O worker continua em `/dispatch-pending`, que respeita a aprovação.
-- Em `/configuracoes`, só o superadmin vê e altera «Exigir aprovação dos saques».
+- **Envio:** em `/saques` (admin e financeiro) e `/superadmin/pagamentos-aprovacao`, a equipa escolhe um grupo ou envia a todos, com confirmação do total. Saques do mesmo mestre para a mesma conta seguem num só pagamento. Cada envio fica em `audit_logs` (`send_payouts`).
+- **Permissões:** enviam e rejeitam `superadmin`, `admin` e `finance`; só o `superadmin` liga/desliga a aprovação (também em `/configuracoes`) e fecha os envios «Por verificar». A rota `/api/payouts/dispatch`, sem uso e que contornava a aprovação, foi retirada.
+- **Conta de destino:** a equipa não tem forma de a alterar; vem do pedido do mestre, e a base só deixa o próprio mestre escrever em `provider_payout_accounts`. Se o pagamento falhar, o valor volta à carteira e o mestre é avisado para confirmar/corrigir os dados e pedir de novo.
+- **Falha da plataforma** (chave sem permissão, sem saldo, limite de pedidos): o envio pára e os saques continuam pendentes, sem aviso ao mestre. No modo automático volta a tentar uma hora depois.
+- **Prazo de 24 horas:** cada novo pedido gera a notificação `payout_requested`; a página da equipa marca a vermelho os que passaram do prazo. Textos novos na carteira e nos dados de pagamento da Pro v2: já na versão web; **no Android só entram no próximo build da Pro**.
+- **Testado** numa base local com PaySuite simulada; não testado com pagamento real.
 - **Antes de activar a chave de payouts da PaySuite:** confirmar que a aprovação está ligada e que não há saques por verificar; comparar o extracto da PaySuite de 26 Dez 22h13 a 27 Dez 16h43 (o servidor não encontrava tabelas da base) com pedidos e carregamentos; depois testar um saque pequeno.
 - `tests/commission.test.ts` falha por estar desactualizado: espera 10% no trial, mas o código usa 20% desde `d694e01`.
 

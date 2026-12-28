@@ -172,7 +172,7 @@ export default function CarteiraScreen() {
               }
               Alert.alert(
                 'Pedido enviado',
-                'O teu pedido de pagamento foi registado. O estado será actualizado aqui.'
+                'O pedido foi registado. O pagamento é feito em 24 horas, no máximo. O estado aparece aqui.'
               )
               await carregar()
             } catch (err: any) {
@@ -205,7 +205,7 @@ export default function CarteiraScreen() {
 
     Alert.alert(
       'Sacar tudo',
-      `Vais solicitar o pagamento de ${formatMoney(earnings)}. Os pedidos de saque são enviados em lote diário. Confirmas?`,
+      `Vais solicitar o pagamento de ${formatMoney(earnings)}. O pagamento é feito em 24 horas, no máximo. Confirmas?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -236,7 +236,7 @@ export default function CarteiraScreen() {
               }
               Alert.alert(
                 'Pedido enviado',
-                'O pedido de saque foi registado e será processado no próximo lote diário.'
+                'O pedido foi registado. O pagamento é feito em 24 horas, no máximo.'
               )
               await carregar()
             } catch (err: any) {
@@ -304,6 +304,7 @@ export default function CarteiraScreen() {
           <Text style={styles.heroHint}>
             Valor integral dos serviços já libertados, menos saques. A comissão é descontada do saldo de operação.
           </Text>
+          <Text style={styles.heroHint}>Os saques são pagos em 24 horas, no máximo.</Text>
           <View style={styles.heroRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.heroSmallLabel}>SALDO DE OPERAÇÃO</Text>
@@ -438,7 +439,9 @@ export default function CarteiraScreen() {
                     Bruto {formatMoney(bruto)} · Comissão {formatMoney(comissao)}
                   </Text>
                   {payout?.status === 'failed' && payout.failure_reason ? (
-                    <Text style={styles.jobFailure}>{payout.failure_reason}</Text>
+                    <Text style={styles.jobFailure}>
+                      {payout.failure_reason}. Confirma os teus dados de pagamento antes de tentar novamente.
+                    </Text>
                   ) : null}
                   {(!payout || payout.status === 'failed') && released && earnings > 0 && (
                     <TouchableOpacity
