@@ -48,7 +48,7 @@ export default function CarregarCarteiraPage() {
 
         <h1 className="text-2xl display-wide mb-2 text-[var(--color-tinta)]">Carregar Saldo</h1>
         <p className="text-sm text-[var(--color-zinco)] mb-8">
-          Adiciona fundos à tua carteira para subscreveres planos e destacares a tua placa.
+          O saldo paga a comissão da plataforma sobre os serviços que concluis.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-8">

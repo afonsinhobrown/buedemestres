@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { Alert } from '../lib/alertCompat'
-import { router } from 'expo-router'
+import { Redirect, router } from 'expo-router'
 import { DIGITAL_PURCHASES_ENABLED } from '../lib/storePolicy'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../lib/useAuthStore'
@@ -33,8 +33,8 @@ type ActiveBoost = {
 }
 
 export default function PlanosScreenRoute() {
-  // Na versão nativa os planos são apenas informativos (compra só na web,
-  // conforme a política das lojas); ver lib/storePolicy.ts.
+  // Funcionalidade digital: só na versão web (ver lib/storePolicy.ts).
+  if (!DIGITAL_PURCHASES_ENABLED) return <Redirect href="/" />
   return <PlanosScreen />
 }
 
@@ -296,12 +296,6 @@ function PlanosScreen() {
                 )
               })}
             </>
-          )}
-
-          {!DIGITAL_PURCHASES_ENABLED && (
-            <Text style={styles.footnote}>
-              A ativação de planos e destaques está disponível na versão web.
-            </Text>
           )}
 
           <Text style={styles.footnote}>
