@@ -5,7 +5,7 @@
 ## Actualização 1 Jan 2027 — pedidos de produção na Play Store
 
 - **Cliente:** pedido de acesso de produção enviado a 1 Jan (a Google responde por e-mail, em geral até 7 dias). Depois falta criar a versão de produção.
-- **Pro:** requisitos cumpridos, pedido ainda não enviado. Antes, o ecrã «Planos» volta a existir só na versão web: no Android mostrava preços e levava ao site para pagar, contra a política de pagamentos da Google. Precisa de novo build.
+- **Pro:** requisitos cumpridos, pedido ainda não enviado. Antes, o ecrã «Planos» volta a existir só na versão web: no Android mostrava preços e levava ao site para pagar, contra a política de pagamentos da Google. Build 24 (`526d7ff`) enviado a 1 Jan para revisão no teste fechado; depois de aprovado, fazer o pedido de produção.
 - **Por decidir:** as propostas automáticas de planos em `/superadmin/promocoes` também chegam por push à app Android; ao tocar, abre o início.
 
 ## Actualização 28 Dez 2026 — saques em grupo, com conta fixada pelo mestre
