@@ -1,6 +1,13 @@
 # Pendentes — Bué de Mestres
 
-**Actualizado:** 1 Jan 2027
+**Actualizado:** 2 Jan 2027
+
+## Actualização 2 Jan 2027 — produção da Cliente recusada (faltam testes)
+
+- **Cliente:** a Google recusou o acesso à produção a 2 Jan, 18:15: «precisa de mais testes». Não aponta violação de política. Exige 12 testadores por mais 14 dias a contar da revisão: novo pedido a partir de **16 Jan 2027**.
+- **Causa provável** (a Google não a detalha; a ajuda dela refere menos de 12 testadores ou pouco uso): em 28 dias só 11 dispositivos activos; a resposta sobre feedback dizia apenas que ninguém relatou falhas.
+- **Até 16 Jan:** testadores a usar a app de verdade, feedback por escrito com data e pelo menos uma versão nova com melhorias pedidas por eles.
+- **Pro:** não fazer o pedido já, apesar de o botão estar disponível: 8 dispositivos activos em 28 dias.
 
 ## Actualização 1 Jan 2027 — pedidos de produção na Play Store
 
